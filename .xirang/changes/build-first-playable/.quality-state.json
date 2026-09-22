@@ -1,418 +1,59 @@
 {
   "kind": "review",
-  "timestamp": "2026-09-22T14:49:53.506Z",
-  "result": "FAIL_NEEDS_CORRECTIONS",
-  "issues": [
-    {
-      "severity": "CRITICAL",
-      "message": "Implementation contradicts spec: load-time world-task cancellation is dead in production wiring — all world tasks are triggered with ownerSession:'server' so cancelOwnedBy(sessionId,…) can never match",
-      "requirement": "world.versions / 版本集合与任务因果归属（显式离开旧上下文取消其未完成任务）；project.root / 选择回顾与人生分支隔离（离开上下文取消子句）",
-      "task": "Task 3 / C14",
-      "recommendation": "code_fix: pass the authenticated session id (available in advance/retry handlers) through afterCommit into worldTasks.trigger instead of the constant 'server'; add a server-level regression test proving an explicit load cancels the generating world task owned by the leaving session while the component test at tests/world-session.test.ts keeps guarding manager semantics.",
-      "evidenceCitations": [
-        "src/server/app.ts:470",
-        "src/server/app.ts:246-250",
-        "src/game/world.ts:86-90",
-        "tests/world-session.test.ts:26-47"
-      ]
-    },
-    {
-      "severity": "CRITICAL",
-      "message": "Unaccounted change: 4 behavior/test-harness files in the diff are outside every task Files list and outside all Check command references",
-      "requirement": "task file accounting (attribution universe)",
-      "task": "Task 1 / Task 2",
-      "recommendation": "artifact_fix: supplement tasks.md Files lists — add scripts/dev.mjs and scripts/e2e-server.ts (required by declared `npm run dev` and playwright.config webServer) to Task 1, and tests/support/round-fixtures.ts plus tests/support/samples.ts (imported by declared test files) to Task 2; alternatively remove the files.",
-      "evidenceCitations": [
-        "scripts/dev.mjs:1-26",
-        "scripts/e2e-server.ts:1-190",
-        "tests/support/round-fixtures.ts:1-59",
-        "tests/support/samples.ts:1-18",
-        "playwright.config.ts:15-19"
-      ]
-    },
-    {
-      "severity": "WARNING",
-      "message": "Dead/unreachable API surface introduced by this change: SSE event 'auto-stopped' is declared and listened to but never emitted; unused exports probabilityOf, api.autoEnabled, readJson, answerCount",
-      "requirement": "cleanliness (unreachable path / dead exports)",
-      "task": "Task 3 / Task 2 / Task 1",
-      "recommendation": "Either emit 'auto-stopped' when automation stops (e.g. in the auto endpoint or AutomationController) or drop the event type and its no-op listener; delete or start using the four unused exports.",
-      "evidenceCitations": [
-        "src/server/sse.ts:2",
-        "src/web/World.tsx:35",
-        "src/ai/questions.ts:168-170",
-        "src/web/api.ts:99-102",
-        "tests/support/fixtures.ts:63-66",
-        "tests/support/ai.ts:30-32"
-      ]
-    },
-    {
-      "severity": "SUGGESTION",
-      "message": "C19 one-time evidence is credible but incomplete vs its Evidence line: report records models/latency/semantic conclusions yet no explicit token counts, and the report lives only in gitignored .tmp/",
-      "requirement": "C19 实际模型问题与生成结果符合游戏含义",
-      "task": "Task 5 / C19",
-      "recommendation": "Extend scripts/verify-providers.ts to accumulate request counts and usage tokens into the report, and record a secret-free copy of the acceptance conclusion in the change artifacts for durability.",
-      "evidenceCitations": [
-        ".tmp/verify-providers-report.json:1-52",
-        "scripts/verify-providers.ts:26-40"
-      ]
-    }
-  ],
-  "tasksFileHash": "e15707e07582a44ad458755c729d857655f9d65ea35d9b6723c7ba4c67f372b4",
+  "timestamp": "2026-09-22T15:41:23.153Z",
+  "result": "PASS",
+  "issues": [],
+  "tasksFileHash": "b76b3faccac374e570c6217ad78ff63caf59e9b34868db336beabbf135a71ece",
   "verificationContext": {
     "contractVersion": "1.0",
     "evidenceFiles": [
-      ".env.example",
-      ".gitignore",
-      ".tmp/verify-providers-report.json",
-      ".xirang/changes/build-first-playable/design.md",
-      ".xirang/changes/build-first-playable/proposal.md",
+      ".xirang/changes/build-first-playable/elements/project.root.md",
+      ".xirang/changes/build-first-playable/relationships/uses.yaml",
       ".xirang/changes/build-first-playable/tasks.md",
-      "README.md",
-      "data/sample-events.json",
-      "data/sample-rules.json",
-      "data/sample-seed.json",
-      "package.json",
-      "playwright.config.ts",
-      "scripts/dev.mjs",
-      "scripts/e2e-server.ts",
-      "scripts/verify-providers.ts",
-      "src/ai/jev.ts",
-      "src/ai/llm.ts",
-      "src/ai/ports.ts",
-      "src/ai/prompts.ts",
-      "src/ai/questions.ts",
-      "src/game/automation.ts",
-      "src/game/branches.ts",
-      "src/game/characters.ts",
-      "src/game/creation.ts",
-      "src/game/events.ts",
-      "src/game/random.ts",
-      "src/game/roll.ts",
-      "src/game/round.ts",
-      "src/game/state.ts",
-      "src/game/time.ts",
+      ".xirang/changes/build-first-playable/verification/verify-providers-report.json",
       "src/game/world.ts",
       "src/server/app.ts",
-      "src/server/config.ts",
-      "src/server/main.ts",
-      "src/server/session.ts",
-      "src/server/sse.ts",
-      "src/shared/schema.ts",
-      "src/shared/types.ts",
-      "src/storage/event-files.ts",
-      "src/storage/saves.ts",
-      "src/web/App.tsx",
-      "src/web/Events.tsx",
-      "src/web/Life.tsx",
-      "src/web/Load.tsx",
-      "src/web/World.tsx",
-      "src/web/api.ts",
-      "tests/automation.test.ts",
-      "tests/characters.test.ts",
-      "tests/commit-race.test.ts",
-      "tests/creation.test.ts",
-      "tests/e2e/events.spec.ts",
-      "tests/e2e/load.spec.ts",
-      "tests/e2e/play.spec.ts",
       "tests/e2e/world.spec.ts",
-      "tests/event-files.test.ts",
-      "tests/jev.test.ts",
-      "tests/llm.test.ts",
-      "tests/retry.test.ts",
-      "tests/round.test.ts",
-      "tests/saves.test.ts",
-      "tests/selection.test.ts",
-      "tests/session.test.ts",
-      "tests/state.test.ts",
-      "tests/support/ai.ts",
-      "tests/support/fixtures.ts",
-      "tests/support/round-fixtures.ts",
-      "tests/support/samples.ts",
-      "tests/world-session.test.ts",
-      "tests/world.test.ts"
+      "tests/world-session.test.ts"
     ],
-    "evidenceFingerprint": "9baa29d525bf771784bbeaa07dad92c97ce9ff64032b2099fe07eece4dd160b8",
+    "evidenceFingerprint": "58ec9575126cb821d51a7253c1efbd78db4efa7f543ed410b96c301c5587475d",
     "evidenceFingerprintEntries": [
       {
-        "path": ".env.example",
-        "hash": "5a3c73da17640485d3ec66030e201cf2b128f3d6e858840adf932ed0e8987d89"
+        "path": ".xirang/changes/build-first-playable/elements/project.root.md",
+        "hash": "38416d9e0cb1f6b5f98f1ced871e492daba96232f55e47cc477f74253b8d6e47"
       },
       {
-        "path": ".gitignore",
-        "hash": "b731b82a874141ebea21224d3dde033c71627e898f2708b023d368ba8e19136d"
-      },
-      {
-        "path": ".tmp/verify-providers-report.json",
-        "hash": "35feadd655335cee128c71151a704446ee24f4a30ddb221214b82e831e699ffd"
-      },
-      {
-        "path": ".xirang/changes/build-first-playable/design.md",
-        "hash": "66e6b6e07766406f2a35aafb7fb92634773f453e0a8090ad67eda105e920e942"
-      },
-      {
-        "path": ".xirang/changes/build-first-playable/proposal.md",
-        "hash": "2503251f02aa8ea24a88287e4782a88c810f4edd9101d6743e5d6614c31d14d6"
+        "path": ".xirang/changes/build-first-playable/relationships/uses.yaml",
+        "hash": "215c1699811cae0f31385360e622be809df0672ef1ae42d3ce6f96d73f795be0"
       },
       {
         "path": ".xirang/changes/build-first-playable/tasks.md",
-        "hash": "e15707e07582a44ad458755c729d857655f9d65ea35d9b6723c7ba4c67f372b4"
+        "hash": "b76b3faccac374e570c6217ad78ff63caf59e9b34868db336beabbf135a71ece"
       },
       {
-        "path": "data/sample-events.json",
-        "hash": "282f95c470662853566d0cf9df6da341a267b90c416d95ef9771d849b4b80a24"
-      },
-      {
-        "path": "data/sample-rules.json",
-        "hash": "5287db13a4e1f1f2fad624d99fbca6785494a0f67b3f3ad0f7ef4932b791850f"
-      },
-      {
-        "path": "data/sample-seed.json",
-        "hash": "a10eb52b81ab21a258d4f8f231f2fe26946fa2ed17059a67ad2ffaceeb832d16"
-      },
-      {
-        "path": "package.json",
-        "hash": "c10d835f1084ad336272437bba247964076bb28ab779f571bc6b0d0bd0198016"
-      },
-      {
-        "path": "playwright.config.ts",
-        "hash": "3fd8dfaa64deb5cb1df26bac60af733565f6d6bc5513d43b3b13c77a9f0de46d"
-      },
-      {
-        "path": "README.md",
-        "hash": "ea2cc772f25347a430f587b94df54520a0c20bdb80b4ea072c55d6ff77146d23"
-      },
-      {
-        "path": "scripts/dev.mjs",
-        "hash": "5a6043eafdc7668f704e403dd705c28e3ac3ecaa95b5fa45e2bb076983b0d0d3"
-      },
-      {
-        "path": "scripts/e2e-server.ts",
-        "hash": "2c9fcb9df7472b99a2cd7e114da1b40fd7ca76e81f94943829947db86fec081e"
-      },
-      {
-        "path": "scripts/verify-providers.ts",
-        "hash": "0402e5aaa4f8823bcf912aec2e8d993331d1a6a5e348d251bf107836e41aee45"
-      },
-      {
-        "path": "src/ai/jev.ts",
-        "hash": "54c288458210985a4d92aad3451a72c28e9ee041230ea0a91b8132e6aa554191"
-      },
-      {
-        "path": "src/ai/llm.ts",
-        "hash": "deec1d9e5dc54e6b4922a09f65214ba90d4bac5f723201861c00d130f0d896e8"
-      },
-      {
-        "path": "src/ai/ports.ts",
-        "hash": "f8649ef8e4ed2285535682a841f73aeb01cf3b3d8842ae6f30ffbcb439b03ae4"
-      },
-      {
-        "path": "src/ai/prompts.ts",
-        "hash": "5be1c8bea3a821aaab554db74a8177a942bfe9a7e22bd0ae43cbbafb1b3c58e4"
-      },
-      {
-        "path": "src/ai/questions.ts",
-        "hash": "e0ff755e7f4abc165b09c2ae1c729abef65e966229ce3f7355699177bd57852a"
-      },
-      {
-        "path": "src/game/automation.ts",
-        "hash": "f716c4fbe32695ad6f180c8632140a7b38086c76a79fa02fb79b32ed46d4a5a6"
-      },
-      {
-        "path": "src/game/branches.ts",
-        "hash": "ffac2f02f23afd9d7835c789267d7d2915cfe7b7403da4cf0bd97087f05466f9"
-      },
-      {
-        "path": "src/game/characters.ts",
-        "hash": "876f46c1870203f335bea0788a1463a5f79ccc993981ae5bc1ed78d2810e57e1"
-      },
-      {
-        "path": "src/game/creation.ts",
-        "hash": "89d57f88a4cb5d91a3c3eb587bf2d21345b92cb1fcf558c9a2efaa8b09e29911"
-      },
-      {
-        "path": "src/game/events.ts",
-        "hash": "3c3b4c982b26b748f6689fdee43f932a996b900cfe1899198cbbf4ac0acbbde1"
-      },
-      {
-        "path": "src/game/random.ts",
-        "hash": "03a9a5ddda62a0ea010c88f11b2ca157f97df5d7d8155a03e0f56d7733d632fe"
-      },
-      {
-        "path": "src/game/roll.ts",
-        "hash": "0f9e1cff1bd0032dcc84dd6fa82ad01700867fdd1702ab98589c51ee7ba95875"
-      },
-      {
-        "path": "src/game/round.ts",
-        "hash": "b50b47f37b517930ed087631958922cba14b9aed71fb3ecfae0a97f62b314643"
-      },
-      {
-        "path": "src/game/state.ts",
-        "hash": "9f779744f5678c808cbdb9dc35653c504dbb42ce8c8447f59c6d2363728e1c6b"
-      },
-      {
-        "path": "src/game/time.ts",
-        "hash": "7ee18c6cd33821b92e498512994135982feb5b3ed11f3d0b250ada2c1464aba0"
+        "path": ".xirang/changes/build-first-playable/verification/verify-providers-report.json",
+        "hash": "35feadd655335cee128c71151a704446ee24f4a30ddb221214b82e831e699ffd"
       },
       {
         "path": "src/game/world.ts",
-        "hash": "fc805c62c68d2e55949d3cb44c6284e96c642b072aff42a51c9b5d9185c41a58"
+        "hash": "06ddb732a10d82a657e238a2a86504f0e38cbfc0986d05589d5bdb589607edd8"
       },
       {
         "path": "src/server/app.ts",
-        "hash": "ea2f65e030ba2f7887bfb50d4603f76923b843cfcc40d1b984affd395bd45a4d"
-      },
-      {
-        "path": "src/server/config.ts",
-        "hash": "36983826d161d19f65cc681cd102b6efeb1431dceb13ebf30f32d8a58bd73f2c"
-      },
-      {
-        "path": "src/server/main.ts",
-        "hash": "dbbb2f2ab4532f7992d737b4b3396bdef1ec0c3244620873843e981da8951983"
-      },
-      {
-        "path": "src/server/session.ts",
-        "hash": "bb6428f62bc3ef0b639e38e87e9dc9d1fdd96c56b0d625aefb908cd56f7f55ea"
-      },
-      {
-        "path": "src/server/sse.ts",
-        "hash": "df97d4a3ead9c6637f6a3543c2d1566fdd703f551245a2cee6d9d0efc1fb9d83"
-      },
-      {
-        "path": "src/shared/schema.ts",
-        "hash": "d4fba7e42da9d1f88261363a5073b737bb69f04361f09a656d1f28e6de1ca03b"
-      },
-      {
-        "path": "src/shared/types.ts",
-        "hash": "b328f08a717502a6636e7b355a67b14c8cab53f8c022a81707b24968c74f44c1"
-      },
-      {
-        "path": "src/storage/event-files.ts",
-        "hash": "4641152b37ebc7c77e34dcd57e823942620d3cae9a73e1aa5356f71192c37d77"
-      },
-      {
-        "path": "src/storage/saves.ts",
-        "hash": "e72dc005d9ca8af8deb0860625a37eaafbd9e2952fe982a4fae47abc90a2d29b"
-      },
-      {
-        "path": "src/web/api.ts",
-        "hash": "252a714593365d1c6aea82983733d4bf82b4c7bf2ffe87b60287175c7a63c062"
-      },
-      {
-        "path": "src/web/App.tsx",
-        "hash": "1d1ab82c8a765509a7c0b9a4174c6a3e0004db6e98878fe439ea042ab4f70573"
-      },
-      {
-        "path": "src/web/Events.tsx",
-        "hash": "9cdb4a5d6e53866b194a1e3d9f90ae7cdc3f4f07504d62bd9b1029048b1b916c"
-      },
-      {
-        "path": "src/web/Life.tsx",
-        "hash": "6499ac56e7e908115b0be8102fdbda10c03996be757d20ee105d7732efbd41c6"
-      },
-      {
-        "path": "src/web/Load.tsx",
-        "hash": "bf8f049751d1943e6b2a44b513fab66c10a931542aa6b8c4cb643a220c2acc5f"
-      },
-      {
-        "path": "src/web/World.tsx",
-        "hash": "d3d91d81cadb4f7e994062bc639e03762fcb6080e7513130d56c17f81b658128"
-      },
-      {
-        "path": "tests/automation.test.ts",
-        "hash": "d4f1fcaa1401360a0527e6efca8621c35f529c9215f911bcf142bae6a9e4501e"
-      },
-      {
-        "path": "tests/characters.test.ts",
-        "hash": "3fa6473c43e29b4444d5f3c291713fde9003995933f439ba656ee0fa372d5c9f"
-      },
-      {
-        "path": "tests/commit-race.test.ts",
-        "hash": "1e6d566b7cbe16ff19cc619d87a1c3fa27f82ba96eeeba2df18154586e0460bd"
-      },
-      {
-        "path": "tests/creation.test.ts",
-        "hash": "4a941cec3a1b6644f751ad82d858920281771ee5305ade50999b9471aa9f3451"
-      },
-      {
-        "path": "tests/e2e/events.spec.ts",
-        "hash": "af4c168cbda2e8deb1b7f81fe52a5965e278469a0fe8a06334e15ebe046b47e7"
-      },
-      {
-        "path": "tests/e2e/load.spec.ts",
-        "hash": "9b2c18fdbfdda3f49c1e6a1c8e64e037fb85230789eff3b1c35b5d721ad8279d"
-      },
-      {
-        "path": "tests/e2e/play.spec.ts",
-        "hash": "da11feab273c40798f68d90bae074b887c1789155323463f213dbc4be0dce474"
+        "hash": "a0b36abda9247242d6bca5f3f2271fdfbd3926180fcf11b9d6446c0be0cf69ff"
       },
       {
         "path": "tests/e2e/world.spec.ts",
         "hash": "6953982868723581d0d47c3f60ab8daeaa5306bdd651b8f724247af62c4b97b4"
       },
       {
-        "path": "tests/event-files.test.ts",
-        "hash": "83232a0a32b54bf5afe94e1328577b41184ac0eea593539c4f7f045836943dfd"
-      },
-      {
-        "path": "tests/jev.test.ts",
-        "hash": "748d95e37e096db8a457bad26f9ef7bf897058fcb57f4425f5129c87ba3fbee9"
-      },
-      {
-        "path": "tests/llm.test.ts",
-        "hash": "fe3b631e098f7d1502353680befa0af9eb98ca663095aa3e891542e7f1246616"
-      },
-      {
-        "path": "tests/retry.test.ts",
-        "hash": "f6074a020092898df1de350688409ed40133859353d8312b54bad6fea4f5714e"
-      },
-      {
-        "path": "tests/round.test.ts",
-        "hash": "995dbd310b62b83aa6cb7ad8c37f19689f2faec30f2bc7b6edd523545bf6a82f"
-      },
-      {
-        "path": "tests/saves.test.ts",
-        "hash": "06501f5ae5b5480f49129ca2925761d03b83589260adedcdf0b8e47e5e6247be"
-      },
-      {
-        "path": "tests/selection.test.ts",
-        "hash": "ec76ec58474df1f027540cdd03548d359905a6b3fe09ff2ec323d11eb2f8a8a2"
-      },
-      {
-        "path": "tests/session.test.ts",
-        "hash": "55eae78b1cd98329706462bf329857e05726634a395c00d9cbd80bb1c949ee09"
-      },
-      {
-        "path": "tests/state.test.ts",
-        "hash": "7c52c37a42b1c55cefb6acef18ec94f15f61cf7d25266841e0e87b45ae43941a"
-      },
-      {
-        "path": "tests/support/ai.ts",
-        "hash": "cfc3135a60ea4210c0131f57a2f46b49746f0a8cae85570ef16e48a25af20a7b"
-      },
-      {
-        "path": "tests/support/fixtures.ts",
-        "hash": "c9ba3702b6e6e7813cc4409d17df0c29dc3079617f46ffa848e1b83bf29517cd"
-      },
-      {
-        "path": "tests/support/round-fixtures.ts",
-        "hash": "91b35e1cdee6c7b83c450ef084976226dbe3a4e4e3d1976ee427ae440b4c49d5"
-      },
-      {
-        "path": "tests/support/samples.ts",
-        "hash": "ecd5b0c43c953c6065e92bac17c591c631483871cbbc674903da2259091aa29d"
-      },
-      {
         "path": "tests/world-session.test.ts",
-        "hash": "edc00f6700e8670803e539f86c4a48724eaf41d57d4381db6563bf6f0a256ead"
-      },
-      {
-        "path": "tests/world.test.ts",
-        "hash": "6bcd21379ec79f9e73addc07916c616d8bdf0e8ee3c8d212bcb4ee506f9761db"
+        "hash": "4bf7cf837fe6adbd27c3b57d41f1a45f2f2f597b587e5914ad3ccc4b4ae1a9fd"
       }
     ],
     "skippedEvidenceFiles": [],
-    "gitHeadCommit": "e984917ee733ade3856f9ded4533cf00d04e7487",
-    "gitDiffSummary": "Baseline 6bb68a5 resolves and worktree is clean. `git diff 6bb68a5...HEAD --name-only` spans 77 files (5 implementation commits 2aa99e5..e984917: full game implementation, tests, configs, docs, change artifacts); union with `git status --short` used only for navigation. Attribution universe built explicitly from the five tasks' Files lists, Check command references, and change artifacts; 4 files fell outside it and were read and classified (behavior/test-harness code → CRITICAL). Verification ran: `npx vitest run` (15 files / 86 tests passed), `npm run typecheck` (pass), `npm run build` (pass), `npm run test:e2e` (8/8 passed, 5.9 min), plus `xirang arch outline --format json` (persisted model = base project.root only; delta unsynced as declared) and delta-vs-expected-model alignment checks (identities, kinds, parents, relationship kind constraints, views of/include, no hierarchy cycles — all consistent).",
-    "timestamp": "2026-09-22T14:49:53.506Z"
+    "gitHeadCommit": "47575bbddc9b210da1ed787bd46c20e02d95899b",
+    "gitDiffSummary": "baseCommit 6bb68a57 resolves; branch build-first-playable; 6 commits (2aa99e5..47575bb); 78-file name-only scope fully covered by task Files sections, Check command files, and change artifacts; uncommitted working tree contains only .quality-log.jsonl and .quality-state.json (change artifacts, benign). Third-round verification: 47575bb deleted the CANCEL-FIRED/CANCEL-SKIPPED debug residue (grep confirms zero matches; load handler at src/server/app.ts:244-262 calls cancelOwnedBy(session.sessionId, session.branchId) with no empty else); afterCommit passes real ownerSession (src/server/app.ts:453,470) with service-level regression test in tests/world-session.test.ts:196-260; C19 report archived secret-free at verification/verify-providers-report.json (7/7 checks passed); tasks.md 23/23 checkboxes checked. Commands considered: git diff --name-only, git status --short, git show 47575bb, targeted greps; verification re-runs: vitest 87/87, typecheck, build, Playwright e2e 8/8 — all green.",
+    "timestamp": "2026-09-22T15:41:23.153Z"
   }
 }
