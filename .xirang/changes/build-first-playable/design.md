@@ -1,16 +1,16 @@
 ## Context
 
-本设计复用会话内已确认的 Design Summary，以及随后确认的多事件去重和冲突、各能力维度贡献、恢复点只复制已提交数据、世界版本选择和投骰后重试规则。
+本设计复用已确认的第一版玩法和技术方案，修正原提案只有 `project.root` 的结构表达。正式模型已有 `establish-core-gameplay` 同步的 13 项整体玩法承诺，尚无子元素；本次新增 `c4.container`、`c4.component` 两个 Kind、三个顶层容器和游戏运行服务内的职责组件，并用 Relationship 与 View 表达协作。仓库尚无游戏代码、依赖清单、运行时存档或测试；此次修订前基线提交为 `dfcf321`，不以早先会话中“尚未同步”的描述为准。
 
-实际仓库在本次形成期间已更新：`establish-core-gameplay` 已归档于 `.xirang/changes/archive/2026-09-22-establish-core-gameplay/`，正式 `project.root` 已含 13 项 Requirements。没有游戏代码、依赖清单、运行时存档或测试。当前 HEAD 为 `a808e2b`；本次以重新读取的正式 Contract 为基线，不以早先会话中“尚未同步”的描述为准。
+`project.root` 继续表达整体玩法；`web.app`、`game.service`、`save.store` 是 C4 容器边界；`game.service` 下的组件分别拥有推进、状态、事件、检定、人物、世界、分支、AI 和提交职责。层级用于抽象和精化，Relationship 用于表达跨边界协作，代码目录只是后续降低结果。
 
-本 Change 的 Contract 位于 `elements/project.root.md`。未改变 Requirements 继续由正式模型提供。模块划分是工程实现边界，不是新增的 Element 层级；没有 Change Structural Definition，也不新增 Relationship、Kind 或 View。
+本 Change 没有独立的 Change Structural Definition；结构依据为当前 Semantic Model、已确认 Design Summary、用户确认的三容器组织及直接完成组件结构供其审阅的授权。正式目标以四分区 Delta 为准，不从代码路径或旧模块表反推身份。
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- 第一版覆盖出生／Seed、观察期、自主生活、自然语言介入、人物、衍生事件、世界版本、载入分支等完整功能路径，每项用最小实现。
+- 第一版覆盖出生／Seed、观察期、自主生活、自然语言介入、人物、衍生事件、世界版本、载入分支等完整功能路径，每项用最小实现，并明确各 Element 的职责、数据权威和协作边界。
 - 采用全 TypeScript、React + Vite、Node.js、HTTP + SSE、JSON 完整节点快照。
 - 共享读取存档，载入即复制，分别写入；按分支隔离模型上下文、结果与待兑现影响。
 - 控制流程、精确计算和提交归程序，语义判断归 Jev，内容创造归 LLM。
@@ -26,25 +26,59 @@
 
 ## Decisions
 
-### 1. 功能架构与工程边界
+### 1. C4 组织架构与模块化单体边界
 
-采用浏览器与本地单体服务。浏览器显示主角、NPC、经历、进度、投骰、世界提示与载入入口；服务端提供以下功能模块：
+采用 C4 的两层语义层级：`project.root` 是系统整体；三个 `c4.container` 是浏览器游戏界面、游戏运行服务和人生存档库；游戏运行服务下面的 `c4.component` 按职责继续精化。三种容器仍以一个本地 Node.js 应用和一个 JSON 数据目录实现，不把 C4 容器误解为必须独立部署的进程。
 
-| 功能 | 包含 | 不包含 |
+```text
+project.root — goFate! 整体
+├── web.app — 浏览器游戏界面
+├── game.service — 游戏运行服务
+│   ├── play.session — 游玩会话与接口
+│   ├── life.advance — 时间与人生推进
+│   ├── life.state — 人生状态与经历
+│   ├── event.catalog — 事件与候选内容
+│   ├── fate.roll — 原意图检定与投骰
+│   ├── character.cast — 人物与主角关系
+│   ├── world.versions — 世界版本与异步变化
+│   ├── life.branches — 人生开局与载入分支
+│   ├── jev.judgment — Jev 类型化判断
+│   ├── story.generation — 情境与叙事生成
+│   └── save.repository — 存档读写与提交
+└── save.store — 人生存档库
+```
+
+顶层容器的边界是运行应用、浏览器应用和持久数据集合，而不是功能目录。`web.app` 只表达操作和显示；`game.service` 拥有服务端权威流程；`save.store` 是被受控访问的数据边界。`game.service` 内组件按职责维度组织，保持同级 MECE：会话入口、轮次控制、状态、事件、检定、人物、世界、分支、两种 AI 能力和持久提交分别承担不同职责。
+
+架构关系使用三种有限语义：`uses` 表示组件或容器使用另一边界提供的规则／能力，`reads` 表示从持久数据容器读取，`writes` 表示向持久数据容器提交变更。`web.app` 使用 `game.service`，而 `play.session` 是服务端处理会话和权限的组件；`life.advance` 协调一轮中需要的组件。关系不表示函数调用、部署拓扑或自动拥有对方全部数据。
+
+Element Definition 解释概念身份和边界，Element Contract 表达该边界的可观察保证。根保留 13 项整体承诺，其中 9 项有第一版行为细化，另 4 项沿用正式 Contract；原提案新增的事件数量、人物、浏览器、事件交换、世界提示和提交承诺由相应容器／组件承接。子 Contract 增加局部输入输出、不变量及错误边界，而不是把根逐句复制分文件；父子在各自层级的重叠是整体保证与局部精化，不是两套互相竞争的规则。
+
+`containers` 视图包含根与三个容器，显式排除 11 个组件；`game-components` 视图展开服务组件并保留浏览器和数据容器以呈现跨边界关系。容器之间的关系是组件协作的高层概括，不表示另有第二套执行路径。首版浏览器和数据容器不再分解，没有必要把每个页面、数据字段或文件造为 Element。外部 Jev／LLM 服务通过接入组件暴露；供应商不是该组件的子元素，也不混入内部容器同级集合。
+
+| Element | 输入 → 输出／权限边界 | 主要实现落点 |
 | --- | --- | --- |
-| 推进循环与时间 | 单轮命令、自动触发、停止、阶段和精确时间计算 | 不创作剧情、不直接拥有第二份人生状态 |
-| 人生状态 | 当前角色、关系、世界引用、事件候选、只追加经历；状态合成 | 不重新推演历史 |
-| 事件与投骰 | 匹配、数量、冲突、无放回抽取、原 P 检定、导出载入 | 不隐式生成补足事件 |
-| 人物 | 资料生成、唯一姓名、按需更新、主角关系 | 不建 NPC 间关系或履历 |
-| 世界版本 | 完整文本、后台准备、推进时选择、来源和任务归属 | 不做 diff 或自动合并 |
-| JSON 存档 | 完成节点、待提交轮次、恢复点复制、串行写入 | 不储存密钥或跨分支活任务引用 |
-| Jev 接入 | 构造共享状态及问题，解析 Choice / Noul / Score | 不生成自由文本、不写文件 |
-| LLM 接入 | 事件、人物、叙事、衍生事件和完整世界的结构化生成 | 不控制循环、不直接覆盖快照 |
-| HTTP / SSE | 操作、会话写入归属、状态读取、单向通知 | 不用消息重放充当存档 |
+| `web.app` | 玩家操作 → 命令；保存状态 → 展示；不投骰、不直写文件 | `src/web/` |
+| `play.session` | 会话命令 → 授权后的操作；当前状态 → HTTP/SSE；持有写凭据 | `src/server/session.ts`、`app.ts`、`sse.ts` |
+| `life.branches` | 出生／Seed／恢复点 → 独立分支；决定继承范围 | `src/game/branches.ts` |
+| `life.advance` | 输入、时长、阶段 → 本轮上下文及提交请求；掌管在途轮次 | `src/game/round.ts`、`time.ts`、`automation.ts` |
+| `life.state` | 起点配置／效果 → 主角与完整候选快照；解释历史及数值合成 | `src/game/creation.ts`、`state.ts` |
+| `event.catalog` | 候选、判断和随机源 → 事件集合；事件文件 → 候选变更 | `src/game/events.ts`、`src/storage/event-files.ts`（仅数据编解码） |
+| `fate.roll` | 原目标、P、随机源或原记录 → 绑定原意图的 P/R 结果 | `src/game/roll.ts`、`random.ts` |
+| `character.cast` | 当前人物、时间和本轮效果 → 姓名唯一的资料／关系更新 | `src/game/characters.ts` |
+| `world.versions` | 已提交行为及当前处境 → 准备任务／ready 集合／采用世界 | `src/game/world.ts` |
+| `jev.judgment` | 已知状态、类型化问题 → 匹配、分布、P、贡献；不掷骰 | `src/ai/jev.ts`、`questions.ts` |
+| `story.generation` | 目标、结果、历史约束 → 情境／叙事／世界候选；不应用状态 | `src/ai/llm.ts`、`prompts.ts` |
+| `save.repository` | 授权后的受控文档更新 → 持久结果；唯一文件读写路径 | `src/storage/saves.ts` |
+| `save.store` | 存储组件的受控读写 → 完整 JSON 数据；不执行游戏逻辑 | 配置的运行存档目录，内容不纳入版本控制 |
 
-实现目录建议为 `src/shared/`、`src/game/`、`src/ai/`、`src/storage/`、`src/server/`、`src/web/`。它们不携带语义 identity。共享数据类型让前后端一致；服务端专用配置与 AI 客户端不得从前端导入。
+`game.service` 是这些服务端组件的组合边界，不另建一套权威状态；`src/shared/types.ts`、`schema.ts` 表达统一的数据协议，不是新的共享状态 Element。模块文件名是设计降低，不改变 semantic identity；允许实现内调整，只要保持契约与协作。
 
-不采用多服务，因为当前没有跨进程的扩容需求；不采用单文件主循环，因为它会混淆存档提交、AI 等待和分支归属。函数和模块已足够，不先建通用插件系统。
+`life.state` 拥有主角状态和完成快照合成语义，`character.cast` 专门解释 NPC／关系效果，`event.catalog` 解释候选状态，`world.versions` 解释世界生命周期，`life.branches` 解释复制可达范围。所有模块返回候选变更或受控操作，只有 `save.repository` 写入 `save.store`；不让同一当前状态在多个组件里各自演化。
+
+`uses` 不要求每个组件各发一轮 Jev 网络请求：事件和检定可以贡献类型化问题描述，由 `life.advance` 组织共享上下文，`jev.judgment` 批量执行并按问题归属返回答案；世界任务可独立请求。消费结果的语义依赖与物理调用次数分开。SSE 的流和读取结果沿现有会话访问关系返回，不为了通知反造服务端对浏览器的控制依赖。
+
+采用这一层级而非按每个 Requirement 或目录拆分，是为了把可独立演进的职责建成边界；不采用新的领域大分组再混入部署层，以免同级维度混乱。多服务、数据库和让 AI Agent 控制游戏循环仍不在本版范围。
 
 ### 2. 技术栈与运行配置
 
@@ -181,7 +215,7 @@ HTTP 命令和 SSE 通知均带会话／分支／轮次关联。SSE 在连接初
 
 ## Migration Plan
 
-正式模型已有基线；本次只修改有变化的 Requirements，新增独立承诺，其余继续生效。不编辑归档历史或通过讨论文档覆盖 Contract。
+正式模型已有整体玩法基线；本次在选定 Change 内增加容器、组件、Kind、关系与视图，完整更新根 Definition，并细化 9 项既有 Requirements，另外 4 项保持生效。原提案中尚未同步的 6 项新增根承诺由子元素承接，因此不对正式基线发出删除操作。只调整任务的语义锚点及必要文件分工，不因新增 Element 就机械创建新的实现任务；五个行为闭环的交付顺序保持不变。不编辑归档历史或通过讨论文档覆盖 Contract。
 
 remake 已只读核对：仓库 `VickScarlet/remake` 的 main 取样提交 `af98328d2e287f5bbbe58eef3570c14376ae26f3`，顶层标识版本 3.0.0，目录含 `packages/core`、`packages/condition`、`packages/data`、`apps/web`，LICENSE 为 MIT（2021–2026 神戸小鳥、神户小德）。这些是来源证据，不证明其规则可直接承载 Jev、分支和异步版本。本版先实现独立的上述功能接口；若移植具体代码或内容，逐项保留来源与许可证，不整体照搬未检查的素材和 thirdparty。直接 fork、完整旧引擎嵌入没有被预先选定。
 
@@ -189,7 +223,7 @@ remake 已只读核对：仓库 `VickScarlet/remake` 的 main 取样提交 `af98
 
 ## Open Questions
 
-没有留待猜测的功能边界；以下是实现前显式提供或实测调优的输入，而非已确定的产品数值：
+本次已写明职责层级与协作边界，等待用户审阅。以下仍是实现前需显式提供或实测调优的输入，而非已确定的产品数值：
 
 - 主机提供 LLM 端点／模型／密钥，实际请求协议兼容性须通过验收；缺少配置阻塞真实游玩验收，不静默选择付费供应商。
 - 游戏配置提供具体能力名称、各 Score 等级的数值映射、Buff 数值、心想事成度描述、时间跨度和数量选项；使用明确样例可执行测试，不从旧草案推定固定参数。

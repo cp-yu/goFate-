@@ -1,0 +1,9 @@
+relationships:
+  - operation: ADDED
+    source: game.service
+    kind: writes
+    target: save.store
+  - operation: ADDED
+    source: save.repository
+    kind: writes
+    target: save.store
