@@ -23,6 +23,8 @@
 - Create: `src/server/session.ts`
 - Create: `src/server/app.ts`
 - Create: `src/server/main.ts`
+- Create: `scripts/dev.mjs`
+- Create: `scripts/e2e-server.ts`
 - Create: `src/web/main.tsx`
 - Create: `src/web/App.tsx`
 - Create: `src/web/api.ts`
@@ -109,6 +111,8 @@
 - Modify: `data/sample-rules.json`
 - Modify: `data/sample-events.json`
 - Test: `tests/support/ai.ts`
+- Test: `tests/support/round-fixtures.ts`
+- Test: `tests/support/samples.ts`
 - Test: `tests/selection.test.ts`
 - Test: `tests/jev.test.ts`
 - Test: `tests/round.test.ts`
@@ -357,3 +361,13 @@
   - Command: `npm run typecheck && npm run build && npm test -- --run && npm run test:e2e`
   - Evidence: 在临时数据目录启动构建产物，通过两个浏览器会话检查真实本地流程；确认模型配置不进入浏览器构建或响应，分享只开放游戏接口，不开放任意文件读取。
   - Expect: 构建、类型和权威套件通过；两个玩家可看同一源而分别续写，页面断线按约定收尾。报告采用的示例参数和剩余质量风险，不把示例规则说成永久产品数值。
+
+## Required Corrections
+
+- [x] [code_fix] C14 载入取消不泄漏结果也不干扰其他玩家 — world.versions / 版本集合与任务因果归属
+  - 组件语义已实现并有测试，但应用装配把所有世界任务记为 ownerSession:'server'，载入路径的 cancelOwnedBy(sessionId,…) 永远无法命中真实任务，离开上下文的生成不会被取消。（src/server/app.ts:470、src/game/world.ts:86-90）
+  - Next action: 把 advance/retry 处理器中已认证的会话 id 经 afterCommit 传入 worldTasks.trigger；补一个服务级回归测试证明显式载入会取消离开会话的生成中任务；重跑 tests/world-session.test.ts 与 tests/e2e/world.spec.ts。
+- [x] [artifact_fix] C1 开局资料与前置人生从浏览器保存后可恢复 — task file accounting
+  - scripts/dev.mjs、scripts/e2e-server.ts（Task 1 基础设施：dev 脚本与 playwright webServer）以及 tests/support/round-fixtures.ts、tests/support/samples.ts（Task 2 测试夹具）存在于改动中但无任务声明。
+  - Next action: 把两个脚本补入 Task 1 Files、两个支持文件补入 Task 2 Files（无需改代码）。
+

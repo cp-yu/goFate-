@@ -27,9 +27,6 @@ export class FakeJev implements JevPort {
     return answer
   }
 
-  answerCount(): number {
-    return this.requests.reduce((total, request) => total + request.questions.length, 0)
-  }
 }
 
 export class FakeLlm implements LlmPort {

@@ -1,5 +1,5 @@
 import type { EventDescriptor, RuleConfig, RoundInput, Snapshot } from '../shared/types.ts'
-import type { JevAnswer, JevPort, JevQuestion } from './ports.ts'
+import type { JevPort, JevQuestion } from './ports.ts'
 import { JevError } from './ports.ts'
 import { MAX_OPTIONS_PER_CHOICE } from './jev.ts'
 
@@ -163,8 +163,4 @@ export async function askCandidateWeights(
     }
   })
   return weights
-}
-
-export function probabilityOf(answer: JevAnswer, eventId: string): number {
-  return answer.probabilities?.[eventId] ?? 0
 }

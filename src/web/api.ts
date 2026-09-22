@@ -96,10 +96,6 @@ export const api = {
       file
     )
   },
-  autoEnabled: async (branchId: string) => {
-    const state = await request<{ autoEnabled?: boolean }>('GET', `/api/branches/${branchId}/state`)
-    return state.autoEnabled === true
-  }
 }
 
 export type { SaveDocument, SeedConfig }

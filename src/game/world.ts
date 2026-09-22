@@ -40,6 +40,9 @@ export class WorldTaskManager {
         const result = await request.generate()
         if (entry.status === 'cancelled') return
         await this.repository.update(request.branchId, (document: never) => {
+          if (entry.status === 'cancelled') {
+            return document
+          }
           const doc = document as unknown as {
             worldVersions: { worldVersionId: string; text: string; sourceBranchId: string; sourceNodeId: string; createdAt: string; status: string }[]
             updatedAt: string

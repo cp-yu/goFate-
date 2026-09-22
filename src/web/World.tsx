@@ -32,7 +32,6 @@ export function useWorldStage(branchId: string): { stage: WorldStage; text: stri
       setStage('entered')
       setText(STAGE_TEXT.entered)
     })
-    source.addEventListener('auto-stopped', () => undefined)
     return () => source.close()
   }, [branchId])
 

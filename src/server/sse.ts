@@ -1,5 +1,5 @@
 export interface SseEvent {
-  type: 'world-generating' | 'world-ready' | 'world-entered' | 'auto-stopped' | 'round-committed'
+  type: 'world-generating' | 'world-ready' | 'world-entered' | 'round-committed'
   branchId: string
   data?: Record<string, unknown>
 }

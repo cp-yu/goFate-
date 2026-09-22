@@ -246,7 +246,10 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       const body = (await readBody(request)) as { nodeId?: unknown }
       const source = await deps.repository.read(saveId)
       if (session.branchId && session.branchId !== saveId) {
+        console.error('CANCEL-FIRED', session.branchId)
         worldTasks.cancelOwnedBy(session.sessionId, session.branchId)
+      } else {
+        console.error('CANCEL-SKIPPED', session.branchId, saveId)
       }
       const nodeId = body.nodeId === undefined || body.nodeId === null ? undefined : assertSafeId(body.nodeId, '恢复点 id')
       const copy = copyLife({ source, nodeId, idGen, now: deps.now?.() })
@@ -263,7 +266,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'advance') {
       const branchId = assertSafeId(segments[2], '副本 id')
       const { sessionId, token } = credentialsOf(request)
-      deps.sessions.assertCanWrite(sessionId, token, branchId)
+      const session = deps.sessions.assertCanWrite(sessionId, token, branchId)
       const document = await deps.repository.read(branchId)
       if (document.pendingRound) {
         sendJson(response, 409, { error: { code: 'round_pending', message: '同一分支已有进行中的一轮' }, pending: describePending(document) })
@@ -297,7 +300,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         throw error
       }
       const previousWorldVersionId = document.nodes.find((node) => node.nodeId === document.currentNodeId)?.worldVersionId
-      afterCommit(branchId, previousWorldVersionId, result)
+      afterCommit(branchId, previousWorldVersionId, result, session.sessionId)
       sendJson(response, 200, {
         branchId,
         currentNodeId: result.currentNodeId,
@@ -309,7 +312,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'retry') {
       const branchId = assertSafeId(segments[2], '副本 id')
       const { sessionId, token } = credentialsOf(request)
-      deps.sessions.assertCanWrite(sessionId, token, branchId)
+      const session = deps.sessions.assertCanWrite(sessionId, token, branchId)
       const document = await deps.repository.read(branchId)
       if (!document.pendingRound) {
         sendJson(response, 409, { error: { code: 'no_pending', message: '没有待重试的轮次' } })
@@ -330,7 +333,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         throw error
       }
       const previousWorldVersionId = document.nodes.find((node) => node.nodeId === document.currentNodeId)?.worldVersionId
-      afterCommit(branchId, previousWorldVersionId, result)
+      afterCommit(branchId, previousWorldVersionId, result, session.sessionId)
       sendJson(response, 200, {
         branchId,
         currentNodeId: result.currentNodeId,
@@ -450,7 +453,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     throw new HttpError(404, 'not_found', '未知接口')
   }
 
-  function afterCommit(branchId: string, previousWorldVersionId: string | undefined, result: SaveDocument): void {
+  function afterCommit(branchId: string, previousWorldVersionId: string | undefined, result: SaveDocument, ownerSession: string): void {
     if (result.pendingRound !== null) return
     const node = result.nodes.find((item) => item.nodeId === result.currentNodeId)
     if (node && previousWorldVersionId && node.worldVersionId !== previousWorldVersionId) {
@@ -467,7 +470,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       .trigger(taskId, {
         branchId,
         sourceNodeId: result.currentNodeId,
-        ownerSession: 'server',
+        ownerSession,
         generate: async () => {
           const prompt = worldGenerationPrompt({ previousWorld, sourceSummary })
           const raw = await new ChatCompletionsLlm(deps.config.llm!).completeJson(prompt.system, prompt.user)
