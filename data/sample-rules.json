@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "dimensions": [
+    { "id": "intellect", "name": "智力", "min": 0, "max": 10, "start": 5 },
+    { "id": "physique", "name": "体质", "min": 0, "max": 10, "start": 5 },
+    { "id": "wealth", "name": "家境", "min": 0, "max": 10, "start": 5 },
+    { "id": "charm", "name": "颜值", "min": 0, "max": 10, "start": 5 },
+    { "id": "joy", "name": "快乐", "min": 0, "max": 10, "start": 5 }
+  ],
+  "personalities": ["勇敢", "谨慎", "好奇", "温柔", "固执", "乐观"],
+  "buffs": [
+    { "id": "lucky", "name": "幸运星", "description": "遇事更容易出现转机" },
+    { "id": "strong", "name": "强壮", "description": "体力活动更有优势" },
+    { "id": "wealthy", "name": "小有钱财", "description": "初始资源更宽裕" }
+  ],
+  "desireMax": 100,
+  "timespans": [
+    { "id": "y1", "name": "1 年", "years": 1 },
+    { "id": "y3", "name": "3 年", "years": 3 },
+    { "id": "y5", "name": "5 年", "years": 5 }
+  ],
+  "eventCountOptions": [
+    { "id": "fate", "name": "由命运决定", "min": 0, "max": 4 },
+    { "id": "few", "name": "一两件事", "min": 1, "max": 2 },
+    { "id": "busy", "name": "多事之秋", "min": 2, "max": 4 }
+  ],
+  "startWorld": {
+    "id": "world-alpha",
+    "text": "一座依山傍水的南方小城，老街与新开发区交错，人们生活节奏不快，巷子深处藏着几十年不变的小吃店。"
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "eventId": "evt-first-job",
+    "text": "公司传出裁员的消息，你听说自己的岗位岌岌可危",
+    "conflictKeys": ["career-crisis"],
+    "source": "sample"
+  },
+  {
+    "eventId": "evt-stray-cat",
+    "text": "巷口有一只受伤的流浪猫，一直望着路过的行人",
+    "conflictKeys": ["animal"],
+    "source": "sample"
+  },
+  {
+    "eventId": "evt-old-friend",
+    "text": "多年未见的老朋友突然发来消息，说想见一面",
+    "conflictKeys": ["social"],
+    "source": "sample"
+  }
+]

@@ -48,7 +48,7 @@
 
 #### Checks
 
-- [ ] C1 开局资料与前置人生从浏览器保存后可恢复
+- [x] C1 开局资料与前置人生从浏览器保存后可恢复
   - Verifies: `elements/life.branches.md` / Requirement "出生与前置人生建立独立起点" / Scenario "从两种入口开局"
   - Verifies: `elements/life.state.md` / Requirement "开局资料形成可继续的状态" / Scenario "出生与成年 Seed 共用快照边界"
   - Verifies: `elements/save.store.md` / Requirement "恢复所需数据的完整保存" / Scenario "重新打开已保存人生"
@@ -56,7 +56,7 @@
   - Command: `npm test -- --run tests/creation.test.ts`
   - Expect: 出生开局保留性格、Buff、心想事成度并从观察期起步；成年 Seed 保留原年龄和履历，不调用 AI 重演童年；保存再读取后数据一致。输入格式非法时不产生损坏存档。
 
-- [ ] C2 恢复点复制不带走未来或未提交数据
+- [x] C2 恢复点复制不带走未来或未提交数据
   - Verifies: `elements/life.branches.md` / Requirement "载入只复制恢复点的已提交内容" / Scenario "历史点和最新点都复制"
   - Verifies: `elements/save.store.md` / Requirement "恢复所需数据的完整保存" / Scenario "后台准备不回写恢复点"
   - Verifies: `elements/save.store.md` / Requirement "持久数据完整性与格式边界" / Scenario "写入失败仍可读取先前版本" / Scenario "拒绝无法解释的存档"
@@ -65,13 +65,13 @@
   - Command: `npm test -- --run tests/saves.test.ts`
   - Expect: 使用独立临时目录、多节点快照和不同世界／人物关系样例；最新点与历史点载入都创建新 ID，源文档保持不变，修改一副本不影响另一副本；历史点只含当时可达 ready 版本，不复制 pendingRound 或运行任务。模拟文件替换失败仍能读取旧完整 JSON；未知格式、损坏内容和失效引用返回明确错误，后台 ready 不回写旧恢复点。
 
-- [ ] C3 共享只读与会话写入边界有效
+- [x] C3 共享只读与会话写入边界有效
   - Verifies: `elements/play.session.md` / Requirement "共享读取与独立写入授权" / Scenario "只读标识不能写他人副本" / Scenario "路径输入不越过存档范围"
   - Test action: add
   - Command: `npm test -- --run tests/session.test.ts`
   - Expect: 两个会话都能读取源存档，各自创建副本；不持有对应凭据时不能写另一副本。伪造路径不能越出存档目录，响应不含注入测试环境中的密钥值。
 
-- [ ] C4 浏览器只在载入入口选择恢复点
+- [x] C4 浏览器只在载入入口选择恢复点
   - Verifies: `elements/web.app.md` / Requirement "历史阅读与显式载入入口" / Scenario "阅读历史不跳转人生"
   - Verifies: `elements/web.app.md` / Requirement "游玩操作与服务端结果呈现" / Scenario "从开局进入可操作的人生"
   - Verifies: `elements/project.root.md` / Requirement "选择回顾与人生分支隔离" / Scenario "游戏中不能跳转恢复点"

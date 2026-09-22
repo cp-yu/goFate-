@@ -1,0 +1,305 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { join, resolve, sep } from 'node:path'
+import { createLifeDocument } from '../game/creation.ts'
+import { copyLife } from '../game/branches.ts'
+import { getSnapshot } from '../game/state.ts'
+import { assertSafeId, validateBirthConfig } from '../shared/schema.ts'
+import type { BranchState, EventDescriptor, RestorePointInfo, RuleConfig, SaveDocument, SeedConfig } from '../shared/types.ts'
+import type { SaveRepository } from '../storage/saves.ts'
+import { AuthError, parseCookies, SessionStore, SESSION_COOKIE, WRITE_COOKIE } from './session.ts'
+import type { AppConfig } from './config.ts'
+
+export interface SeedOption {
+  seedId: string
+  seed: SeedConfig
+}
+
+export interface AppDeps {
+  config: AppConfig
+  repository: SaveRepository
+  sessions: SessionStore
+  rules: RuleConfig
+  seeds: SeedOption[]
+  events: EventDescriptor[]
+  idGen?: () => string
+  now?: () => Date
+}
+
+class HttpError extends Error {
+  readonly status: number
+  readonly code: string
+
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    throw new HttpError(400, 'invalid_id', '路径包含非法编码')
+  }
+}
+
+function sendJson(response: ServerResponse, status: number, body: unknown, cookies: string[] = []): void {
+  const payload = JSON.stringify(body)
+  response.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(payload),
+    'cache-control': 'no-store',
+    ...(cookies.length > 0 ? { 'set-cookie': cookies } : {})
+  })
+  response.end(payload)
+}
+
+async function readBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = []
+  for await (const chunk of request) {
+    chunks.push(chunk as Buffer)
+    if (chunks.reduce((total, item) => total + item.length, 0) > 1_000_000) {
+      throw new HttpError(413, 'too_large', '请求体过大')
+    }
+  }
+  const raw = Buffer.concat(chunks).toString('utf8')
+  if (raw === '') return {}
+  try {
+    return JSON.parse(raw)
+  } catch {
+    throw new HttpError(400, 'invalid_json', '请求体不是合法 JSON')
+  }
+}
+
+export function createApp(deps: AppDeps): Server {
+  const idGen = deps.idGen ?? (() => globalThis.crypto.randomUUID())
+
+  function credentialsOf(request: IncomingMessage): { sessionId: string | undefined; token: string | undefined } {
+    const cookies = parseCookies(request.headers.cookie)
+    return { sessionId: cookies[SESSION_COOKIE], token: cookies[WRITE_COOKIE] }
+  }
+
+  function requireSession(request: IncomingMessage) {
+    const { sessionId, token } = credentialsOf(request)
+    return deps.sessions.authenticate(sessionId, token)
+  }
+
+  const STATIC_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.map': 'application/json'
+}
+
+async function sendStatic(webDist: string, pathname: string, response: ServerResponse): Promise<boolean> {
+  const root = resolve(webDist)
+  const relative = pathname.replace(/^\/+/, '')
+  const candidates = [join(root, relative), join(root, 'index.html')]
+  for (const candidate of candidates) {
+    const target = resolve(candidate)
+    if (!target.startsWith(root + sep)) continue
+    try {
+      const info = await stat(target)
+      if (!info.isFile()) continue
+      response.writeHead(200, {
+        'content-type': STATIC_TYPES[target.slice(target.lastIndexOf('.'))] ?? 'application/octet-stream',
+        'content-length': info.size,
+        'cache-control': target.endsWith('index.html') ? 'no-cache' : 'public, max-age=3600'
+      })
+      createReadStream(target).pipe(response)
+      return true
+    } catch {
+      // 尝试下一个候选路径。
+    }
+  }
+  return false
+}
+
+async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const url = new URL(request.url ?? '/', 'http://localhost')
+    const segments = url.pathname.split('/').filter(Boolean).map((segment) => decodeSegment(segment))
+    const method = request.method ?? 'GET'
+
+    if (segments[0] === 'api' && (segments[1] === 'saves' || segments[1] === 'branches') && segments.length >= 3) {
+      assertSafeId(segments[2], '存档标识')
+    }
+
+    if (method === 'POST' && segments[0] === 'api' && segments.length === 2 && segments[1] === 'sessions') {
+      const session = deps.sessions.create()
+      sendJson(response, 200, { sessionId: session.sessionId }, deps.sessions.setCookies(session))
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'rules' && segments.length === 2) {
+      sendJson(response, 200, deps.rules)
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'seeds' && segments.length === 2) {
+      sendJson(
+        response,
+        200,
+        deps.seeds.map(({ seedId, seed }) => ({ seedId, name: seed.name, age: seed.age }))
+      )
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'saves' && segments.length === 2) {
+      sendJson(response, 200, await deps.repository.list())
+      return
+    }
+
+    if (method === 'POST' && segments[0] === 'api' && segments[1] === 'lives' && segments.length === 2) {
+      const session = requireSession(request)
+      const body = (await readBody(request)) as Record<string, unknown>
+      let document: SaveDocument
+      if (body.mode === 'seed') {
+        const option = deps.seeds.find((item) => item.seedId === body.seedId)
+        if (!option) throw new HttpError(404, 'not_found', '未找到该 Seed')
+        document = createLifeDocument({
+          config: option.seed,
+          rules: deps.rules,
+          events: deps.events,
+          idGen,
+          now: deps.now
+        })
+      } else if (body.mode === 'birth') {
+        document = createLifeDocument({
+          config: validateBirthConfig(body.config, deps.rules),
+          rules: deps.rules,
+          events: deps.events,
+          idGen,
+          now: deps.now
+        })
+      } else {
+        throw new HttpError(400, 'invalid_field', '开局方式必须是 birth 或 seed')
+      }
+      await deps.repository.create(document)
+      deps.sessions.bindBranch(session, document.branchId)
+      sendJson(response, 200, {
+        branchId: document.branchId,
+        saveId: document.saveId,
+        title: document.title
+      })
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'saves' && segments.length === 4 && segments[3] === 'restore-points') {
+      const saveId = assertSafeId(segments[2], '存档 id')
+      const document = await deps.repository.read(saveId)
+      const points: RestorePointInfo[] = document.nodes.map((node) => ({
+        nodeId: node.nodeId,
+        gameTimeYears: node.gameTimeYears,
+        createdAt: node.record.createdAt,
+        summary: node.record.summary,
+        origin: node.record.origin,
+        isCurrent: node.nodeId === document.currentNodeId
+      }))
+      sendJson(response, 200, points)
+      return
+    }
+
+    if (method === 'POST' && segments[0] === 'api' && segments[1] === 'saves' && segments.length === 4 && segments[3] === 'load') {
+      const session = requireSession(request)
+      const saveId = assertSafeId(segments[2], '存档 id')
+      const body = (await readBody(request)) as { nodeId?: unknown }
+      const source = await deps.repository.read(saveId)
+      const nodeId = body.nodeId === undefined || body.nodeId === null ? undefined : assertSafeId(body.nodeId, '恢复点 id')
+      const copy = copyLife({ source, nodeId, idGen, now: deps.now?.() })
+      await deps.repository.create(copy)
+      deps.sessions.bindBranch(session, copy.branchId)
+      sendJson(response, 200, {
+        branchId: copy.branchId,
+        saveId: copy.saveId,
+        derivedFrom: copy.derivedFrom
+      })
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'state') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const document = await requireDocument(branchId)
+      const snapshot = getSnapshot(document)
+      const state: BranchState = {
+        saveId: document.saveId,
+        branchId: document.branchId,
+        currentNodeId: document.currentNodeId,
+        gameTimeYears: snapshot.protagonist.age,
+        snapshot,
+        currentWorldText: currentWorldText(document)
+      }
+      sendJson(response, 200, state)
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'history') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const document = await requireDocument(branchId)
+      sendJson(
+        response,
+        200,
+        document.nodes.map((node) => ({
+          nodeId: node.nodeId,
+          gameTimeYears: node.gameTimeYears,
+          summary: node.record.summary,
+          origin: node.record.origin,
+          isCurrent: node.nodeId === document.currentNodeId
+        }))
+      )
+      return
+    }
+
+    if (method === 'GET' && segments[0] !== 'api') {
+      if (await sendStatic(deps.config.webDist, url.pathname, response)) return
+      throw new HttpError(404, 'not_found', '页面不存在')
+    }
+
+    throw new HttpError(404, 'not_found', '未知接口')
+  }
+
+  async function requireDocument(branchId: string): Promise<SaveDocument> {
+    const document = await deps.repository.read(branchId)
+    if (document.branchId !== branchId) {
+      throw new HttpError(404, 'not_found', '副本不存在')
+    }
+    return document
+  }
+
+  function currentWorldText(document: SaveDocument): string {
+    const snapshot = getSnapshot(document)
+    const currentNode = document.nodes.find((node) => node.nodeId === document.currentNodeId)
+    const worldVersionId = currentNode?.worldVersionId ?? snapshot.reachableWorldVersionIds.at(-1)!
+    return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
+  }
+
+  return createServer((request, response) => {
+    handle(request, response).catch((error: unknown) => {
+      if (error instanceof HttpError) {
+        sendJson(response, error.status, { error: { code: error.code, message: error.message } })
+        return
+      }
+      if (error instanceof AuthError) {
+        sendJson(response, 403, { error: { code: 'forbidden', message: error.message } })
+        return
+      }
+      if (error instanceof Error && error.name === 'NotFoundError') {
+        sendJson(response, 404, { error: { code: 'not_found', message: error.message } })
+        return
+      }
+      if (error instanceof Error && 'code' in error) {
+        const code = (error as { code: string }).code
+        const status = code === 'conflict' ? 409 : 400
+        sendJson(response, status, { error: { code, message: error.message } })
+        return
+      }
+      sendJson(response, 500, { error: { code: 'internal', message: '服务内部错误' } })
+    })
+  })
+}

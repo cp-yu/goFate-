@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+import { createLifeDocument } from '../src/game/creation.ts'
+import { SaveRepository } from '../src/storage/saves.ts'
+import { SessionStore } from '../src/server/session.ts'
+import { loadConfig } from '../src/server/config.ts'
+import { createApp } from '../src/server/app.ts'
+import { deterministicIdGen, withTempDir, api, cookiesFrom, type TestServerHandle } from './support/fixtures.ts'
+import { sampleEvents, sampleRules, sampleSeed } from './support/samples.ts'
+import type { Server } from 'node:http'
+
+const SECRET_ENV = {
+  TYPE_SAFE_API_KEY: 'ts-secret-abc',
+  LLM_API_KEY: 'llm-secret-xyz'
+}
+
+async function startServer(saveDir: string): Promise<{ handle: TestServerHandle; server: Server }> {
+  const repository = new SaveRepository(saveDir)
+  await repository.init()
+  const source = createLifeDocument({
+    config: sampleSeed,
+    rules: sampleRules,
+    events: sampleEvents,
+    idGen: deterministicIdGen('src')
+  })
+  await repository.create(source)
+  const config = loadConfig({ ...SECRET_ENV, SAVE_DIR: saveDir })
+  const app = createApp({ config, repository, sessions: new SessionStore(), rules: sampleRules, seeds: [{ seedId: 'sample', seed: sampleSeed }], events: sampleEvents })
+  return await new Promise((resolve, reject) => {
+    const server = app.listen(0, '127.0.0.1', () => {
+      const address = server.address()
+      if (!address || typeof address === 'string') return reject(new Error('no port'))
+      resolve({ handle: { port: address.port, close: () => new Promise((done) => server.close(() => done())) }, server })
+    })
+    server.on('error', reject)
+  })
+}
+
+async function createSession(port: number): Promise<string> {
+  const response = await api(port, 'POST', '/api/sessions')
+  expect(response.status).toBe(200)
+  return cookiesFrom(response.setCookie)
+}
+
+describe('共享读取与会话副本', () => {
+  it('两个会话都能读取源存档并各自创建副本', async () => {
+    await withTempDir(async (dir) => {
+      const { handle } = await startServer(dir)
+      try {
+        const cookieA = await createSession(handle.port)
+        const cookieB = await createSession(handle.port)
+        const listA = await api(handle.port, 'GET', '/api/saves', { cookie: cookieA })
+        const listB = await api(handle.port, 'GET', '/api/saves', { cookie: cookieB })
+        expect(listA.status).toBe(200)
+        expect((listA.json() as { saveId: string }[]).length).toBe(1)
+        expect((listB.json() as { saveId: string }[]).length).toBe(1)
+
+        const created = await api(handle.port, 'POST', '/api/lives', {
+          cookie: cookieA,
+          body: { mode: 'seed', seedId: 'sample' }
+        })
+        expect(created.status).toBe(200)
+        const branchA = (created.json() as { branchId: string }).branchId
+
+        const sourceId = (listA.json() as { saveId: string }[])[0]!.saveId
+        const loaded = await api(handle.port, 'POST', `/api/saves/${sourceId}/load`, { cookie: cookieB, body: {} })
+        expect(loaded.status).toBe(200)
+        const branchB = (loaded.json() as { branchId: string }).branchId
+        expect(branchB).not.toBe(branchA)
+        expect(branchB).not.toBe(sourceId)
+
+        const stateA = await api(handle.port, 'GET', `/api/branches/${branchA}/state`, { cookie: cookieB })
+        expect(stateA.status).toBe(200)
+        const stateB = await api(handle.port, 'GET', `/api/branches/${branchB}/state`)
+        expect(stateB.status).toBe(200)
+      } finally {
+        await handle.close()
+      }
+    })
+  })
+
+  it('不持有对应凭据时不能写他人副本', async () => {
+    await withTempDir(async (dir) => {
+      const { handle } = await startServer(dir)
+      try {
+        await createSession(handle.port)
+        expect((await api(handle.port, 'POST', '/api/lives', { body: { mode: 'seed', seedId: 'sample' } })).status).toBe(403)
+        expect(
+          (await api(handle.port, 'POST', '/api/lives', { cookie: 'gf_session=forged; gf_write=forged', body: { mode: 'seed', seedId: 'sample' } })).status
+        ).toBe(403)
+
+        const sessions = new SessionStore()
+        const sessionB = sessions.create()
+        const sessionA = sessions.create()
+        expect(() => sessions.assertCanWrite(sessionB.sessionId, sessionB.writeToken, sessionA.branchId ?? 'branch-a')).toThrow()
+      } finally {
+        await handle.close()
+      }
+    })
+  })
+
+  it('伪造路径不能越出存档目录', async () => {
+    await withTempDir(async (dir) => {
+      const { handle } = await startServer(dir)
+      try {
+        expect((await api(handle.port, 'GET', '/api/saves/..%2F..%2F.env')).status).toBe(400)
+        expect((await api(handle.port, 'GET', '/api/saves/has%2Fslash')).status).toBe(400)
+        expect((await api(handle.port, 'GET', '/api/branches/..%2Fsecret/state')).status).toBe(400)
+      } finally {
+        await handle.close()
+      }
+    })
+  })
+
+  it('响应不包含注入的密钥值', async () => {
+    await withTempDir(async (dir) => {
+      const { handle } = await startServer(dir)
+      try {
+        const cookie = await createSession(handle.port)
+        const bodies: string[] = []
+        bodies.push((await api(handle.port, 'GET', '/api/rules')).body)
+        bodies.push((await api(handle.port, 'GET', '/api/seeds')).body)
+        bodies.push((await api(handle.port, 'GET', '/api/saves')).body)
+        const created = await api(handle.port, 'POST', '/api/lives', { cookie, body: { mode: 'seed', seedId: 'sample' } })
+        bodies.push(created.body)
+        const branchId = (created.json() as { branchId: string }).branchId
+        bodies.push((await api(handle.port, 'GET', `/api/branches/${branchId}/state`)).body)
+        bodies.push((await api(handle.port, 'GET', `/api/branches/${branchId}/history`)).body)
+        for (const body of bodies) {
+          expect(body).not.toContain('ts-secret-abc')
+          expect(body).not.toContain('llm-secret-xyz')
+        }
+      } finally {
+        await handle.close()
+      }
+    })
+  })
+})
