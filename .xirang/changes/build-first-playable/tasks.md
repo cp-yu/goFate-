@@ -371,3 +371,7 @@
   - scripts/dev.mjs、scripts/e2e-server.ts（Task 1 基础设施：dev 脚本与 playwright webServer）以及 tests/support/round-fixtures.ts、tests/support/samples.ts（Task 2 测试夹具）存在于改动中但无任务声明。
   - Next action: 把两个脚本补入 Task 1 Files、两个支持文件补入 Task 2 Files（无需改代码）。
 
+- [x] [code_fix] C14 载入取消不泄漏结果也不干扰其他玩家 — cleanliness 残留（第二次评审）
+  - 修正提交 bab4c86 正确解决了 ownerSession 缺陷（装配与回归测试均验证），但在 src/server/app.ts 显式载入处理器留下调试输出 CANCEL-FIRED / CANCEL-SKIPPED（248-253 行），每次显式载入都会执行。
+  - Next action: 删除两行 console.error 与空 else 分支；重跑 tests/world-session.test.ts 与 tests/e2e/world.spec.ts。
+

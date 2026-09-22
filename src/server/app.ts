@@ -246,10 +246,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       const body = (await readBody(request)) as { nodeId?: unknown }
       const source = await deps.repository.read(saveId)
       if (session.branchId && session.branchId !== saveId) {
-        console.error('CANCEL-FIRED', session.branchId)
         worldTasks.cancelOwnedBy(session.sessionId, session.branchId)
-      } else {
-        console.error('CANCEL-SKIPPED', session.branchId, saveId)
       }
       const nodeId = body.nodeId === undefined || body.nodeId === null ? undefined : assertSafeId(body.nodeId, '恢复点 id')
       const copy = copyLife({ source, nodeId, idGen, now: deps.now?.() })
