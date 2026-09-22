@@ -201,6 +201,7 @@ export interface PendingRound {
   input: RoundInput | null
   timespanYears: number
   worldVersionId: string
+  adoptedWorldVersionId: string | null
   countDistribution: Record<string, number> | null
   requestedEventCount: number | null
   autonomousEventIds: string[] | null

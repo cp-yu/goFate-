@@ -236,14 +236,14 @@
 
 #### Checks
 
-- [ ] C12 停止与断线只阻止下一轮
+- [x] C12 停止与断线只阻止下一轮
   - Verifies: `elements/life.advance.md` / Requirement "自动停止与等待的推进边界" / Scenario "停止时仍有在途轮次"
   - Verifies: `elements/project.root.md` / Requirement "时间尺度参与行动判断" / Scenario "停止自动推进完成当前轮" / Scenario "页面断开停止新轮次"
   - Test action: add
   - Command: `npm test -- --run tests/automation.test.ts`
   - Expect: 用可控时钟和未决模型结果分别触发停止与断线，当前轮成功提交一次或保留错误 pending，未启动下一轮；独立世界任务仍能 ready。提交和 SSE 重连不自动恢复已停止模式。
 
-- [ ] C13 世界 ready 与当轮采用明确分开
+- [x] C13 世界 ready 与当轮采用明确分开
   - Verifies: `elements/world.versions.md` / Requirement "完整世界准备与推进时采用" / Scenario "生成完成后仍需推进" / Scenario "多个版本择一且保留其余" / Scenario "生成慢于人生推进"
   - Verifies: `elements/world.versions.md` / Requirement "版本集合与任务因果归属" / Scenario "本轮期间又有版本 ready"
   - Verifies: `elements/life.advance.md` / Requirement "时间语境与世界先于本轮事件" / Scenario "切换世界后的当轮判断"
@@ -254,7 +254,7 @@
   - Command: `npm test -- --run tests/world.test.ts tests/llm.test.ts`
   - Expect: 生成期间旧世界继续使用；完成只变 ready，不改年龄或既有历史。下一轮按 B 处境选择一个版本，事件匹配和原意图 P 使用被选世界，未采用版本保留；本轮开始后新 ready 的版本留待后轮，不改已固定 P。主动等待不增加年龄、不跳过适用性判断。
 
-- [ ] C14 载入取消不泄漏结果也不干扰其他玩家
+- [x] C14 载入取消不泄漏结果也不干扰其他玩家
   - Verifies: `elements/life.branches.md` / Requirement "载入只复制恢复点的已提交内容" / Scenario "离开与共享读取的区别"
   - Verifies: `elements/world.versions.md` / Requirement "版本集合与任务因果归属" / Scenario "迟到与别人的任务不越界"
   - Verifies: `elements/play.session.md` / Requirement "连接通知不替代游玩命令" / Scenario "区分断线与离开旧人生"
@@ -263,7 +263,7 @@
   - Command: `npm test -- --run tests/world-session.test.ts`
   - Expect: 同一会话载入离开旧上下文后任务取消，模拟不能实际 abort 的迟到响应也不能应用。另一会话仍拥有的源任务不会被共享读取取消。恢复只继承快照中 ready 数据，无 pendingRound、未来版本或新分支自动续跑任务。
 
-- [ ] C15 同分支写入竞争不丢世界或重复轮次
+- [x] C15 同分支写入竞争不丢世界或重复轮次
   - Verifies: `elements/save.repository.md` / Requirement "分支串行更新与完成提交" / Scenario "后台与轮次交错保存"
   - Verifies: `elements/game.service.md` / Requirement "一轮推进的原子提交" / Scenario "并发请求和世界完成不破坏提交"
   - Verifies: `elements/game.service.md` / Requirement "服务端权威与完整游玩操作" / Scenario "独立副本继续游玩"
@@ -271,7 +271,7 @@
   - Command: `npm test -- --run tests/commit-race.test.ts`
   - Expect: 用屏障控制 pending 保存、世界 ready 和轮次提交的交错，最终 JSON 同时保留世界结果和单个完成节点；重复推进不启动第二轮，另一个分支可独立完成。测试验证最终数据，不断言锁类或私有实现名称。
 
-- [ ] C16 浏览器看到三个世界阶段并从丢失通知中恢复
+- [x] C16 浏览器看到三个世界阶段并从丢失通知中恢复
   - Verifies: `elements/web.app.md` / Requirement "世界生成与游玩进度呈现" / Scenario "世界版本三个阶段的提示" / Scenario "断线重连不重复推进"
   - Verifies: `elements/play.session.md` / Requirement "连接通知不替代游玩命令" / Scenario "重连读取而不复制"
   - Test action: add

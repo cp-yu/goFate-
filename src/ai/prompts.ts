@@ -143,3 +143,18 @@ export function knownConflictKeys(catalog: EventDescriptor[]): { key: string; me
 export function historyTexts(snapshot: Snapshot, count: number): string[] {
   return snapshot.history.slice(-count).map((entry) => entry.text)
 }
+
+export function worldGenerationPrompt(context: {
+  previousWorld: string
+  sourceSummary: string
+}): { system: string; user: unknown } {
+  return {
+    system: [
+      '你是人生模拟游戏的世界生成器。',
+      '基于已提交的人生结果，生成一个完整的新世界文本版本：社会、地区、组织与环境的整体描述。',
+      '世界文本只是准备内容，不直接改变主角的资产、关系或经历。',
+      '只输出 JSON：{"text": string}。'
+    ].join('\n'),
+    user: { worldGeneration: true, previousWorld: context.previousWorld, sourceSummary: context.sourceSummary }
+  }
+}

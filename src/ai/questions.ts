@@ -98,6 +98,19 @@ export function contributionQuestions(rules: RuleConfig, outcome: { success: boo
   }))
 }
 
+export function worldQuestion(readyWorlds: { worldVersionId: string; text: string }[]): JevQuestion {
+  const criteria: Record<string, string | null> = { stay: '保持当前世界' }
+  for (const world of readyWorlds) {
+    criteria[world.worldVersionId] = world.text.slice(0, 120)
+  }
+  return {
+    id: 'world',
+    type: 'choice',
+    instructions: '本轮的生活应保持当前世界，还是进入某个已准备的新世界？一轮最多进入一个新版本。',
+    criteria
+  }
+}
+
 export async function askCandidateWeights(
   state: JevStateContext,
   jev: JevPort,

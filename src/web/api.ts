@@ -83,6 +83,14 @@ export const api = {
   retry: async (branchId: string) => {
     await ensureSession()
     return request<{ branchId: string; currentNodeId: string }>('POST', `/api/branches/${branchId}/retry`, {})
+  },
+  auto: async (branchId: string, enabled: boolean) => {
+    await ensureSession()
+    return request<{ branchId: string; autoEnabled: boolean }>('POST', `/api/branches/${branchId}/auto`, { enabled })
+  },
+  autoEnabled: async (branchId: string) => {
+    const state = await request<{ autoEnabled?: boolean }>('GET', `/api/branches/${branchId}/state`)
+    return state.autoEnabled === true
   }
 }
 

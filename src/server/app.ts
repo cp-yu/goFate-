@@ -16,6 +16,11 @@ import type { BranchState, EventDescriptor, RestorePointInfo, RuleConfig, SaveDo
 import type { SaveRepository } from '../storage/saves.ts'
 import { AuthError, parseCookies, SessionStore, SESSION_COOKIE, WRITE_COOKIE } from './session.ts'
 import type { AppConfig } from './config.ts'
+import { SseHub } from './sse.ts'
+import { worldQuestion } from '../ai/questions.ts'
+import { worldGenerationPrompt } from '../ai/prompts.ts'
+import { WorldTaskManager } from '../game/world.ts'
+import { AutomationController } from '../game/automation.ts'
 
 export interface SeedOption {
   seedId: string
@@ -31,6 +36,9 @@ export interface AppDeps {
   events: EventDescriptor[]
   idGen?: () => string
   now?: () => Date
+  hub?: SseHub
+  worldTasks?: WorldTaskManager
+  automation?: AutomationController
 }
 
 class HttpError extends Error {
@@ -42,6 +50,10 @@ class HttpError extends Error {
     this.status = status
     this.code = code
   }
+}
+
+function worldTextOf(document: SaveDocument, worldVersionId: string): string {
+  return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
 }
 
 const unconfiguredJev: JevPort = {
@@ -90,6 +102,14 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 
 export function createApp(deps: AppDeps): Server {
   const idGen = deps.idGen ?? (() => globalThis.crypto.randomUUID())
+  const hub = deps.hub ?? new SseHub()
+  const worldTasks = deps.worldTasks ?? new WorldTaskManager(deps.repository as never)
+  const automation =
+    deps.automation ??
+    new AutomationController({
+      read: (branchId) => deps.repository.read(branchId),
+      environment: (branchId) => roundEnvironment(branchId)
+    })
 
   function credentialsOf(request: IncomingMessage): { sessionId: string | undefined; token: string | undefined } {
     const cookies = parseCookies(request.headers.cookie)
@@ -224,6 +244,9 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       const saveId = assertSafeId(segments[2], '存档 id')
       const body = (await readBody(request)) as { nodeId?: unknown }
       const source = await deps.repository.read(saveId)
+      if (session.branchId && session.branchId !== saveId) {
+        worldTasks.cancelOwnedBy(session.sessionId, session.branchId)
+      }
       const nodeId = body.nodeId === undefined || body.nodeId === null ? undefined : assertSafeId(body.nodeId, '恢复点 id')
       const copy = copyLife({ source, nodeId, idGen, now: deps.now?.() })
       await deps.repository.create(copy)
@@ -272,6 +295,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         }
         throw error
       }
+      const previousWorldVersionId = document.nodes.find((node) => node.nodeId === document.currentNodeId)?.worldVersionId
+      afterCommit(branchId, previousWorldVersionId, result)
       sendJson(response, 200, {
         branchId,
         currentNodeId: result.currentNodeId,
@@ -303,10 +328,57 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         }
         throw error
       }
+      const previousWorldVersionId = document.nodes.find((node) => node.nodeId === document.currentNodeId)?.worldVersionId
+      afterCommit(branchId, previousWorldVersionId, result)
       sendJson(response, 200, {
         branchId,
         currentNodeId: result.currentNodeId,
         pending: result.pendingRound ? describePending(result) : null
+      })
+      return
+    }
+
+    if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'auto') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const { sessionId, token } = credentialsOf(request)
+      deps.sessions.assertCanWrite(sessionId, token, branchId)
+      const body = (await readBody(request)) as { enabled?: unknown }
+      if (typeof body.enabled !== 'boolean') {
+        throw new HttpError(400, 'invalid_field', 'auto 请求必须提供 enabled 布尔值')
+      }
+      if (body.enabled) {
+        automation.bindBranch(branchId, deps.rules.timespans[0]?.id ?? 'y1')
+        automation.start(branchId)
+      } else {
+        automation.stop(branchId)
+      }
+      sendJson(response, 200, { branchId, autoEnabled: automation.isEnabled(branchId) })
+      return
+    }
+
+    if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'wait') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const body = (await readBody(request)) as { timeoutMs?: unknown }
+      const timeoutMs = typeof body.timeoutMs === 'number' ? Math.min(30_000, Math.max(0, body.timeoutMs)) : 5000
+      const ready = await worldTasks.waitReady(branchId, timeoutMs)
+      sendJson(response, 200, { branchId, ready, generating: worldTasks.generatingCount(branchId) })
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'events') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      response.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-store',
+        connection: 'keep-alive'
+      })
+      response.write(`event: hello\ndata: ${JSON.stringify({ branchId })}\n\n`)
+      const unsubscribe = hub.subscribe(branchId, (event) => {
+        response.write(`event: ${event.type}\ndata: ${JSON.stringify({ ...event, data: undefined, ...event.data })}\n\n`)
+      })
+      request.on('close', () => {
+        unsubscribe()
+        automation.stop(branchId)
       })
       return
     }
@@ -352,6 +424,42 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     throw new HttpError(404, 'not_found', '未知接口')
   }
 
+  function afterCommit(branchId: string, previousWorldVersionId: string | undefined, result: SaveDocument): void {
+    if (result.pendingRound !== null) return
+    const node = result.nodes.find((item) => item.nodeId === result.currentNodeId)
+    if (node && previousWorldVersionId && node.worldVersionId !== previousWorldVersionId) {
+      hub.emit(branchId, 'world-entered', { worldVersionId: node.worldVersionId })
+    } else if (node) {
+      hub.emit(branchId, 'round-committed', { nodeId: node.nodeId })
+    }
+    if (!deps.config.llm) return
+    const taskId = globalThis.crypto.randomUUID()
+    hub.emit(branchId, 'world-generating', { taskId })
+    const sourceSummary = node ? recordTitle(node.record).summary : ''
+    const previousWorld = node ? worldTextOf(result, result.nodes[0]!.worldVersionId) : ''
+    void worldTasks
+      .trigger(taskId, {
+        branchId,
+        sourceNodeId: result.currentNodeId,
+        ownerSession: 'server',
+        generate: async () => {
+          const prompt = worldGenerationPrompt({ previousWorld, sourceSummary })
+          const raw = await new ChatCompletionsLlm(deps.config.llm!).completeJson(prompt.system, prompt.user)
+          const text = (raw as { text?: unknown }).text
+          if (typeof text !== 'string' || text.trim() === '') {
+            throw new LlmError('世界生成缺少文本')
+          }
+          return { text }
+        }
+      })
+      .then(() => {
+        const status = worldTasks.list(branchId).find((task) => task.taskId === taskId)
+        if (status?.status === 'ready') {
+          hub.emit(branchId, 'world-ready', { taskId })
+        }
+      })
+  }
+
   function roundEnvironment(branchId: string): RoundEnvironment {
     const persist = (mutator: (document: SaveDocument) => SaveDocument) => deps.repository.update(branchId, mutator)
     return {
@@ -374,10 +482,9 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
 
   function currentWorldText(document: SaveDocument): string {
-    const snapshot = getSnapshot(document)
     const currentNode = document.nodes.find((node) => node.nodeId === document.currentNodeId)
-    const worldVersionId = currentNode?.worldVersionId ?? snapshot.reachableWorldVersionIds.at(-1)!
-    return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
+    const worldVersionId = currentNode?.worldVersionId ?? ''
+    return worldTextOf(document, worldVersionId)
   }
 
   return createServer((request, response) => {

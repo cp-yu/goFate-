@@ -1,4 +1,4 @@
-import { askCandidateWeights, buildStateContext, contributionQuestions, countQuestion, matchQuestion, successQuestion } from '../ai/questions.ts'
+import { askCandidateWeights, buildStateContext, contributionQuestions, countQuestion, matchQuestion, successQuestion, worldQuestion } from '../ai/questions.ts'
 import { historyTexts, immediateEventPrompt, knownConflictKeys, narrationPrompt, parseImmediateEvent, parseNarration } from '../ai/prompts.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
 import { sampleAutonomous, excludeConflictingWithKeys, excludeEventId, resolveConflicts, sampleCount } from './events.ts'
@@ -43,7 +43,11 @@ function currentNode(document: SaveDocument): CompletedNode {
 
 function currentWorldText(document: SaveDocument): string {
   const node = currentNode(document)
-  return document.worldVersions.find((world) => world.worldVersionId === node.worldVersionId)?.text ?? ''
+  return worldTextOf(document, node.worldVersionId)
+}
+
+function worldTextOf(document: SaveDocument, worldVersionId: string): string {
+  return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
 }
 
 function withPending(document: SaveDocument, pending: PendingRound): SaveDocument {
@@ -79,6 +83,7 @@ export async function startRound(document: SaveDocument, request: AdvanceRequest
     input,
     timespanYears,
     worldVersionId: node.worldVersionId,
+    adoptedWorldVersionId: null,
     countDistribution: null,
     requestedEventCount: null,
     autonomousEventIds: [],
@@ -162,6 +167,11 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
   const hasInput = pending.input !== null
 
   const basicQuestions = [countQuestion(env.rules, hasInput)]
+  const currentWorldId = startNode.worldVersionId
+  const readyWorlds = document.worldVersions.filter((world) => world.worldVersionId !== currentWorldId)
+  if (readyWorlds.length > 0) {
+    basicQuestions.push(worldQuestion(readyWorlds))
+  }
   if (pending.input) {
     basicQuestions.push(matchQuestion(pending.input, candidates))
     basicQuestions.push(successQuestion(pending.input, pending.timespanYears))
@@ -170,6 +180,11 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
   const countAnswer = answers['count']!
   const distribution = countAnswer.probabilities ?? {}
   const requested = sampleCount(distribution, env.rules.eventCountOptions, env.random)
+  const worldAnswer = answers['world']
+  const adoptedWorldVersionId =
+    worldAnswer && worldAnswer.choice !== 'stay' && readyWorlds.some((world) => world.worldVersionId === worldAnswer.choice)
+      ? worldAnswer.choice!
+      : currentWorldId
 
   let playerEvent: PendingRound['playerEvent'] = null
   if (pending.input) {
@@ -188,6 +203,7 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
   const phase: PendingRound['phase'] = playerEvent !== null && playerEvent.eventId === null ? '补全' : '选择'
   const updated: PendingRound = {
     ...pending,
+    adoptedWorldVersionId,
     countDistribution: distribution,
     requestedEventCount: requested,
     playerEvent,
@@ -201,13 +217,14 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
   const pending = document.pendingRound!
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
+  const worldText = worldTextOf(document, pending.adoptedWorldVersionId ?? pending.worldVersionId)
   const draft = parseImmediateEvent(
     await env.llm.completeJson(
       immediateEventPrompt({
         input: pending.input,
         success: pending.playerEvent?.success ?? null,
         events: [],
-        world: currentWorldText(document),
+        world: worldText,
         recentHistory: historyTexts(snapshot, 5),
         knownConflictKeys: knownConflictKeys(document.eventCatalog),
         dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
@@ -216,7 +233,7 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
         input: pending.input,
         success: pending.playerEvent?.success ?? null,
         events: [],
-        world: currentWorldText(document),
+        world: worldText,
         recentHistory: historyTexts(snapshot, 5),
         knownConflictKeys: knownConflictKeys(document.eventCatalog),
         dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
@@ -279,7 +296,7 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
       input: pending.input,
       success: pending.playerEvent?.success ?? null,
       events: allEvents,
-      world: currentWorldText(document),
+      world: worldTextOf(document, pending.adoptedWorldVersionId ?? pending.worldVersionId),
       recentHistory: historyTexts(snapshot, 5),
       knownConflictKeys: knownConflictKeys(document.eventCatalog),
       dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
@@ -314,6 +331,7 @@ async function runSynthesis(document: SaveDocument, env: RoundEnvironment): Prom
   const pending = document.pendingRound!
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshotB = synthesizeSnapshot(startNode.snapshot, env.rules, {
+    adoptWorldVersionId: pending.adoptedWorldVersionId,
     timespanYears: pending.timespanYears,
     gameTimeYears: startNode.gameTimeYears + pending.timespanYears,
     contributions: pending.contributions ?? [],
@@ -370,11 +388,12 @@ async function runCommit(document: SaveDocument, env: RoundEnvironment): Promise
       narrative: pending.narration ?? '',
       derivedEventRefs
     }
+    const adoptedWorldVersionId = pending.adoptedWorldVersionId ?? pending.worldVersionId
     const node: CompletedNode = {
       nodeId: env.idGen(),
       parentNodeId: pending.startNodeId,
       gameTimeYears: parentNode.gameTimeYears + pending.timespanYears,
-      worldVersionId: pending.worldVersionId,
+      worldVersionId: adoptedWorldVersionId,
       snapshot: snapshotB,
       record
     }

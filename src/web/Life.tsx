@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type RestorePointView } from './api.ts'
 import type { BranchState, RuleConfig } from '../shared/types.ts'
 import { Characters } from './Characters.tsx'
+import { useWorldStage, WorldBanner } from './World.tsx'
 
 export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => void }) {
   const [state, setState] = useState<BranchState | null>(null)
@@ -13,6 +14,8 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
   const [constraints, setConstraints] = useState('')
   const [timespanId, setTimespanId] = useState('')
   const [busy, setBusy] = useState(false)
+  const [autoEnabled, setAutoEnabled] = useState(false)
+  const world = useWorldStage(branchId)
 
   useEffect(() => {
     api.rules().then((config) => {
@@ -91,6 +94,7 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
       </div>
       <div className="current-world">
         <h3>当前世界</h3>
+        <WorldBanner stage={world.stage} text={world.text} />
         <p>{state.currentWorldText}</p>
       </div>
       <Characters npcs={npcs} relationships={relationships} />
@@ -129,6 +133,23 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
         <div className="advance-buttons">
           <button type="button" disabled={busy} onClick={() => advance(false)}>
             让生活自己流动
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                await api.auto(branchId, !autoEnabled)
+                setAutoEnabled(!autoEnabled)
+              } catch (cause: unknown) {
+                setError(cause instanceof Error ? cause.message : '自动推进失败')
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {autoEnabled ? '停止自动推进' : '开始自动推进'}
           </button>
           <button type="button" disabled={busy || !canIntervene || intent.trim() === ''} onClick={() => advance(true)}>
             介入这段时间

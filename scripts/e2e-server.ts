@@ -16,6 +16,8 @@ const port = 4173
 interface FakeControl {
   noul: number
   failNextNarration: boolean
+  adoptWorldNext: boolean
+  delayWorldMs: number
 }
 
 function listen(server: Server): Promise<number> {
@@ -33,7 +35,7 @@ function readBody(request: import('node:http').IncomingMessage): Promise<string>
 }
 
 async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: string; llmUrl: string; close: () => Promise<void> }> {
-  const control: FakeControl = { noul: 1, failNextNarration: false }
+  const control: FakeControl = { noul: 1, failNextNarration: false, adoptWorldNext: false, delayWorldMs: 0 }
 
   const typesafe: Server = createServer((request, response) => {
     void readBody(request).then((raw) => {
@@ -54,6 +56,13 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
             probabilities,
             confidence: 0.9
           }
+        } else if (id === 'world') {
+          const optionIds = Object.keys((question.criteria as Record<string, unknown>) ?? {})
+          const choice = control.adoptWorldNext ? optionIds.find((key) => key !== 'stay') ?? 'stay' : 'stay'
+          if (control.adoptWorldNext) control.adoptWorldNext = false
+          const probabilities: Record<string, number> = { [choice]: 1 }
+          for (const optionId of optionIds) if (optionId !== choice) probabilities[optionId] = 0
+          answers[id] = { type: 'choice', choice, probabilities, confidence: 0.9 }
         } else if (question.type === 'choice') {
           const optionIds = Object.keys((question.criteria as Record<string, unknown>) ?? {})
           const probabilities: Record<string, number> = {}
@@ -72,6 +81,16 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
     void readBody(request).then((raw) => {
       const body = JSON.parse(raw || '{}')
       const user = String(body.messages?.[1]?.content ?? '{}')
+      if (user.includes('worldGeneration')) {
+        const delay = control.delayWorldMs
+        control.delayWorldMs = 0
+        void (async () => {
+          if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
+          response.writeHead(200, { 'content-type': 'application/json' })
+          response.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ text: '生成的全新世界：浮空群岛与商路' }) } }] }))
+        })()
+        return
+      }
       if (control.failNextNarration && !user.includes('knownConflictKeys')) {
         control.failNextNarration = false
         response.writeHead(500, { 'content-type': 'application/json' })
@@ -99,6 +118,8 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
       const body = JSON.parse(raw || '{}')
       if (typeof body.noul === 'number') control.noul = body.noul
       if (typeof body.failNextNarration === 'boolean') control.failNextNarration = body.failNextNarration
+      if (typeof body.adoptWorldNext === 'boolean') control.adoptWorldNext = body.adoptWorldNext
+      if (typeof body.delayWorldMs === 'number') control.delayWorldMs = body.delayWorldMs
       response.writeHead(200, { 'content-type': 'application/json' })
       response.end(JSON.stringify(control))
     })

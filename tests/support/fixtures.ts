@@ -12,9 +12,12 @@ export async function withTempDir(fn: (dir: string) => Promise<void>): Promise<v
   }
 }
 
+let generatorSeq = 0
+
 export function deterministicIdGen(prefix = 'id'): () => string {
   let counter = 0
-  return () => `${prefix}-${++counter}`
+  const token = `${prefix}${++generatorSeq}`
+  return () => `${token}-${++counter}`
 }
 
 export interface TestServerHandle {

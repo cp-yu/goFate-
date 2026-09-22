@@ -91,6 +91,7 @@ export function buildInitialSnapshot(options: {
 }
 
 export interface RoundSynthesisPlan {
+  adoptWorldVersionId?: string | null
   timespanYears: number
   gameTimeYears: number
   contributions: ContributionAnswer[]
@@ -149,5 +150,8 @@ export function synthesizeSnapshot(
     })
   }
   snapshot.history.push({ gameTimeYears: plan.gameTimeYears, text: plan.narrative })
+  if (plan.adoptWorldVersionId && !snapshot.reachableWorldVersionIds.includes(plan.adoptWorldVersionId)) {
+    snapshot.reachableWorldVersionIds.push(plan.adoptWorldVersionId)
+  }
   return snapshot
 }
