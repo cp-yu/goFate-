@@ -302,13 +302,13 @@
 
 #### Checks
 
-- [ ] C17 事件往返保留内容但隔离另一段人生
+- [x] C17 事件往返保留内容但隔离另一段人生
   - Verifies: `elements/event.catalog.md` / Requirement "事件交换只携带候选语义" / Scenario "跨人生事件往返" / Scenario "无效事件文件不污染状态"
   - Test action: add
   - Command: `npm test -- --run tests/event-files.test.ts`
   - Expect: 大于单个 Choice 容量的有效事件文件完整载入；NPC、关系、已发生历史、世界、pendingRound 和密钥不在导出负载中，也不会因导入被创建；当前不满足的前提不伪造。通过后续匹配证明候选可被使用，而不是只验证 JSON 字段存在。
 
-- [ ] C18 浏览器跨人生载入事件后继续游玩
+- [x] C18 浏览器跨人生载入事件后继续游玩
   - Verifies: `elements/event.catalog.md` / Requirement "事件交换只携带候选语义" / Scenario "跨人生事件往返"
   - Verifies: `elements/web.app.md` / Requirement "历史阅读与显式载入入口" / Scenario "通过界面交换事件"
   - Test action: add

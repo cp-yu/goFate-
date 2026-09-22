@@ -88,6 +88,14 @@ export const api = {
     await ensureSession()
     return request<{ branchId: string; autoEnabled: boolean }>('POST', `/api/branches/${branchId}/auto`, { enabled })
   },
+  importEvents: async (branchId: string, file: unknown) => {
+    await ensureSession()
+    return request<{ branchId: string; imported: number; catalogSize: number }>(
+      'POST',
+      `/api/branches/${branchId}/events-import`,
+      file
+    )
+  },
   autoEnabled: async (branchId: string) => {
     const state = await request<{ autoEnabled?: boolean }>('GET', `/api/branches/${branchId}/state`)
     return state.autoEnabled === true

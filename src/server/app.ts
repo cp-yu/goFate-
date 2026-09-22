@@ -19,6 +19,7 @@ import type { AppConfig } from './config.ts'
 import { SseHub } from './sse.ts'
 import { worldQuestion } from '../ai/questions.ts'
 import { worldGenerationPrompt } from '../ai/prompts.ts'
+import { importEvents, parseEventFile, serializeEventFile } from '../storage/event-files.ts'
 import { WorldTaskManager } from '../game/world.ts'
 import { AutomationController } from '../game/automation.ts'
 
@@ -335,6 +336,31 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         currentNodeId: result.currentNodeId,
         pending: result.pendingRound ? describePending(result) : null
       })
+      return
+    }
+
+    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'events-export') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const document = await requireDocument(branchId)
+      const file = serializeEventFile(document)
+      const payload = JSON.stringify(file)
+      response.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'content-length': Buffer.byteLength(payload),
+        'content-disposition': `attachment; filename="gofate-events-${branchId}.json"`
+      })
+      response.end(payload)
+      return
+    }
+
+    if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'events-import') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const { sessionId, token } = credentialsOf(request)
+      deps.sessions.assertCanWrite(sessionId, token, branchId)
+      const body = await readBody(request)
+      const events = parseEventFile(body)
+      const result = await deps.repository.update(branchId, (current) => importEvents(current, events, idGen).document)
+      sendJson(response, 200, { branchId, imported: events.length, catalogSize: result.eventCatalog.length })
       return
     }
 

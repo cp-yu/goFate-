@@ -3,6 +3,7 @@ import { api, type RestorePointView } from './api.ts'
 import type { BranchState, RuleConfig } from '../shared/types.ts'
 import { Characters } from './Characters.tsx'
 import { useWorldStage, WorldBanner } from './World.tsx'
+import { Events } from './Events.tsx'
 
 export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => void }) {
   const [state, setState] = useState<BranchState | null>(null)
@@ -192,6 +193,7 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
           </div>
         )}
       </div>
+      <Events branchId={branchId} />
       <button type="button" onClick={onLeave}>
         回到载入入口
       </button>
