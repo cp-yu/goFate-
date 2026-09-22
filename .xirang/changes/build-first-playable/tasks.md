@@ -341,7 +341,7 @@
 
 #### Checks
 
-- [ ] C19 实际模型问题与生成结果符合游戏含义
+- [x] C19 实际模型问题与生成结果符合游戏含义
   - Verifies: `elements/jev.judgment.md` / Requirement "类型化答案与各类概率分离" / Scenario "区分原意图概率与模型置信度" / Scenario "没有事件仍能判断期待"
   - Verifies: `elements/story.generation.md` / Requirement "受原意图与结果约束的内容创造" / Scenario "即时情境补全不扩展目标" / Scenario "失败仍可产生新的事实"
   - Test action: one-time
@@ -349,7 +349,7 @@
   - Evidence: 保存去秘密的模型版本、问题类型、请求数、延迟、token 量与人工语义核对结论；用开工坊、不能借债、不同时间跨度、失败后相遇、多个候选世界作对照。
   - Expect: 能取得结构化判断和生成结果，P/R 不被后续叙事改写，能力贡献与 P 分开，失败产生后续而不改成成功。缺配置、协议不兼容或质量不满足时明确标为未通过，不能只凭类型安全宣称概率校准。
 
-- [ ] C20 工程构建与完整浏览器回归通过
+- [x] C20 工程构建与完整浏览器回归通过
   - Verifies: `elements/web.app.md` / Requirement "游玩操作与服务端结果呈现" / Scenario "从开局进入可操作的人生" / Scenario "推进失败后展示同一次尝试"
   - Verifies: `elements/play.session.md` / Requirement "共享读取与独立写入授权" / Scenario "只读标识不能写他人副本"
   - Verifies: `elements/web.app.md` / Requirement "世界生成与游玩进度呈现" / Scenario "世界版本三个阶段的提示" / Scenario "断线重连不重复推进"

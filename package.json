@@ -11,7 +11,8 @@
     "start": "node dist/server/main.js",
     "test": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify:providers": "node scripts/verify-providers.ts"
   },
   "dependencies": {
     "react": "^19.3.0",

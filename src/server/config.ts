@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 export interface ProviderConfig {
   url: string
   model: string
@@ -14,17 +16,42 @@ export interface AppConfig {
   llm: ProviderConfig | null
 }
 
+function pick(env: NodeJS.ProcessEnv, ...keys: string[]): string | undefined {
+  for (const key of keys) {
+    const value = env[key]?.trim()
+    if (value) return value
+  }
+  return undefined
+}
+
 function readProvider(
   env: NodeJS.ProcessEnv,
-  prefix: string,
-  urlKey = `${prefix}_URL`,
-  keyKey = `${prefix}_KEY`
+  keys: { url: string[]; model: string[]; key: string[]; defaultModel?: string }
 ): ProviderConfig | null {
-  const url = env[urlKey]?.trim()
-  const model = env[`${prefix}_MODEL`]?.trim()
-  const key = env[keyKey]?.trim()
+  const url = pick(env, ...keys.url)
+  const model = pick(env, ...keys.model) ?? keys.defaultModel
+  const key = pick(env, ...keys.key)
   if (!url || !model || !key) return null
   return { url, model, key }
+}
+
+export function readDotEnv(path = '.env'): NodeJS.ProcessEnv {
+  let text: string
+  try {
+    text = readFileSync(path, 'utf8')
+  } catch {
+    return {}
+  }
+  const values: Record<string, string> = {}
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim()
+    if (trimmed === '' || trimmed.startsWith('#')) continue
+    const index = trimmed.indexOf('=')
+    if (index <= 0) continue
+    const key = trimmed.slice(0, index).trim()
+    values[key] = trimmed.slice(index + 1).trim().replace(/^["']|["']$/g, '')
+  }
+  return values
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -34,7 +61,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     saveDir: env.SAVE_DIR?.trim() || '.data/saves',
     dataDir: env.DATA_DIR?.trim() || 'data',
     webDist: env.WEB_DIST?.trim() || 'dist/web',
-    typeSafeApi: readProvider(env, 'TYPE_SAFE_API'),
-    llm: readProvider(env, 'LLM', 'LLM_BASE_URL', 'LLM_API_KEY')
+    typeSafeApi: readProvider(env, {
+      url: ['TYPE_SAFE_API_URL', 'type_safe_api_url'],
+      model: ['TYPE_SAFE_API_MODEL', 'type_safe_api_model'],
+      key: ['TYPE_SAFE_API_KEY', 'type_safe_api'],
+      defaultModel: 'jev-latest'
+    }),
+    llm: readProvider(env, {
+      url: ['LLM_BASE_URL', 'llm_api_url'],
+      model: ['LLM_MODEL', 'llm_model'],
+      key: ['LLM_API_KEY', 'llm_api']
+    })
   }
 }

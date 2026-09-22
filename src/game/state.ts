@@ -125,6 +125,9 @@ export function synthesizeSnapshot(
     const current = snapshot.protagonist.abilities[dimension.id] ?? dimension.start
     snapshot.protagonist.abilities[dimension.id] = Math.min(dimension.max, Math.max(dimension.min, current + delta))
   }
+  const { npcs, relationships } = integrateNewNpcs(snapshot, plan.newNpcs, plan.gameTimeYears)
+  snapshot.npcs = npcs
+  snapshot.relationships = relationships
   for (const effect of plan.llmEffects) {
     if (effect.category === 'resource') {
       snapshot.protagonist.assets.push(effect.description)
@@ -139,9 +142,6 @@ export function synthesizeSnapshot(
       snapshot.pendingEffects.push(effect.description)
     }
   }
-  const { npcs, relationships } = integrateNewNpcs(snapshot, plan.newNpcs, plan.gameTimeYears)
-  snapshot.npcs = npcs
-  snapshot.relationships = relationships
   if (plan.input) {
     snapshot.declarations.push({
       text: plan.input.text,

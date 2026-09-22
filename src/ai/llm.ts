@@ -1,6 +1,16 @@
 import type { ProviderConfig } from '../server/config.ts'
 import { LlmError } from './ports.ts'
+import { resolveEndpoint } from './jev.ts'
 import type { LlmPort } from './ports.ts'
+
+function stripCodeFence(content: string): string {
+  const fenced = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
+  if (fenced) return fenced[1]!
+  const first = content.indexOf('{')
+  const last = content.lastIndexOf('}')
+  if (first >= 0 && last > first) return content.slice(first, last + 1)
+  return content
+}
 
 interface ChatResponse {
   choices?: { message?: { content?: unknown } }[]
@@ -18,7 +28,7 @@ export class ChatCompletionsLlm implements LlmPort {
   async completeJson(system: string, user: unknown): Promise<unknown> {
     let raw: ChatResponse
     try {
-      const response = await this.fetchFn(this.config.url, {
+      const response = await this.fetchFn(resolveEndpoint(this.config.url, '/v1/chat/completions'), {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -46,7 +56,7 @@ export class ChatCompletionsLlm implements LlmPort {
       throw new LlmError('LLM 响应缺少文本内容')
     }
     try {
-      const parsed: unknown = JSON.parse(content)
+      const parsed: unknown = JSON.parse(stripCodeFence(content))
       if (!parsed || typeof parsed !== 'object') {
         throw new LlmError('LLM 返回的 JSON 不是对象')
       }

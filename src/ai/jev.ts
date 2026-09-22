@@ -9,6 +9,18 @@ interface RawResponse {
   answers?: unknown
 }
 
+export function resolveEndpoint(url: string, defaultPath: string): string {
+  try {
+    const parsed = new URL(url)
+    if (parsed.pathname === '/' || parsed.pathname === '') {
+      return `${parsed.origin}${defaultPath}`
+    }
+    return url
+  } catch {
+    return url
+  }
+}
+
 export class TypeSafeJev implements JevPort {
   private readonly config: ProviderConfig
   private readonly fetchFn: typeof fetch
@@ -22,7 +34,7 @@ export class TypeSafeJev implements JevPort {
     if (questions.length === 0) return {}
     let raw: RawResponse
     try {
-      const response = await this.fetchFn(this.config.url, {
+      const response = await this.fetchFn(resolveEndpoint(this.config.url, '/v1/systemone'), {
         method: 'POST',
         headers: {
           'content-type': 'application/json',

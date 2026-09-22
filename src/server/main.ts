@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { SaveRepository } from '../storage/saves.ts'
 import { validateEventDescriptor, validateRuleConfig, validateSeedConfig } from '../shared/schema.ts'
 import type { EventDescriptor, RuleConfig, SeedConfig } from '../shared/types.ts'
-import { loadConfig } from './config.ts'
+import { loadConfig, readDotEnv } from './config.ts'
 import { createApp } from './app.ts'
 import { SessionStore } from './session.ts'
 
@@ -20,7 +20,7 @@ async function loadSeedOptions(dataDir: string): Promise<{ seedId: string; seed:
 }
 
 async function main(): Promise<void> {
-  const config = loadConfig()
+  const config = loadConfig({ ...readDotEnv(), ...process.env })
   const rules = validateRuleConfig(JSON.parse(await readFile(join(config.dataDir, 'sample-rules.json'), 'utf8')))
   const events: EventDescriptor[] = (
     JSON.parse(await readFile(join(config.dataDir, 'sample-events.json'), 'utf8')) as unknown[]

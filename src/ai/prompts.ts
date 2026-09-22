@@ -36,6 +36,7 @@ const NARRATION_SYSTEM = [
   '根据本轮已确定的事件、结果与限制，写出连贯的叙事，并提供结构化的状态效果候选。',
   '硬性规则：叙事不得改变已经确定的检定结果；失败意图仍可带来新的人物、事实或后续可能。',
   '数值变化只允许使用类别 resource / relationship / fact；能力数值由系统按贡献判断计算，你不得输出能力数值变化。',
+  'relationship 的 target 必须是本轮实际登场、已建档或由 newNpcs 新建的人物姓名；事件场景中的动物、地点或未登场对象一律改用 fact 类别。',
   'derivedEvents 是未来可能发生的事件候选（不是本轮已发生的事实），必须带 conflictKeys（可从受控词表选，也可新建，但含义要清楚）。',
   '只输出 JSON：{"narrative": string, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[]}], "newNpcs": [{"name": string, "age": number}]}。'
 ].join('\n')
