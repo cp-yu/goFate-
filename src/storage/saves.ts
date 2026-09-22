@@ -32,6 +32,7 @@ function randomSuffix(): string {
 export class SaveRepository {
   private readonly saveDir: string
   private readonly deps: AtomicWriteDeps
+  private readonly locks = new Map<string, Promise<unknown>>()
 
   constructor(saveDir: string, deps: AtomicWriteDeps = { writeFile, rename }) {
     this.saveDir = saveDir
@@ -115,6 +116,16 @@ export class SaveRepository {
   }
 
   async update(saveId: string, updater: (document: SaveDocument) => SaveDocument): Promise<SaveDocument> {
+    const previous = this.locks.get(saveId) ?? Promise.resolve()
+    const run = previous.catch(() => undefined).then(() => this.updateNow(saveId, updater))
+    this.locks.set(
+      saveId,
+      run.catch(() => undefined)
+    )
+    return run
+  }
+
+  private async updateNow(saveId: string, updater: (document: SaveDocument) => SaveDocument): Promise<SaveDocument> {
     const document = await this.read(saveId)
     const updated = updater(document)
     if (updated.saveId !== saveId) {

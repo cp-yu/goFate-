@@ -75,7 +75,15 @@ export const api = {
     return request<CreateResult>('POST', `/api/saves/${saveId}/load`, nodeId ? { nodeId } : {})
   },
   state: (branchId: string) => request<BranchState>('GET', `/api/branches/${branchId}/state`),
-  history: (branchId: string) => request<RestorePointView[]>('GET', `/api/branches/${branchId}/history`)
+  history: (branchId: string) => request<RestorePointView[]>('GET', `/api/branches/${branchId}/history`),
+  advance: async (branchId: string, body: { text?: string; constraints?: string[]; timespanId: string }) => {
+    await ensureSession()
+    return request<{ branchId: string; currentNodeId: string }>('POST', `/api/branches/${branchId}/advance`, body)
+  },
+  retry: async (branchId: string) => {
+    await ensureSession()
+    return request<{ branchId: string; currentNodeId: string }>('POST', `/api/branches/${branchId}/retry`, {})
+  }
 }
 
 export type { SaveDocument, SeedConfig }

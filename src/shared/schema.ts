@@ -45,7 +45,7 @@ function requireInt(value: unknown, label: string, min: number, max: number): nu
   return value
 }
 
-function requireStringArray(value: unknown, label: string): string[] {
+export function requireStringArray(value: unknown, label: string): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
     throw new ValidationError('invalid_field', `${label} 必须是字符串数组`)
   }
@@ -80,6 +80,10 @@ export function validateRuleConfig(value: unknown): RuleConfig {
     requireString(buff.description, 'Buff 描述')
   }
   requireInt(value.desireMax, '心想事成度上限', 1, 1_000_000)
+  const deltas = value.contributionDeltas
+  if (!Array.isArray(deltas) || deltas.length < 2 || deltas.length > 10 || deltas.some((item) => typeof item !== 'number' || !Number.isInteger(item))) {
+    throw new ValidationError('invalid_field', '贡献等级映射必须是有序整数数组（2–10 项）')
+  }
   if (!Array.isArray(value.timespans)) throw new ValidationError('invalid_field', '时间跨度必须是数组')
   for (const timespan of value.timespans) {
     if (!isRecord(timespan)) throw new ValidationError('invalid_field', '时间跨度必须是对象')
@@ -211,11 +215,20 @@ function validateNode(value: unknown, document: SaveDocumentShape, seen: Map<str
   }
   validateSnapshot(value.snapshot, document)
   const record = value.record
-  if (!isRecord(record) || record.kind !== 'creation') {
-    throw new ValidationError('invalid_field', '节点记录缺少 creation 记录')
+  if (!isRecord(record) || (record.kind !== 'creation' && record.kind !== 'round')) {
+    throw new ValidationError('invalid_field', '节点记录缺少合法记录')
   }
-  requireString(record.createdAt, '记录时间')
-  requireString(record.summary, '记录摘要', true)
+  requireString(record.createdAt, '记录时间', true)
+  if (record.kind === 'creation') {
+    requireString(record.summary, '记录摘要', true)
+  } else {
+    assertSafeId(record.roundId, '轮次 id')
+    requireInt(record.timespanYears, '轮次时间跨度', 1, 100)
+    assertSafeId(record.worldVersionId, '轮次世界版本')
+    requireInt(record.requestedEventCount, '请求事件数量', 0, 255)
+    requireInt(record.actualEventCount, '实际事件数量', 0, 255)
+    requireString(record.narrative, '轮次叙事', true)
+  }
   const node = value as unknown as CompletedNode
   seen.set(nodeId, node)
   return node
@@ -295,11 +308,15 @@ export function validateEventDescriptor(value: unknown): EventDescriptor {
   return value as unknown as EventDescriptor
 }
 
+const PENDING_PHASES = ['判断', '补全', '选择', '演绎', '合成', '提交']
+
 export function validatePendingRound(value: unknown): PendingRound {
   if (!isRecord(value)) throw new ValidationError('invalid_field', '待提交轮次必须是对象')
   requireString(value.roundId, '待提交轮次 id')
   assertSafeId(value.startNodeId, '待提交轮次起始节点')
-  requireString(value.phase, '待提交轮次阶段')
-  requireString(value.updatedAt, '待提交轮次更新时间')
+  if (typeof value.phase !== 'string' || !PENDING_PHASES.includes(value.phase)) {
+    throw new ValidationError('invalid_field', `待提交轮次阶段不合法：${String(value.phase)}`)
+  }
+  requireString(value.updatedAt, '待提交轮次更新时间', true)
   return value as unknown as PendingRound
 }

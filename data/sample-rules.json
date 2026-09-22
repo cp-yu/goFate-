@@ -14,6 +14,7 @@
     { "id": "wealthy", "name": "小有钱财", "description": "初始资源更宽裕" }
   ],
   "desireMax": 100,
+  "contributionDeltas": [-2, -1, 0, 1, 2],
   "timespans": [
     { "id": "y1", "name": "1 年", "years": 1 },
     { "id": "y3", "name": "3 年", "years": 3 },

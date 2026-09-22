@@ -31,6 +31,7 @@ export interface RuleConfig {
   personalities: string[]
   buffs: BuffDefinition[]
   desireMax: number
+  contributionDeltas: number[]
   timespans: TimespanOption[]
   eventCountOptions: EventCountOption[]
   startWorld: { id: string; text: string }
@@ -77,6 +78,7 @@ export interface Character {
   buffs: string[]
   desire: number
   abilities: Record<string, number>
+  assets: string[]
 }
 
 export interface Npc {
@@ -139,20 +141,87 @@ export interface WorldVersion {
   status: 'ready'
 }
 
+export interface RoundInput {
+  text: string
+  constraints: string[]
+  timespanId: string
+}
+
+export interface ContributionAnswer {
+  dimensionId: string
+  score: number
+  appliedDelta: number
+}
+
+export interface LlmEffect {
+  category: 'resource' | 'relationship' | 'fact'
+  target?: string
+  description: string
+}
+
+export interface NewNpcInput {
+  name: string
+  age: number
+}
+
+export interface PlayerEventRecord {
+  eventId: string | null
+  text: string
+  success: boolean | null
+  p: number
+  r: number
+}
+
+export interface RoundRecord {
+  kind: 'round'
+  roundId: string
+  createdAt: string
+  input: RoundInput | null
+  timespanYears: number
+  worldVersionId: string
+  requestedEventCount: number
+  actualEventCount: number
+  playerEvent: PlayerEventRecord | null
+  autonomousEventIds: string[]
+  contributions: ContributionAnswer[]
+  narrative: string
+  derivedEventRefs: string[]
+}
+
+export type NodeRecord = CreationRecord | RoundRecord
+
+export type PendingPhase = '判断' | '补全' | '选择' | '演绎' | '合成' | '提交'
+
+export interface PendingRound {
+  roundId: string
+  startNodeId: string
+  phase: PendingPhase
+  updatedAt: string
+  error: string | null
+  input: RoundInput | null
+  timespanYears: number
+  worldVersionId: string
+  countDistribution: Record<string, number> | null
+  requestedEventCount: number | null
+  autonomousEventIds: string[] | null
+  playerEvent: PlayerEventRecord | null
+  immediateEvent: { text: string; conflictKeys: string[] } | null
+  selectedAutonomousIds: string[] | null
+  narration: string | null
+  llmEffects: LlmEffect[] | null
+  derivedEvents: { text: string; conflictKeys: string[] }[] | null
+  newNpcs: NewNpcInput[] | null
+  contributions: ContributionAnswer[] | null
+  snapshotB: Snapshot | null
+}
+
 export interface CompletedNode {
   nodeId: string
   parentNodeId: string | null
   gameTimeYears: number
   worldVersionId: string
   snapshot: Snapshot
-  record: CreationRecord
-}
-
-export interface PendingRound {
-  roundId: string
-  startNodeId: string
-  phase: string
-  updatedAt: string
+  record: NodeRecord
 }
 
 export interface SaveDocument {
@@ -183,7 +252,7 @@ export interface RestorePointInfo {
   gameTimeYears: number
   createdAt: string
   summary: string
-  origin: 'birth' | 'seed'
+  origin: 'birth' | 'seed' | 'round'
   isCurrent: boolean
 }
 
@@ -194,4 +263,5 @@ export interface BranchState {
   gameTimeYears: number
   snapshot: Snapshot
   currentWorldText: string
+  pending: { phase: string; error: string | null } | null
 }

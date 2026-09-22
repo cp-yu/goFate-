@@ -14,10 +14,15 @@ export interface AppConfig {
   llm: ProviderConfig | null
 }
 
-function readProvider(env: NodeJS.ProcessEnv, prefix: string): ProviderConfig | null {
-  const url = env[`${prefix}_URL`]?.trim()
+function readProvider(
+  env: NodeJS.ProcessEnv,
+  prefix: string,
+  urlKey = `${prefix}_URL`,
+  keyKey = `${prefix}_KEY`
+): ProviderConfig | null {
+  const url = env[urlKey]?.trim()
   const model = env[`${prefix}_MODEL`]?.trim()
-  const key = env[`${prefix}_KEY`]?.trim()
+  const key = env[keyKey]?.trim()
   if (!url || !model || !key) return null
   return { url, model, key }
 }
@@ -30,6 +35,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dataDir: env.DATA_DIR?.trim() || 'data',
     webDist: env.WEB_DIST?.trim() || 'dist/web',
     typeSafeApi: readProvider(env, 'TYPE_SAFE_API'),
-    llm: readProvider(env, 'LLM')
+    llm: readProvider(env, 'LLM', 'LLM_BASE_URL', 'LLM_API_KEY')
   }
 }

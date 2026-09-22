@@ -4,8 +4,14 @@ import { stat } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { createLifeDocument } from '../game/creation.ts'
 import { copyLife } from '../game/branches.ts'
-import { getSnapshot } from '../game/state.ts'
-import { assertSafeId, validateBirthConfig } from '../shared/schema.ts'
+import { getSnapshot, recordTitle } from '../game/state.ts'
+import { startRound, retryRound, describePending, RoundError, type RoundEnvironment } from '../game/round.ts'
+import { cryptoRandomSource } from '../game/random.ts'
+import { TypeSafeJev } from '../ai/jev.ts'
+import { ChatCompletionsLlm } from '../ai/llm.ts'
+import { JevError, LlmError } from '../ai/ports.ts'
+import type { JevPort, LlmPort } from '../ai/ports.ts'
+import { assertSafeId, requireStringArray, validateBirthConfig } from '../shared/schema.ts'
 import type { BranchState, EventDescriptor, RestorePointInfo, RuleConfig, SaveDocument, SeedConfig } from '../shared/types.ts'
 import type { SaveRepository } from '../storage/saves.ts'
 import { AuthError, parseCookies, SessionStore, SESSION_COOKIE, WRITE_COOKIE } from './session.ts'
@@ -36,6 +42,14 @@ class HttpError extends Error {
     this.status = status
     this.code = code
   }
+}
+
+const unconfiguredJev: JevPort = {
+  ask: () => Promise.reject(new JevError('TypeSafe 未配置：无法进行判断'))
+}
+
+const unconfiguredLlm: LlmPort = {
+  completeJson: () => Promise.reject(new LlmError('LLM 未配置：无法进行内容生成'))
 }
 
 function decodeSegment(segment: string): string {
@@ -198,8 +212,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         nodeId: node.nodeId,
         gameTimeYears: node.gameTimeYears,
         createdAt: node.record.createdAt,
-        summary: node.record.summary,
-        origin: node.record.origin,
+        ...recordTitle(node.record),
         isCurrent: node.nodeId === document.currentNodeId
       }))
       sendJson(response, 200, points)
@@ -223,6 +236,81 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       return
     }
 
+    if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'advance') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const { sessionId, token } = credentialsOf(request)
+      deps.sessions.assertCanWrite(sessionId, token, branchId)
+      const document = await deps.repository.read(branchId)
+      if (document.pendingRound) {
+        sendJson(response, 409, { error: { code: 'round_pending', message: '同一分支已有进行中的一轮' }, pending: describePending(document) })
+        return
+      }
+      const body = (await readBody(request)) as Record<string, unknown>
+      for (const key of Object.keys(body)) {
+        if (!['text', 'constraints', 'timespanId'].includes(key)) {
+          throw new HttpError(400, 'invalid_field', `推进请求不接受字段：${key}`)
+        }
+      }
+      const text = typeof body.text === 'string' ? body.text : ''
+      if (text.length > 2000) throw new HttpError(400, 'invalid_field', '意图文本过长')
+      const constraints = body.constraints === undefined ? [] : requireStringArray(body.constraints, '限制')
+      const timespanId = typeof body.timespanId === 'string' ? body.timespanId : ''
+      if (!deps.rules.timespans.some((option) => option.id === timespanId)) {
+        throw new HttpError(400, 'invalid_field', '未知时间跨度')
+      }
+      let result: SaveDocument
+      try {
+        result = await startRound(document, { text, constraints, timespanId }, roundEnvironment(branchId))
+      } catch (error) {
+        if (error instanceof RoundError) {
+          const latest = await deps.repository.read(branchId).catch(() => null)
+          sendJson(response, 409, {
+            error: { code: 'round_error', message: error.message },
+            pending: latest?.pendingRound ? describePending(latest) : null
+          })
+          return
+        }
+        throw error
+      }
+      sendJson(response, 200, {
+        branchId,
+        currentNodeId: result.currentNodeId,
+        pending: result.pendingRound ? describePending(result) : null
+      })
+      return
+    }
+
+    if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'retry') {
+      const branchId = assertSafeId(segments[2], '副本 id')
+      const { sessionId, token } = credentialsOf(request)
+      deps.sessions.assertCanWrite(sessionId, token, branchId)
+      const document = await deps.repository.read(branchId)
+      if (!document.pendingRound) {
+        sendJson(response, 409, { error: { code: 'no_pending', message: '没有待重试的轮次' } })
+        return
+      }
+      let result: SaveDocument
+      try {
+        result = await retryRound(document, roundEnvironment(branchId))
+      } catch (error) {
+        if (error instanceof RoundError) {
+          const latest = await deps.repository.read(branchId).catch(() => null)
+          sendJson(response, 409, {
+            error: { code: 'round_error', message: error.message },
+            pending: latest?.pendingRound ? describePending(latest) : null
+          })
+          return
+        }
+        throw error
+      }
+      sendJson(response, 200, {
+        branchId,
+        currentNodeId: result.currentNodeId,
+        pending: result.pendingRound ? describePending(result) : null
+      })
+      return
+    }
+
     if (method === 'GET' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'state') {
       const branchId = assertSafeId(segments[2], '副本 id')
       const document = await requireDocument(branchId)
@@ -233,7 +321,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         currentNodeId: document.currentNodeId,
         gameTimeYears: snapshot.protagonist.age,
         snapshot,
-        currentWorldText: currentWorldText(document)
+        currentWorldText: currentWorldText(document),
+        pending: document.pendingRound ? { phase: document.pendingRound.phase, error: document.pendingRound.error } : null
       }
       sendJson(response, 200, state)
       return
@@ -248,8 +337,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         document.nodes.map((node) => ({
           nodeId: node.nodeId,
           gameTimeYears: node.gameTimeYears,
-          summary: node.record.summary,
-          origin: node.record.origin,
+          ...recordTitle(node.record),
           isCurrent: node.nodeId === document.currentNodeId
         }))
       )
@@ -262,6 +350,19 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     }
 
     throw new HttpError(404, 'not_found', '未知接口')
+  }
+
+  function roundEnvironment(branchId: string): RoundEnvironment {
+    const persist = (mutator: (document: SaveDocument) => SaveDocument) => deps.repository.update(branchId, mutator)
+    return {
+      rules: deps.rules,
+      jev: deps.config.typeSafeApi ? new TypeSafeJev(deps.config.typeSafeApi) : unconfiguredJev,
+      llm: deps.config.llm ? new ChatCompletionsLlm(deps.config.llm) : unconfiguredLlm,
+      random: cryptoRandomSource(),
+      idGen: () => globalThis.crypto.randomUUID(),
+      now: () => new Date(),
+      persist
+    }
   }
 
   async function requireDocument(branchId: string): Promise<SaveDocument> {
@@ -297,6 +398,10 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         const code = (error as { code: string }).code
         const status = code === 'conflict' ? 409 : 400
         sendJson(response, status, { error: { code, message: error.message } })
+        return
+      }
+      if (error instanceof JevError || error instanceof LlmError) {
+        sendJson(response, 503, { error: { code: 'provider_error', message: error.message } })
         return
       }
       sendJson(response, 500, { error: { code: 'internal', message: '服务内部错误' } })

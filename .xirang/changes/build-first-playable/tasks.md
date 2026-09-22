@@ -127,7 +127,7 @@
 
 #### Checks
 
-- [ ] C5 数量、无重复与不足全选使用同一抽取行为
+- [x] C5 数量、无重复与不足全选使用同一抽取行为
   - Verifies: `elements/event.catalog.md` / Requirement "本轮事件数量与冲突选择" / Scenario "玩家事件占一个数量" / Scenario "候选不足不生成补足"
   - Verifies: `elements/event.catalog.md` / Requirement "候选选择与即时补全边界" / Scenario "选择不是固定最高项"
   - Verifies: `elements/project.root.md` / Requirement "性格与经历驱动的连续演化" / Scenario "自主推进在一轮内不重复事件"
@@ -135,7 +135,7 @@
   - Command: `npm test -- --run tests/selection.test.ts`
   - Expect: 注入确定随机序列，证明不是始终取 argmax；同轮不重复，有输入占一个名额，候选不足全选且无补足生成，零候选不死循环。调用 selection 公共行为，不断言私有函数数量。
 
-- [ ] C6 冲突过滤不被随机顺序或玩家结果覆盖
+- [x] C6 冲突过滤不被随机顺序或玩家结果覆盖
   - Verifies: `elements/event.catalog.md` / Requirement "本轮事件数量与冲突选择" / Scenario "自主冲突保留较高概率项"
   - Verifies: `elements/event.catalog.md` / Requirement "候选选择与即时补全边界" / Scenario "补全后再排除玩家冲突"
   - Verifies: `elements/project.root.md` / Requirement "玩家声明与角色自主行动" / Scenario "玩家事件优先排除冲突自主事件"
@@ -143,7 +143,7 @@
   - Command: `npm test -- --run tests/selection.test.ts tests/round.test.ts`
   - Expect: 玩家事件即使失败也排除冲突自主候选；高概率自主项在抽样前胜出，平概率规则稳定；即时补全才得知冲突标记时也不会先提交冲突的剩余事件。
 
-- [ ] C7 Jev 的状态、事件分布、P 和能力贡献含义可区分
+- [x] C7 Jev 的状态、事件分布、P 和能力贡献含义可区分
   - Verifies: `elements/jev.judgment.md` / Requirement "类型化答案与各类概率分离" / Scenario "区分原意图概率与模型置信度" / Scenario "没有事件仍能判断期待"
   - Verifies: `elements/jev.judgment.md` / Requirement "判断依赖和候选覆盖" / Scenario "状态依赖不藏在同批答案中" / Scenario "候选超限或响应不合法"
   - Verifies: `elements/life.state.md` / Requirement "能力贡献与本轮效果统一合成" / Scenario "贡献不是成功概率或重复奖励"
@@ -154,7 +154,7 @@
   - Command: `npm test -- --run tests/jev.test.ts tests/state.test.ts tests/round.test.ts`
   - Expect: 假 HTTP 端点返回不同的 choice、probabilities、confidence、noul 和 Score，应用消费正确字段；状态包含性格、历史、原意图、限制、时间与规则配置。超过 255 个事件的样例全部覆盖，分层概率按路径组合，不拼接局部分布或随机丢弃事件。依赖实际 B 的判断不会读到尚未计算的结果；能力贡献映射只应用一次，不与 LLM 效果重复增加能力，P 保持不变。
 
-- [ ] C8 介入检定保持原目标且没有隐式二次裁定
+- [x] C8 介入检定保持原目标且没有隐式二次裁定
   - Verifies: `elements/fate.roll.md` / Requirement "原始成功目标的本地检定" / Scenario "成功阈值含相等边界" / Scenario "非法概率不能成为骰子依据"
   - Verifies: `elements/fate.roll.md` / Requirement "已确定检定不可重掷或换目标" / Scenario "新分支只为新尝试投骰"
   - Verifies: `elements/story.generation.md` / Requirement "受原意图与结果约束的内容创造" / Scenario "即时情境补全不扩展目标"
@@ -165,7 +165,7 @@
   - Command: `npm test -- --run tests/round.test.ts`
   - Expect: 相同原意图覆盖匹配与 no_match 路径，补全不产生新 P；R 等于 P 通过，非法 P 不产生检定，失败保留在记录和传给叙事的约束中。新分支对未来尝试重新抽样，但历史的骰值保持不变；限制进入模型及状态约束，不新增逐项人工审批。替身测试验证边界传递，不冒充程序已经证明所有自然语言都遵从限制。
 
-- [ ] C9 重试只完成缺失阶段并恰好提交一次
+- [x] C9 重试只完成缺失阶段并恰好提交一次
   - Verifies: `elements/life.advance.md` / Requirement "轮次阶段与固定结果重试" / Scenario "失败后从缺失阶段继续" / Scenario "重复请求不重开一轮"
   - Verifies: `elements/save.repository.md` / Requirement "待提交持久化与读写失败" / Scenario "保留阶段后重新打开" / Scenario "文件替换失败"
   - Verifies: `elements/save.repository.md` / Requirement "分支串行更新与完成提交" / Scenario "提交响应丢失后再提交"
@@ -178,7 +178,7 @@
   - Command: `npm test -- --run tests/retry.test.ts tests/llm.test.ts`
   - Expect: 分别在即时补全、最终演绎、结构解析和文件替换处注入失败；重试保留已确定的 P/R、事件和世界语境，前一完成节点不改变。重复 HTTP 命令、提交响应丢失、读取 pending 后重试都不能产生重复代价或重复节点；初始 Jev 失败不掷骰；重新打开已落盘 pending 仍能继续，失败写入不得被报告为持久成功。
 
-- [ ] C10 人物、关系和衍生内容真正进入后续人生
+- [x] C10 人物、关系和衍生内容真正进入后续人生
   - Verifies: `elements/character.cast.md` / Requirement "姓名唯一与人物按需演化" / Scenario "重复相遇与冲突创建" / Scenario "未参与事件的人物随时间变老"
   - Verifies: `elements/character.cast.md` / Requirement "关系范围与共同经历边界" / Scenario "同时出现多位人物"
   - Verifies: `elements/life.state.md` / Requirement "意图与事实连续且不改写历史" / Scenario "关系改变而过去仍存在" / Scenario "停止插手仍提供连续上下文"
@@ -191,7 +191,7 @@
   - Command: `npm test -- --run tests/characters.test.ts tests/state.test.ts tests/round.test.ts tests/llm.test.ts`
   - Expect: 失败后相遇可创建人物，未来帮助不记成到账；同姓名是引用不是另建一人，冲突创建被拒绝；主角关系变化不改旧经历。停止输入后的下一轮能读取旧意图、状态及候选衍生事件，NPC 间关系和履历不进入存档；时间增长所有人物年龄，但非参与人物的其他资料不被全员模拟改写。
 
-- [ ] C11 浏览器完成自主推进、介入与重试
+- [x] C11 浏览器完成自主推进、介入与重试
   - Verifies: `elements/web.app.md` / Requirement "游玩操作与服务端结果呈现" / Scenario "推进失败后展示同一次尝试"
   - Verifies: `elements/life.advance.md` / Requirement "时间语境与世界先于本轮事件" / Scenario "从观察期跨到自由介入期"
   - Verifies: `elements/game.service.md` / Requirement "服务端权威与完整游玩操作" / Scenario "从浏览器请求得到持久结果"

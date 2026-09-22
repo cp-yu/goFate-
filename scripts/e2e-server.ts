@@ -1,3 +1,5 @@
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { rm, mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -11,13 +13,127 @@ import type { SaveDocument } from '../src/shared/types.ts'
 
 const port = 4173
 
+interface FakeControl {
+  noul: number
+  failNextNarration: boolean
+}
+
+function listen(server: Server): Promise<number> {
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port))
+  })
+}
+
+function readBody(request: import('node:http').IncomingMessage): Promise<string> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = []
+    request.on('data', (chunk) => chunks.push(chunk as Buffer))
+    request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+  })
+}
+
+async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: string; llmUrl: string; close: () => Promise<void> }> {
+  const control: FakeControl = { noul: 1, failNextNarration: false }
+
+  const typesafe: Server = createServer((request, response) => {
+    void readBody(request).then((raw) => {
+      const body = JSON.parse(raw || '{}')
+      const answers: Record<string, unknown> = {}
+      for (const [id, question] of Object.entries(body.questions as Record<string, { type: string; criteria?: unknown }>)) {
+        if (id === 'success') {
+          answers[id] = { type: 'noul', noul: control.noul }
+          control.noul = 1
+        } else if (question.type === 'score') {
+          const levels = Array.isArray(question.criteria) ? question.criteria.length : 2
+          const probabilities: Record<string, number> = {}
+          for (let index = 0; index < levels; index += 1) probabilities[String(index)] = index === levels - 3 ? 1 : 0
+          answers[id] = {
+            type: 'score',
+            score: Math.max(0, levels - 3),
+            legend: {},
+            probabilities,
+            confidence: 0.9
+          }
+        } else if (question.type === 'choice') {
+          const optionIds = Object.keys((question.criteria as Record<string, unknown>) ?? {})
+          const probabilities: Record<string, number> = {}
+          for (const optionId of optionIds) probabilities[optionId] = 1 / Math.max(1, optionIds.length)
+          answers[id] = { type: 'choice', choice: optionIds[0] ?? '', probabilities, confidence: 0.8 }
+        } else {
+          answers[id] = { type: 'noul', noul: 1 }
+        }
+      }
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ model: 'jev-fake', answers, usage: { input_tokens: 1, output_tokens: 1 } }))
+    })
+  })
+
+  const llm: Server = createServer((request, response) => {
+    void readBody(request).then((raw) => {
+      const body = JSON.parse(raw || '{}')
+      const user = String(body.messages?.[1]?.content ?? '{}')
+      if (control.failNextNarration && !user.includes('knownConflictKeys')) {
+        control.failNextNarration = false
+        response.writeHead(500, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({ error: { message: 'fake narration failure' } }))
+        return
+      }
+      let content: string
+      if (user.includes('knownConflictKeys')) {
+        content = JSON.stringify({ text: '即兴情境：你把想法付诸行动。', conflictKeys: [] })
+      } else {
+        content = JSON.stringify({
+          narrative: '这段时间的生活按你的想法展开了。',
+          effects: [{ category: 'fact', description: '有人注意到了你的行动' }],
+          derivedEvents: [{ text: '有人来打听你的计划', conflictKeys: ['social'] }],
+          newNpcs: []
+        })
+      }
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ choices: [{ message: { content } }] }))
+    })
+  })
+
+  const controlServer: Server = createServer((request, response) => {
+    void readBody(request).then((raw) => {
+      const body = JSON.parse(raw || '{}')
+      if (typeof body.noul === 'number') control.noul = body.noul
+      if (typeof body.failNextNarration === 'boolean') control.failNextNarration = body.failNextNarration
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify(control))
+    })
+  })
+
+  const [typesafePort, llmPort] = await Promise.all([listen(typesafe), listen(llm)])
+  await new Promise<void>((resolve) => controlServer.listen(4174, '127.0.0.1', resolve))
+  return {
+    control,
+    typesafeUrl: `http://127.0.0.1:${typesafePort}/v1/systemone`,
+    llmUrl: `http://127.0.0.1:${llmPort}/chat/completions`,
+    close: async () => {
+      await Promise.all([
+        new Promise<void>((resolve) => typesafe.close(() => resolve())),
+        new Promise<void>((resolve) => llm.close(() => resolve())),
+        new Promise<void>((resolve) => controlServer.close(() => resolve()))
+      ])
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const e2eRoot = join(process.cwd(), '.tmp', 'e2e')
   await rm(e2eRoot, { recursive: true, force: true })
   const saveDir = join(e2eRoot, 'saves')
   await mkdir(saveDir, { recursive: true })
 
+  const fake = await startFakeAi()
   process.env.SAVE_DIR = saveDir
+  process.env.TYPE_SAFE_API_URL = fake.typesafeUrl
+  process.env.TYPE_SAFE_API_MODEL = 'jev-fake'
+  process.env.TYPE_SAFE_API_KEY = 'e2e-fake-key'
+  process.env.LLM_BASE_URL = fake.llmUrl
+  process.env.LLM_MODEL = 'llm-fake'
+  process.env.LLM_API_KEY = 'e2e-fake-key'
   const config = loadConfig({ ...process.env, PORT: String(port), HOST: '127.0.0.1' })
   const rules = validateRuleConfig(JSON.parse(await readFile(join(config.dataDir, 'sample-rules.json'), 'utf8')))
   const rawSeed = JSON.parse(await readFile(join(config.dataDir, 'sample-seed.json'), 'utf8'))
@@ -29,7 +145,6 @@ async function main(): Promise<void> {
   const repository = new SaveRepository(saveDir)
   await repository.init()
   const source = createLifeDocument({ config: seed, rules, events, idGen: () => randomUUID() })
-  // 为载入入口提供第二个恢复点：以同一份快照推进两年的演示历史。
   const current = source.nodes[0]!
   const nextSnapshot = JSON.parse(JSON.stringify(current.snapshot)) as typeof current.snapshot
   nextSnapshot.history.push({ gameTimeYears: 2, text: '编辑的第一本书出版了' })
