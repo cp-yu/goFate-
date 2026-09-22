@@ -70,7 +70,7 @@ describe('自动推进的停止边界', () => {
       environment: () => env.env
     })
     automation.bindBranch('branch-a', 'y1')
-    automation.start('branch-a')
+    automation.start('branch-a', 'session-a')
     await gate
     expect(called()).toBe(1)
     automation.stop('branch-a')
@@ -99,7 +99,7 @@ describe('自动推进的停止边界', () => {
       environment: () => env.env
     })
     automation.bindBranch('branch-a', 'y1')
-    automation.start('branch-a')
+    automation.start('branch-a', 'session-a')
     await automation.waitIdle('branch-a')
     expect(automation.isEnabled('branch-a')).toBe(false)
     expect(env.current().pendingRound).not.toBeNull()
@@ -114,7 +114,7 @@ describe('自动推进的停止边界', () => {
       environment: () => env.env
     })
     automation.bindBranch('branch-a', 'y1')
-    automation.start('branch-a')
+    automation.start('branch-a', 'session-a')
     await automation.waitIdle('branch-a')
     automation.stop('branch-a')
     const stopped = automation.isEnabled('branch-a')
@@ -139,7 +139,7 @@ describe('出生文档用于自动推进', () => {
       environment: () => env.env
     })
     automation.bindBranch('branch-b', 'y1')
-    automation.start('branch-b')
+    automation.start('branch-b', 'session-b')
     await automation.waitIdle('branch-b')
     automation.stop('branch-b')
     expect(env.current().nodes.length).toBeGreaterThanOrEqual(2)

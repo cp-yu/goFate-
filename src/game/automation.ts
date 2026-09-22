@@ -3,6 +3,7 @@ import { retryRound, startRound, type RoundEnvironment } from './round.ts'
 export interface AutomationDeps {
   read: (branchId: string) => Promise<SaveDocumentLike>
   environment: (branchId: string) => RoundEnvironment
+  onCommit?: (branchId: string, result: SaveDocumentLike, ownerSession: string) => void
 }
 
 export interface SaveDocumentLike {
@@ -17,10 +18,13 @@ export class AutomationController {
   private readonly timespans = new Map<string, string>()
   private readonly read: (branchId: string) => Promise<SaveDocumentLike>
   private readonly environment: (branchId: string) => RoundEnvironment
+  private readonly onCommit?: (branchId: string, result: SaveDocumentLike, ownerSession: string) => void
+  private readonly owners = new Map<string, string>()
 
   constructor(deps: AutomationDeps) {
     this.read = deps.read
     this.environment = deps.environment
+    this.onCommit = deps.onCommit
   }
 
   isEnabled(branchId: string): boolean {
@@ -31,7 +35,8 @@ export class AutomationController {
     this.timespans.set(branchId, defaultTimespanId)
   }
 
-  start(branchId: string): void {
+  start(branchId: string, ownerSession: string): void {
+    this.owners.set(branchId, ownerSession)
     if (this.running.has(branchId)) {
       this.enabled.add(branchId)
       return
@@ -74,10 +79,13 @@ export class AutomationController {
       const document = await this.read(branchId)
       const env = this.environment(branchId)
       try {
-        if (document.pendingRound) {
-          await retryRound(document as never, env)
-        } else {
-          await startRound(document as never, { timespanId: this.timespans.get(branchId) ?? 'y1' }, env)
+        const ownerSession = this.owners.get(branchId) ?? 'automation'
+        const result =
+          document.pendingRound
+            ? await retryRound(document as never, env)
+            : await startRound(document as never, { timespanId: this.timespans.get(branchId) ?? 'y1' }, env)
+        if ((result as { pendingRound: unknown }).pendingRound === null) {
+          this.onCommit?.(branchId, result, ownerSession)
         }
       } catch {
         this.enabled.delete(branchId)

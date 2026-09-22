@@ -364,14 +364,14 @@
 
 ## Required Corrections
 
-- [x] [code_fix] C14 载入取消不泄漏结果也不干扰其他玩家 — world.versions / 版本集合与任务因果归属
+- 已完成 [code_fix] C14 载入取消不泄漏结果也不干扰其他玩家 — world.versions / 版本集合与任务因果归属
   - 组件语义已实现并有测试，但应用装配把所有世界任务记为 ownerSession:'server'，载入路径的 cancelOwnedBy(sessionId,…) 永远无法命中真实任务，离开上下文的生成不会被取消。（src/server/app.ts:470、src/game/world.ts:86-90）
   - Next action: 把 advance/retry 处理器中已认证的会话 id 经 afterCommit 传入 worldTasks.trigger；补一个服务级回归测试证明显式载入会取消离开会话的生成中任务；重跑 tests/world-session.test.ts 与 tests/e2e/world.spec.ts。
-- [x] [artifact_fix] C1 开局资料与前置人生从浏览器保存后可恢复 — task file accounting
+- 已完成 [artifact_fix] C1 开局资料与前置人生从浏览器保存后可恢复 — task file accounting
   - scripts/dev.mjs、scripts/e2e-server.ts（Task 1 基础设施：dev 脚本与 playwright webServer）以及 tests/support/round-fixtures.ts、tests/support/samples.ts（Task 2 测试夹具）存在于改动中但无任务声明。
   - Next action: 把两个脚本补入 Task 1 Files、两个支持文件补入 Task 2 Files（无需改代码）。
 
-- [x] [code_fix] C14 载入取消不泄漏结果也不干扰其他玩家 — cleanliness 残留（第二次评审）
+- 已完成 [code_fix] C14 载入取消不泄漏结果也不干扰其他玩家 — cleanliness 残留（第二次评审）
   - 修正提交 bab4c86 正确解决了 ownerSession 缺陷（装配与回归测试均验证），但在 src/server/app.ts 显式载入处理器留下调试输出 CANCEL-FIRED / CANCEL-SKIPPED（248-253 行），每次显式载入都会执行。
   - Next action: 删除两行 console.error 与空 else 分支；重跑 tests/world-session.test.ts 与 tests/e2e/world.spec.ts。
 

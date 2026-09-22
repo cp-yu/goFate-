@@ -1,59 +1,280 @@
 {
   "kind": "review",
-  "timestamp": "2026-09-22T15:41:23.153Z",
-  "result": "PASS",
-  "issues": [],
+  "timestamp": "2026-09-22T16:57:50.407Z",
+  "result": "PASS_WITH_WARNINGS",
+  "issues": [
+    {
+      "severity": "WARNING",
+      "message": "xirang validate --change exits 1 with 6 pre-existing artifact errors: the 3 completed Required Corrections entries are parsed as Checks lacking Verifies/Command/Evidence/Expect; the semantic change preview itself reports Passed and --contracts passes 1/1",
+      "requirement": "变更规格未被破坏（xirang validate 证据门）",
+      "recommendation": "artifact_fix（与本轮代码无关）：将已完成的 Required Corrections 记录改写为非 Check 形式，使 xirang validate 恢复 exit 0",
+      "evidence": [
+        "tasks.md:365-383"
+      ]
+    },
+    {
+      "severity": "SUGGESTION",
+      "message": "tests/automation.test.ts 仍以单参调用 automation.start，与新签名 start(branchId, ownerSession) 不匹配；运行时无影响（owners.get ?? 'automation' 兜底）",
+      "requirement": "cleanliness",
+      "recommendation": "测试内补传 session 字符串保持与新签名一致",
+      "evidence": [
+        "tests/automation.test.ts:73"
+      ]
+    }
+  ],
   "tasksFileHash": "b76b3faccac374e570c6217ad78ff63caf59e9b34868db336beabbf135a71ece",
   "verificationContext": {
     "contractVersion": "1.0",
     "evidenceFiles": [
-      ".xirang/changes/build-first-playable/elements/project.root.md",
-      ".xirang/changes/build-first-playable/relationships/uses.yaml",
+      ".xirang/changes/build-first-playable/.quality-state.json",
       ".xirang/changes/build-first-playable/tasks.md",
-      ".xirang/changes/build-first-playable/verification/verify-providers-report.json",
-      "src/game/world.ts",
+      "playwright.config.ts",
+      "scripts/e2e-server.ts",
+      "src/game/automation.ts",
+      "src/game/creation.ts",
+      "src/game/round.ts",
       "src/server/app.ts",
-      "tests/e2e/world.spec.ts",
-      "tests/world-session.test.ts"
+      "src/server/sse.ts",
+      "src/storage/saves.ts",
+      "src/web/Life.tsx",
+      "src/web/World.tsx",
+      "src/web/api.ts",
+      "tests/automation.test.ts",
+      "tests/e2e/play.spec.ts"
     ],
-    "evidenceFingerprint": "58ec9575126cb821d51a7253c1efbd78db4efa7f543ed410b96c301c5587475d",
+    "evidenceFingerprint": "94e1511f4bf50c505620c9c05be849a367176d37136d22e2b4560052326d960d",
     "evidenceFingerprintEntries": [
-      {
-        "path": ".xirang/changes/build-first-playable/elements/project.root.md",
-        "hash": "38416d9e0cb1f6b5f98f1ced871e492daba96232f55e47cc477f74253b8d6e47"
-      },
-      {
-        "path": ".xirang/changes/build-first-playable/relationships/uses.yaml",
-        "hash": "215c1699811cae0f31385360e622be809df0672ef1ae42d3ce6f96d73f795be0"
-      },
       {
         "path": ".xirang/changes/build-first-playable/tasks.md",
         "hash": "b76b3faccac374e570c6217ad78ff63caf59e9b34868db336beabbf135a71ece"
       },
       {
-        "path": ".xirang/changes/build-first-playable/verification/verify-providers-report.json",
-        "hash": "35feadd655335cee128c71151a704446ee24f4a30ddb221214b82e831e699ffd"
+        "path": "playwright.config.ts",
+        "hash": "3fd8dfaa64deb5cb1df26bac60af733565f6d6bc5513d43b3b13c77a9f0de46d"
       },
       {
-        "path": "src/game/world.ts",
-        "hash": "06ddb732a10d82a657e238a2a86504f0e38cbfc0986d05589d5bdb589607edd8"
+        "path": "scripts/e2e-server.ts",
+        "hash": "2c9fcb9df7472b99a2cd7e114da1b40fd7ca76e81f94943829947db86fec081e"
+      },
+      {
+        "path": "src/game/automation.ts",
+        "hash": "9bc99bdb4f0e297225ca4180c7cade088d40bc5729e29f88f7a5fcece07dbb56"
+      },
+      {
+        "path": "src/game/creation.ts",
+        "hash": "89d57f88a4cb5d91a3c3eb587bf2d21345b92cb1fcf558c9a2efaa8b09e29911"
+      },
+      {
+        "path": "src/game/round.ts",
+        "hash": "b50b47f37b517930ed087631958922cba14b9aed71fb3ecfae0a97f62b314643"
       },
       {
         "path": "src/server/app.ts",
-        "hash": "a0b36abda9247242d6bca5f3f2271fdfbd3926180fcf11b9d6446c0be0cf69ff"
+        "hash": "5cd63c3c1c9cbc92629c68c6daec639676975ab058a68cb4cee6d690dd66d999"
       },
       {
-        "path": "tests/e2e/world.spec.ts",
-        "hash": "6953982868723581d0d47c3f60ab8daeaa5306bdd651b8f724247af62c4b97b4"
+        "path": "src/server/sse.ts",
+        "hash": "64580ab02c7c979b874d2a687848b4962f29682863f758defda0ef53d44eddad"
       },
       {
-        "path": "tests/world-session.test.ts",
-        "hash": "4bf7cf837fe6adbd27c3b57d41f1a45f2f2f597b587e5914ad3ccc4b4ae1a9fd"
+        "path": "src/storage/saves.ts",
+        "hash": "e72dc005d9ca8af8deb0860625a37eaafbd9e2952fe982a4fae47abc90a2d29b"
+      },
+      {
+        "path": "src/web/api.ts",
+        "hash": "9ddc2eb32761d3b5dfeba6558d0a6e3c542848555166cba064edbb1d1b1c23a2"
+      },
+      {
+        "path": "src/web/Life.tsx",
+        "hash": "3cf1d0eac173b00eefeadc5c87b88b73f6585c500e2bc418876811f5f29c155b"
+      },
+      {
+        "path": "src/web/World.tsx",
+        "hash": "b601a6a1cc52abfb07b4bc9441711f513fe87b8fe118f7e78222b2b28f3845a0"
+      },
+      {
+        "path": "tests/automation.test.ts",
+        "hash": "d4f1fcaa1401360a0527e6efca8621c35f529c9215f911bcf142bae6a9e4501e"
+      },
+      {
+        "path": "tests/e2e/play.spec.ts",
+        "hash": "a1205e8d8144233ff9b9230fbab4dcf1f0efda133388145b1f212789516ab3e0"
       }
     ],
-    "skippedEvidenceFiles": [],
-    "gitHeadCommit": "47575bbddc9b210da1ed787bd46c20e02d95899b",
-    "gitDiffSummary": "baseCommit 6bb68a57 resolves; branch build-first-playable; 6 commits (2aa99e5..47575bb); 78-file name-only scope fully covered by task Files sections, Check command files, and change artifacts; uncommitted working tree contains only .quality-log.jsonl and .quality-state.json (change artifacts, benign). Third-round verification: 47575bb deleted the CANCEL-FIRED/CANCEL-SKIPPED debug residue (grep confirms zero matches; load handler at src/server/app.ts:244-262 calls cancelOwnedBy(session.sessionId, session.branchId) with no empty else); afterCommit passes real ownerSession (src/server/app.ts:453,470) with service-level regression test in tests/world-session.test.ts:196-260; C19 report archived secret-free at verification/verify-providers-report.json (7/7 checks passed); tasks.md 23/23 checkboxes checked. Commands considered: git diff --name-only, git status --short, git show 47575bb, targeted greps; verification re-runs: vitest 87/87, typecheck, build, Playwright e2e 8/8 — all green.",
-    "timestamp": "2026-09-22T15:41:23.153Z"
+    "skippedEvidenceFiles": [
+      ".xirang/changes/build-first-playable/.quality-state.json"
+    ],
+    "gitHeadCommit": "a92c86a49b8c0f4e8ab5b0f67e020fe25b43c7db",
+    "gitDiffSummary": "本轮评审范围 = 未提交工作区改动（OPT-20260922T155604203Z-01 实现）：automation onCommit/owners、afterCommit 签名与推导、World/Life SSE 回调、play.spec 新用例及 2 个 quality 制品。五条 preservationConstraints 全部成立；87/87 vitest、9/9 e2e、typecheck、build 全部通过。",
+    "timestamp": "2026-09-22T16:57:50.407Z"
+  },
+  "optimization": {
+    "directions": [
+      {
+        "location": {
+          "files": [
+            "src/web/Life.tsx",
+            "src/web/World.tsx"
+          ],
+          "symbols": [
+            "Life",
+            "useWorldStage",
+            "refresh"
+          ]
+        },
+        "opportunity": "服务端在每次轮次提交后都会发射 SSE 事件，但没有任何消费者驱动界面刷新：app.ts:459 发射 'round-committed'、app.ts:457 发射 'world-entered'（二者互斥），而唯一的客户端监听 useWorldStage（World.tsx:17-33）只处理 world-generating/world-ready/world-entered 三个横幅阶段；Life 页面仅在挂载时（Life.tsx:34-35）和手动推进/重试完成后（Life.tsx:50,64）读取状态。开启自动推进后，服务端持续提交新节点，页面的年龄、人物、历史却保持冻结，'round-committed' 成为已发射零消费的死信号。",
+        "impact": "自动推进在界面上变得可见：年龄、人物、历史随服务端提交自动更新，无需手动点击；同时消除了已发射无消费的 SSE 路径，使实现与 web.app『向浏览器呈现本轮状态、自动推进状态』及 play.session『重连读取当前服务端状态』的读取式通知语义对齐。",
+        "evidence": [
+          "src/server/app.ts:457,459 — afterCommit 在世界切换时只发 'world-entered'、否则只发 'round-committed'，两事件互斥且每轮必发其一",
+          "src/web/World.tsx:17-33 — EventSource 仅注册 world-* 三个监听器，无 round-committed 处理",
+          "src/web/Life.tsx:34-35,50,64 — 状态/历史只在挂载与手动 advance/retry 后刷新，auto 轮次提交后无任何读取",
+          "src/server/app.ts:401-408 — 每个 SSE 连接关闭都会 automation.stop(branchId)，因此刷新必须复用既有单一连接而非新开第二条",
+          "grep 全仓确认 'round-committed' 无任何客户端监听（仅 sse.ts 类型与 app.ts 发射点）"
+        ],
+        "recommendation": "把 useWorldStage 扩展为可向 Life 回调轮次完成事件（'round-committed' 与 'world-entered'），Life 用现有 refresh()（GET state+history）响应通知；保持每条 Life 挂载仅一条 EventSource。",
+        "keyDesign": "useWorldStage 增加可选回调参数（如 onRoundCommitted），在 'round-committed' 和 'world-entered' 事件时调用；Life 传入 () => { refresh(branchId).catch(() => undefined) }。refresh 复用现有只读 GET 组合，不加节流也可先直发（本地单用户规模）；如需防抖，用尾沿合并定时器并保证最后一次事件后必有一次最终读取。EventSource 的创建与关闭仍归 useWorldStage 单一 useEffect 所有。",
+        "preservationConstraints": [
+          "不得新开第二条 EventSource：服务端对每条 SSE 连接关闭都执行 automation.stop（app.ts:406-408），多连接会让单连接卸载误停他人自动推进",
+          "SSE 回调只允许只读刷新（GET /state、GET /history），绝不能触发 advance/retry/auto——契约明确『连接通知不替代游玩命令』『不以通知重放重新执行推进或载入』",
+          "服务端事件类型、载荷、发射时机完全不变；手动推进/重试/重试按钮/错误展示流程不变",
+          "pending 状态展示不被掩盖：自动轮失败停留在 pendingRound 时，refresh 读取的 state.pending 仍按现状渲染",
+          "断线重连语义不变：EventSource 由浏览器自动重连，重连后不重放推进、不创建副本"
+        ],
+        "implementationOutline": [
+          "在 src/web/World.tsx 的 useWorldStage 增加可选 onRoundCommitted 回调参数，并在 'round-committed' 与 'world-entered' 两个 addEventListener 中调用",
+          "在 src/web/Life.tsx 把回调接到现有 refresh(branchId)，错误静默吞掉（避免通知风暴污染 error 态）",
+          "保持 useWorldStage 内唯一 EventSource 及其 cleanup 不变",
+          "在 tests/e2e/play.spec.ts 增加用例：用控制服务（http://127.0.0.1:4174/__control）配置假 AI 后点击开始自动推进，断言 .history-point 数量在无任何点击的情况下增长"
+        ],
+        "validation": [
+          "新增 Playwright 用例证明：自动推进开启后，不点击任何按钮界面历史/年龄随轮次提交增长（假 AI 控制服务可控节奏）",
+          "现有 87 项 vitest 与 8 项 e2e 全绿——本方向不改服务端与任何既有测试路径",
+          "npm run typecheck 与 npm run build 通过，证明回调接线类型安全"
+        ],
+        "impactLevel": "high",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "三个方向中唯一改变玩家可观察完整性的方向：自动生活是本 Change 旗舰能力（Task 3），但当前界面完全无法跟随，且其修复只是消费一个已经发射却零消费的事件，纯客户端只读改动、风险成本最低；内部重构类方向 B/C 价值次之。",
+        "id": "OPT-20260922T155604203Z-01",
+        "status": "implemented",
+        "failureCount": 0
+      },
+      {
+        "location": {
+          "files": [
+            "src/server/app.ts"
+          ],
+          "symbols": [
+            "handle",
+            "afterCommit"
+          ]
+        },
+        "opportunity": "advance（app.ts:263-307）与 retry（app.ts:309-335）两个 HTTP 处理器整段复制同一条轮次命令管线：credentialsOf+assertCanWrite、repository.read、RoundError→409 'round_error' 映射并回读 latest 描述 pending（292-295 与 325-328 逐字相同）、previousWorldVersionId 推导（299 与 332 相同）、afterCommit 调用与 200 响应形状；只有 pending 守卫极性、body 校验和 startRound/retryRound 之别。该路径刚发生过必须双处同步修的缺陷（C14 ownerSession 修复同时改 300/333 两处调用），分叉回归风险已被证实。",
+        "impact": "消除约 35 行成对重复；提交通知管线（afterCommit、错误包络、pending 描述）今后只需改一处，直接移除已发生过一次的双处失步风险。",
+        "evidence": [
+          "src/server/app.ts:263-307 与 309-335 — 两个处理器的鉴权、读取、错误映射、afterCommit、响应构造逐段相同",
+          "src/server/app.ts:292 与 325 — 相同的 round_error 409 包络构造",
+          "src/server/app.ts:299 与 332 — 相同的 previousWorldVersionId 推导",
+          "git 历史 bab4c86/47575bb — ownerSession 修正与调试残留清理均需同时触碰两条管线"
+        ],
+        "recommendation": "提取共享的轮次命令执行助手，参数化守卫极性与轮次启动函数；两个端点收缩为『校验+委托』。",
+        "keyDesign": "新增 function runRoundCommand(branchId, request, response, options)：options 含 guard('absent'|'present') 与 409 错误码（'no_pending'|'round_pending'）、start: (document) => Promise<SaveDocument>。助手完成 assertCanWrite→read→守卫→try/catch RoundError 映射（回读 latest 取 describePending）→previousWorldVersionId 推导→afterCommit→统一响应。advance 保留 body 字段白名单/长度/timespan 校验，且严格保持在 pendingRound 守卫之后委托执行。",
+        "preservationConstraints": [
+          "状态码与错误码逐一不变：409 round_pending / 409 no_pending / 409 round_error，包络字段 error.code、error.message、pending 形状不变",
+          "round_error 的 pending 描述仍来自错误后回读的 latest 文档而非内存对象",
+          "previousWorldVersionId 仍取轮前已读文档的当前节点世界版本；afterCommit 仍传入真实 ownerSession（session.sessionId）",
+          "advance 的字段校验（未知字段 400、text 长度、timespanId 白名单）发生在 pendingRound 守卫之后，保持 409 优先于 400 的可观察顺序",
+          "SSE/响应时序不变：助手内 await 顺序与现实现一致"
+        ],
+        "implementationOutline": [
+          "在 createApp 内提取 runRoundCommand 助手，接收守卫极性、错误码与启动函数",
+          "advance 处理器先做鉴权、读取、守卫、body 校验，再委托助手执行与响应",
+          "retry 处理器同样收缩；删除两处重复块",
+          "以现有 409 包络断言对照重构前后行为"
+        ],
+        "validation": [
+          "vitest 全量绿（session/commit-race/retry 等直接覆盖鉴权与轮次路径）",
+          "tests/e2e/play.spec.ts 的 forged-field 400 用例与 pending-hint 流程保持绿，证明 400/409 顺序与包络未变",
+          "新增（或强化既有）HTTP 级断言：两端点的 409 包络逐字段一致",
+          "npm run typecheck、npm run build 通过"
+        ],
+        "impactLevel": "medium",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "排在方向三之前：它守护的是提交通知与错误包络这条已被证实需要双处同步修改的路径（C14 类缺陷即源于此），去重收益直接兑换成回归风险下降；成本与风险同为低，但玩家可观察收益小于方向一。",
+        "id": "OPT-20260922T155604203Z-02",
+        "status": "pending",
+        "failureCount": 0
+      },
+      {
+        "location": {
+          "files": [
+            "src/game/round.ts"
+          ],
+          "symbols": [
+            "runCompletion",
+            "runJudgment",
+            "runSelection",
+            "runNarration",
+            "runSynthesis"
+          ]
+        },
+        "opportunity": "轮次管线内同一上下文被重复推导：runCompletion 把完全相同的 immediateEventPrompt 上下文对象构造两次（round.ts:223-231 与 232-240，各自重复执行 historyTexts、knownConflictKeys、dimensions 映射）；五个阶段函数重复同一行 startNode 解析 `document.nodes.find(…) ?? currentNode(document)`（round.ts:163,218,250,279,332）；runJudgment 与 runSelection 重复 state/candidates 推导（165-166 与 252-253）；knownConflictKeys(document.eventCatalog) 在一轮内最多重复计算三次（229,238,242,301）。",
+        "impact": "删除补全路径上每次执行（含每次重试）的双重 prompt 构造；把 pending 起始节点/候选/冲突键解析收敛到单一出处，降低轮次管线——近期缺陷集中区——的阶段间失步风险，并减少事件目录上的重复线性扫描。",
+        "evidence": [
+          "src/game/round.ts:223-240 — immediateEventPrompt 以逐字相同的实参被调用两次，仅分别取 .system 与 .user",
+          "src/game/round.ts:163,218,250,279,332 — 同一 startNode 解析表达式出现五次",
+          "src/game/round.ts:165-166 与 252-253 — buildStateContext 与 candidates 过滤逐字重复",
+          "src/game/round.ts:229,238,242,301 — knownConflictKeys(document.eventCatalog) 一轮内多次全目录扫描"
+        ],
+        "recommendation": "runCompletion 中先 `const prompt = immediateEventPrompt(context)` 再取 system/user；新增小的 pending 上下文助手，统一返回 {startNode, snapshot, state, candidates, knownKeys}，各阶段函数改为从助手取值。",
+        "keyDesign": "助手形如 function pendingContext(document): { startNode; snapshot; state?; candidates; knownKeys }，在阶段函数入口用当前 document 现算（document 每次持久化后都是新对象，禁止跨持久化缓存）；runJudgment/runSelection 各自在助手结果上补 timespanYears 参数；runCompletion 的 prompt 只构造一次；knownConflictKeys 每阶段计算一次后复用。",
+        "preservationConstraints": [
+          "上下文必须始终从当阶段入口处的最新已持久化 document 派生——pendingRound 会在阶段间被 persistPending 重写，跨阶段缓存会改变重试语义",
+          "发送给 LLM 的 system/user 内容逐字节不变（仅构造次数减少）",
+          "P/R 沿用、阶段迁移（判断→补全/选择→演绎→合成→提交）、RoundError 的 phase 归属与错误消息全部不变",
+          "requestedEventCount/actualEventCount 记账与 derivedEvents 提交行为不变"
+        ],
+        "implementationOutline": [
+          "先做 runCompletion 的单次 prompt 构造（最小、独立可验证）",
+          "提取 pendingContext 助手并替换五处 startNode 重复",
+          "runJudgment/runSelection 复用 state/candidates 推导；runNarration/runCompletion 复用 knownKeys",
+          "运行轮次相关测试确认无行为漂移"
+        ],
+        "validation": [
+          "tests/round.test.ts、tests/retry.test.ts、tests/selection.test.ts 不修改断言而全绿",
+          "在 tests/support/ai.ts 假 LLM 上加调用计数断言：补全阶段重试恰好发出一次 completeJson 且 prompt 实参与重构前一致",
+          "npm run typecheck、npm run build 通过；vitest 全量 87+ 绿"
+        ],
+        "impactLevel": "medium",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "排在末位：重复属于纯内部派生，正确性由现有 87 项测试兜底，价值是可维护性与小幅重复功消除；其独立第一步（单次 prompt 构造）也使其可在不依赖前两方向的情况下单独落地。",
+        "id": "OPT-20260922T155604203Z-03",
+        "status": "pending",
+        "failureCount": 0
+      }
+    ],
+    "histories": [
+      {
+        "round": 1,
+        "timestamp": "2026-09-22T15:56:04.203Z",
+        "directions": [
+          "OPT-20260922T155604203Z-01",
+          "OPT-20260922T155604203Z-02",
+          "OPT-20260922T155604203Z-03"
+        ],
+        "selected": "OPT-20260922T155604203Z-01",
+        "outcome": "none"
+      }
+    ],
+    "directionsUsed": 1,
+    "selected": "OPT-20260922T155604203Z-01"
   }
 }

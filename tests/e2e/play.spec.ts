@@ -83,3 +83,39 @@ test('生成失败后展示同一尝试的重试且骰值不变', async ({ brows
 
   await context.close()
 })
+
+test('自动推进开启后界面随服务端提交自动更新', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '载入人生' }).click()
+  const sourceCard = page.locator('.save-card', { hasText: '林晚' }).filter({ hasNotText: '新分支' })
+  await sourceCard.getByRole('button', { name: '查看恢复点' }).click()
+  const points = page.locator('.restore-point')
+  await points.first().waitFor()
+  await points.nth(0).getByRole('radio').check()
+  await page.getByRole('button', { name: '载入此恢复点' }).click()
+  await page.locator('.life-page').waitFor()
+  const before = await historyCount(page)
+
+  await page.getByRole('button', { name: '开始自动推进' }).click()
+  await expect
+    .poll(() => historyCount(page), { timeout: 45_000, intervals: [200, 500, 1000] })
+    .toBeGreaterThan(before + 1)
+
+  // 停止自动推进；若在途轮与排队刷新让计数仍在增长，则像真实用户一样再点一次
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await page.getByRole('button', { name: '停止自动推进' }).click()
+    let stable = true
+    for (let probe = 0; probe < 3; probe += 1) {
+      const count = await historyCount(page)
+      await page.waitForTimeout(1500)
+      if ((await historyCount(page)) !== count) {
+        stable = false
+        break
+      }
+    }
+    if (stable) break
+  }
+  const settled = await historyCount(page)
+  await page.waitForTimeout(2000)
+  expect(await historyCount(page)).toBe(settled)
+})

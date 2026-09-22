@@ -109,7 +109,8 @@ export function createApp(deps: AppDeps): Server {
     deps.automation ??
     new AutomationController({
       read: (branchId) => deps.repository.read(branchId),
-      environment: (branchId) => roundEnvironment(branchId)
+      environment: (branchId) => roundEnvironment(branchId),
+      onCommit: (branchId, result, ownerSession) => afterCommit(branchId, result as SaveDocument, ownerSession)
     })
 
   function credentialsOf(request: IncomingMessage): { sessionId: string | undefined; token: string | undefined } {
@@ -296,8 +297,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         }
         throw error
       }
-      const previousWorldVersionId = document.nodes.find((node) => node.nodeId === document.currentNodeId)?.worldVersionId
-      afterCommit(branchId, previousWorldVersionId, result, session.sessionId)
+      afterCommit(branchId, result, session.sessionId)
       sendJson(response, 200, {
         branchId,
         currentNodeId: result.currentNodeId,
@@ -329,8 +329,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         }
         throw error
       }
-      const previousWorldVersionId = document.nodes.find((node) => node.nodeId === document.currentNodeId)?.worldVersionId
-      afterCommit(branchId, previousWorldVersionId, result, session.sessionId)
+      afterCommit(branchId, result, session.sessionId)
       sendJson(response, 200, {
         branchId,
         currentNodeId: result.currentNodeId,
@@ -367,14 +366,14 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (method === 'POST' && segments[0] === 'api' && segments[1] === 'branches' && segments.length === 4 && segments[3] === 'auto') {
       const branchId = assertSafeId(segments[2], '副本 id')
       const { sessionId, token } = credentialsOf(request)
-      deps.sessions.assertCanWrite(sessionId, token, branchId)
+      const session = deps.sessions.assertCanWrite(sessionId, token, branchId)
       const body = (await readBody(request)) as { enabled?: unknown }
       if (typeof body.enabled !== 'boolean') {
         throw new HttpError(400, 'invalid_field', 'auto 请求必须提供 enabled 布尔值')
       }
       if (body.enabled) {
         automation.bindBranch(branchId, deps.rules.timespans[0]?.id ?? 'y1')
-        automation.start(branchId)
+        automation.start(branchId, session.sessionId)
       } else {
         automation.stop(branchId)
       }
@@ -450,10 +449,11 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     throw new HttpError(404, 'not_found', '未知接口')
   }
 
-  function afterCommit(branchId: string, previousWorldVersionId: string | undefined, result: SaveDocument, ownerSession: string): void {
+  function afterCommit(branchId: string, result: SaveDocument, ownerSession: string): void {
     if (result.pendingRound !== null) return
     const node = result.nodes.find((item) => item.nodeId === result.currentNodeId)
-    if (node && previousWorldVersionId && node.worldVersionId !== previousWorldVersionId) {
+    const parentNode = node?.parentNodeId ? result.nodes.find((item) => item.nodeId === node!.parentNodeId) : undefined
+    if (node && parentNode && node.worldVersionId !== parentNode.worldVersionId) {
       hub.emit(branchId, 'world-entered', { worldVersionId: node.worldVersionId })
     } else if (node) {
       hub.emit(branchId, 'round-committed', { nodeId: node.nodeId })

@@ -8,13 +8,17 @@ const STAGE_TEXT: Record<Exclude<WorldStage, 'idle'>, string> = {
   entered: 'wow，你进入了一个新的版本诶'
 }
 
-export function useWorldStage(branchId: string): { stage: WorldStage; text: string | null } {
+export function useWorldStage(branchId: string, onRoundCommitted?: () => void): { stage: WorldStage; text: string | null } {
   const [stage, setStage] = useState<WorldStage>('idle')
   const [text, setText] = useState<string | null>(null)
   const enteredRef = useRef(false)
+  const committedRef = useRef(onRoundCommitted)
+  committedRef.current = onRoundCommitted
 
   useEffect(() => {
     const source = new EventSource(`/api/branches/${branchId}/events`)
+    const notifyCommitted = () => committedRef.current?.()
+    source.addEventListener('round-committed', notifyCommitted)
     source.addEventListener('world-generating', () => {
       if (!enteredRef.current) {
         setStage('generating')
@@ -31,6 +35,7 @@ export function useWorldStage(branchId: string): { stage: WorldStage; text: stri
       enteredRef.current = true
       setStage('entered')
       setText(STAGE_TEXT.entered)
+      notifyCommitted()
     })
     return () => source.close()
   }, [branchId])

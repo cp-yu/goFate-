@@ -16,7 +16,9 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
   const [timespanId, setTimespanId] = useState('')
   const [busy, setBusy] = useState(false)
   const [autoEnabled, setAutoEnabled] = useState(false)
-  const world = useWorldStage(branchId)
+  const world = useWorldStage(branchId, () => {
+    refresh(branchId).catch(() => undefined)
+  })
 
   useEffect(() => {
     api.rules().then((config) => {
