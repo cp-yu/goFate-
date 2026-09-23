@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type RestorePointView } from './api.ts'
 import type { BranchState, RuleConfig } from '../shared/types.ts'
 import { Characters } from './Characters.tsx'
 import { useWorldStage, WorldBanner } from './World.tsx'
 import { Events } from './Events.tsx'
+import { ProgressOverlay } from './components/ProgressOverlay.tsx'
+import { Timeline } from './components/Timeline.tsx'
+import { REMAKE_LICENSE_NOTICE } from './third-party/remake-license.ts'
+
+void REMAKE_LICENSE_NOTICE
 
 export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => void }) {
   const [state, setState] = useState<BranchState | null>(null)
@@ -13,7 +18,8 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
   const [error, setError] = useState<string | null>(null)
   const [intent, setIntent] = useState('')
   const [constraints, setConstraints] = useState('')
-  const [timespanId, setTimespanId] = useState('')
+  const [granularityId, setGranularityId] = useState('')
+  const [totalId, setTotalId] = useState('')
   const [busy, setBusy] = useState(false)
   const [autoEnabled, setAutoEnabled] = useState(false)
   const world = useWorldStage(branchId, () => {
@@ -23,14 +29,44 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
   useEffect(() => {
     api.rules().then((config) => {
       setRules(config)
-      setTimespanId((current) => current || config.timespans[0]?.id || '')
+      setGranularityId((current) => current || config.timespans[0]?.id || '')
     })
   }, [])
 
-  async function refresh(branch = branchId) {
-    const [branchState, nodes] = await Promise.all([api.state(branch), api.history(branch)])
-    setState(branchState)
-    setHistory(nodes)
+  const granularityYears = rules?.timespans.find((option) => option.id === granularityId)?.years ?? 1
+  const legalTotals = (rules?.timespans ?? []).filter(
+    (option) => option.years >= granularityYears && option.years % granularityYears === 0
+  )
+  useEffect(() => {
+    if (legalTotals.length > 0 && !legalTotals.some((option) => option.id === totalId)) {
+      setTotalId(legalTotals[0]!.id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [granularityId, rules])
+
+  const refreshLock = useRef({ inFlight: false, trailing: false })
+
+  function refresh(branch = branchId): Promise<void> {
+    const lock = refreshLock.current
+    if (lock.inFlight) {
+      lock.trailing = true
+      return Promise.resolve()
+    }
+    lock.inFlight = true
+    const run = async () => {
+      const [branchState, nodes] = await Promise.all([api.state(branch), api.history(branch)])
+      setState(branchState)
+      setHistory(nodes)
+    }
+    return run()
+      .catch(() => undefined)
+      .finally(() => {
+        lock.inFlight = false
+        if (lock.trailing) {
+          lock.trailing = false
+          void refresh(branch)
+        }
+      })
   }
 
   useEffect(() => {
@@ -45,7 +81,8 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
       await api.advance(branchId, {
         text: withIntent ? intent : undefined,
         constraints: withIntent && constraints.trim() ? constraints.split(/[,，;；]/).map((item) => item.trim()).filter(Boolean) : undefined,
-        timespanId
+        timespanId: granularityId,
+        totalTimespanId: totalId
       })
       setIntent('')
       setConstraints('')
@@ -72,6 +109,18 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
     }
   }
 
+  const showProgress = busy || autoEnabled
+
+  useEffect(() => {
+    // SSE 只是通知通道；busy/自动推进期间以服务端 JSON 轮询兜底，防止通知丢失导致界面冻结
+    if (!showProgress) return
+    const timer = setInterval(() => {
+      refresh(branchId).catch(() => undefined)
+    }, 2500)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showProgress, branchId])
+
   if (error && !state) return <p className="error" role="alert">{error}</p>
   if (!state) return <p>读取中……</p>
 
@@ -80,6 +129,7 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
 
   return (
     <section className="life-page">
+      <ProgressOverlay progress={world.progress} visible={showProgress} />
       <h2>{protagonist.name} 的人生</h2>
       <p className="branch-id">副本 {branchId}</p>
       <div className="protagonist">
@@ -104,16 +154,38 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
       <div className="advance">
         <h3>推进时间</h3>
         {rules && (
-          <label>
-            时间跨度
-            <select value={timespanId} onChange={(event) => setTimespanId(event.target.value)}>
-              {rules.timespans.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <>
+            <label>
+              模拟时间颗粒度
+              <select
+                className="granularity"
+                value={granularityId}
+                disabled={busy}
+                onChange={(event) => setGranularityId(event.target.value)}
+              >
+                {rules.timespans.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              单次推进时间
+              <select
+                className="total-timespan"
+                value={totalId}
+                disabled={busy}
+                onChange={(event) => setTotalId(event.target.value)}
+              >
+                {legalTotals.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
         )}
         <label>
           期待（自然语言）
@@ -134,7 +206,7 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
           />
         </label>
         <div className="advance-buttons">
-          <button type="button" disabled={busy} onClick={() => advance(false)}>
+          <button type="button" className="primary" disabled={busy} onClick={() => advance(false)}>
             让生活自己流动
           </button>
           <button
@@ -173,17 +245,7 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
       </div>
       <div className="history">
         <h3>人生历史（只读）</h3>
-        <ul>
-          {history.map((point) => (
-            <li className="history-point" key={point.nodeId}>
-              {point.gameTimeYears} 岁 · {point.summary}
-              {point.isCurrent && <span className="restore-point-current">当前</span>}
-              <button type="button" onClick={() => setDetail(point)}>
-                查看
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Timeline history={history} onView={setDetail} />
         {detail && (
           <div className="history-detail">
             <h4>{detail.gameTimeYears} 岁时的记录</h4>

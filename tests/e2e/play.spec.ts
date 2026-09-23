@@ -6,11 +6,11 @@ async function historyCount(page: Page): Promise<number> {
   return page.locator('.history-point').count()
 }
 
-async function advance(page: Page, timespanLabel: string): Promise<void> {
+async function advance(page: Page, timespanLabel: string, expectedNodes = 1): Promise<void> {
   const before = await page.locator('.history-point').count()
-  await page.locator('.advance select').selectOption({ label: timespanLabel })
+  await page.locator('.advance select.total-timespan').selectOption({ label: timespanLabel })
   await page.getByRole('button', { name: '让生活自己流动' }).click()
-  await expect(page.locator('.history-point')).toHaveCount(before + 1, { timeout: 30_000 })
+  await expect(page.locator('.history-point')).toHaveCount(before + expectedNodes, { timeout: 30_000 })
 }
 
 test('出生开局经历观察期后介入并成功推进', async ({ browser }) => {
@@ -27,11 +27,11 @@ test('出生开局经历观察期后介入并成功推进', async ({ browser }) 
   await expect(page.locator('.advance textarea')).toBeDisabled()
   await expect(page.getByRole('button', { name: '介入这段时间' })).toBeDisabled()
 
-  await advance(page, '5 年')
+  await advance(page, '5 年', 5)
   await expect(page.locator('.protagonist')).toContainText('5 岁')
   await expect(page.locator('.advance textarea')).toBeDisabled()
 
-  await advance(page, '5 年')
+  await advance(page, '5 年', 5)
   await expect(page.locator('.protagonist')).toContainText('10 岁')
   await expect(page.locator('.advance textarea')).toBeEnabled()
 
@@ -101,21 +101,107 @@ test('自动推进开启后界面随服务端提交自动更新', async ({ page 
     .poll(() => historyCount(page), { timeout: 45_000, intervals: [200, 500, 1000] })
     .toBeGreaterThan(before + 1)
 
-  // 停止自动推进；若在途轮与排队刷新让计数仍在增长，则像真实用户一样再点一次
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await page.getByRole('button', { name: '停止自动推进' }).click()
-    let stable = true
-    for (let probe = 0; probe < 3; probe += 1) {
-      const count = await historyCount(page)
-      await page.waitForTimeout(1500)
-      if ((await historyCount(page)) !== count) {
-        stable = false
-        break
-      }
-    }
-    if (stable) break
+  // 停止自动推进：以服务端历史为稳定依据；若仍在增长则像真实用户一样再点一次
+  const branchId = (await page.locator('.branch-id').textContent())!.replace('副本 ', '').trim()
+  const serverCount = async (): Promise<number> => {
+    const nodes = (await (await page.request.get(`/api/branches/${branchId}/history`)).json()) as unknown[]
+    return nodes.length
   }
-  const settled = await historyCount(page)
-  await page.waitForTimeout(2000)
-  expect(await historyCount(page)).toBe(settled)
+  const stopButton = page.getByRole('button', { name: '停止自动推进' })
+  let serverStable = -1
+  const stopDeadline = Date.now() + 30_000
+  while (Date.now() < stopDeadline) {
+    if (await stopButton.isVisible().catch(() => false)) {
+      await stopButton.click().catch(() => undefined)
+    }
+    const before = await serverCount()
+    await page.waitForTimeout(2000)
+    const after = await serverCount()
+    if (after === before) {
+      serverStable = after
+      break
+    }
+  }
+  expect(serverStable).toBeGreaterThan(before)
+  // 界面在合并刷新与轮询兜底下追平服务端
+  await expect.poll(() => historyCount(page), { timeout: 10_000, intervals: [500, 1000, 2000] }).toBe(serverStable)
+  await page.waitForTimeout(2500)
+  expect(await historyCount(page)).toBe(serverStable)
+})
+
+test('双时间配置联动且合法组合产生对应节点', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '载入人生' }).click()
+  const sourceCard = page.locator('.save-card', { hasText: '林晚' }).filter({ hasNotText: '新分支' })
+  await sourceCard.getByRole('button', { name: '查看恢复点' }).click()
+  const points = page.locator('.restore-point')
+  await points.first().waitFor()
+  await points.nth(0).getByRole('radio').check()
+  await page.getByRole('button', { name: '载入此恢复点' }).click()
+  await page.locator('.life-page').waitFor()
+
+  // 颗粒度 3 年时，5 年不是合法单次推进
+  await page.locator('.advance select.granularity').selectOption({ label: '3 年' })
+  const totalOptions = await page.locator('.advance select.total-timespan option').allTextContents()
+  expect(totalOptions).not.toContain('5 年')
+  expect(totalOptions).toContain('6 年')
+
+  // 合法组合 3 年 × 6 年 → 恰好两个 3 年节点
+  const before = await historyCount(page)
+  await page.locator('.advance select.total-timespan').selectOption({ label: '6 年' })
+  await page.getByRole('button', { name: '让生活自己流动' }).click()
+  await expect(page.locator('.history-point')).toHaveCount(before + 2, { timeout: 30_000 })
+  await expect(page.locator('.protagonist')).toContainText('30 岁')
+})
+
+test('推进期间显示真实子步与阶段 loading', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '载入人生' }).click()
+  const sourceCard = page.locator('.save-card', { hasText: '林晚' }).filter({ hasNotText: '新分支' })
+  await sourceCard.getByRole('button', { name: '查看恢复点' }).click()
+  const points = page.locator('.restore-point')
+  await points.first().waitFor()
+  await points.nth(0).getByRole('radio').check()
+  await page.getByRole('button', { name: '载入此恢复点' }).click()
+  await page.locator('.life-page').waitFor()
+
+  await fetch(CONTROL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ delayJevMs: 3000 })
+  })
+  const before = await historyCount(page)
+  await page.locator('.advance select.total-timespan').selectOption({ label: '1 年' })
+  await page.getByRole('button', { name: '让生活自己流动' }).click()
+  await expect(page.locator('.progress-overlay')).toBeVisible()
+  await expect(page.locator('.progress-overlay')).toContainText('第 1 / 1 个子步')
+  await expect(page.locator('.progress-overlay')).toContainText('判断')
+  await expect(page.locator('.progress-overlay')).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('.history-point')).toHaveCount(before + 1, { timeout: 10_000 })
+})
+
+test('重连后从服务端恢复且不重复推进', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '载入人生' }).click()
+  const sourceCard = page.locator('.save-card', { hasText: '林晚' }).filter({ hasNotText: '新分支' })
+  await sourceCard.getByRole('button', { name: '查看恢复点' }).click()
+  const points = page.locator('.restore-point')
+  await points.first().waitFor()
+  await points.nth(0).getByRole('radio').check()
+  await page.getByRole('button', { name: '载入此恢复点' }).click()
+  await page.locator('.life-page').waitFor()
+  const before = await historyCount(page)
+
+  await page.getByRole('button', { name: '开始自动推进' }).click()
+  await expect
+    .poll(() => historyCount(page), { timeout: 45_000, intervals: [200, 500, 1000] })
+    .toBeGreaterThan(before + 1)
+
+  // 重连：SSE 断开已停止自动推进；恢复显示后计数保持稳定
+  await page.reload()
+  await page.locator('.life-page').waitFor()
+  const restored = await historyCount(page)
+  expect(restored).toBeGreaterThan(before)
+  await page.waitForTimeout(2500)
+  expect(await historyCount(page)).toBe(restored)
 })

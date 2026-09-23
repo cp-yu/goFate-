@@ -2,23 +2,41 @@ import { useEffect, useRef, useState } from 'react'
 
 export type WorldStage = 'idle' | 'generating' | 'ready' | 'entered'
 
+export interface RoundProgressView {
+  requestId: string
+  step: number
+  totalSteps: number
+  phase: string
+}
+
 const STAGE_TEXT: Record<Exclude<WorldStage, 'idle'>, string> = {
   generating: '上帝创建新的世界版本中',
   ready: '有了一个新的世界版本，快去探索吧',
   entered: 'wow，你进入了一个新的版本诶'
 }
 
-export function useWorldStage(branchId: string, onRoundCommitted?: () => void): { stage: WorldStage; text: string | null } {
+export function useWorldStage(
+  branchId: string,
+  onRoundCommitted?: () => void
+): { stage: WorldStage; text: string | null; progress: RoundProgressView | null } {
   const [stage, setStage] = useState<WorldStage>('idle')
   const [text, setText] = useState<string | null>(null)
+  const [progress, setProgress] = useState<RoundProgressView | null>(null)
   const enteredRef = useRef(false)
   const committedRef = useRef(onRoundCommitted)
   committedRef.current = onRoundCommitted
 
   useEffect(() => {
     const source = new EventSource(`/api/branches/${branchId}/events`)
-    const notifyCommitted = () => committedRef.current?.()
+    const notifyCommitted = () => {
+      setProgress(null)
+      committedRef.current?.()
+    }
     source.addEventListener('round-committed', notifyCommitted)
+    source.addEventListener('round-progress', (event) => {
+      const data = JSON.parse((event as MessageEvent).data) as RoundProgressView
+      setProgress(data)
+    })
     source.addEventListener('world-generating', () => {
       if (!enteredRef.current) {
         setStage('generating')
@@ -40,7 +58,7 @@ export function useWorldStage(branchId: string, onRoundCommitted?: () => void): 
     return () => source.close()
   }, [branchId])
 
-  return { stage, text }
+  return { stage, text, progress }
 }
 
 export function WorldBanner({ stage, text }: { stage: WorldStage; text: string | null }) {

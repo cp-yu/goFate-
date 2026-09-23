@@ -18,6 +18,7 @@ interface FakeControl {
   failNextNarration: boolean
   adoptWorldNext: boolean
   delayWorldMs: number
+  delayJevMs: number
 }
 
 function listen(server: Server): Promise<number> {
@@ -35,7 +36,7 @@ function readBody(request: import('node:http').IncomingMessage): Promise<string>
 }
 
 async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: string; llmUrl: string; close: () => Promise<void> }> {
-  const control: FakeControl = { noul: 1, failNextNarration: false, adoptWorldNext: false, delayWorldMs: 0 }
+  const control: FakeControl = { noul: 1, failNextNarration: false, adoptWorldNext: false, delayWorldMs: 0, delayJevMs: 0 }
 
   const typesafe: Server = createServer((request, response) => {
     void readBody(request).then((raw) => {
@@ -45,6 +46,11 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
         if (id === 'success') {
           answers[id] = { type: 'noul', noul: control.noul }
           control.noul = 1
+        } else if (id === 'needsCurrentEventGeneration') {
+          const hasMatch = Object.keys(body.questions as Record<string, unknown>).some((key) => key === 'match')
+          answers[id] = { type: 'noul', noul: hasMatch ? 1 : 0 }
+        } else if (id === 'needsDerivedEvents') {
+          answers[id] = { type: 'noul', noul: 0 }
         } else if (question.type === 'score') {
           const levels = Array.isArray(question.criteria) ? question.criteria.length : 2
           const probabilities: Record<string, number> = {}
@@ -72,8 +78,17 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
           answers[id] = { type: 'noul', noul: 1 }
         }
       }
-      response.writeHead(200, { 'content-type': 'application/json' })
-      response.end(JSON.stringify({ model: 'jev-fake', answers, usage: { input_tokens: 1, output_tokens: 1 } }))
+      const respond = () => {
+        response.writeHead(200, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({ model: 'jev-fake', answers, usage: { input_tokens: 1, output_tokens: 1 } }))
+      }
+      if (control.delayJevMs > 0) {
+        const delay = control.delayJevMs
+        control.delayJevMs = 0
+        setTimeout(respond, delay)
+      } else {
+        respond()
+      }
     })
   })
 
@@ -127,6 +142,7 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
       if (typeof body.failNextNarration === 'boolean') control.failNextNarration = body.failNextNarration
       if (typeof body.adoptWorldNext === 'boolean') control.adoptWorldNext = body.adoptWorldNext
       if (typeof body.delayWorldMs === 'number') control.delayWorldMs = body.delayWorldMs
+      if (typeof body.delayJevMs === 'number') control.delayJevMs = body.delayJevMs
       response.writeHead(200, { 'content-type': 'application/json' })
       response.end(JSON.stringify(control))
     })

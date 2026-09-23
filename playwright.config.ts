@@ -12,6 +12,8 @@ export default defineConfig({
     command: 'npm run build && node scripts/e2e-server.ts',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
-    timeout: 120_000
+    timeout: 120_000,
+    stdout: 'pipe',
+    stderr: 'pipe'
   }
 })
