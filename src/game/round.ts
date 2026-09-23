@@ -44,6 +44,7 @@ export interface AdvanceRequest {
   text?: string
   constraints?: string[]
   timespanId: string
+  totalTimespanId?: string
 }
 
 function currentNode(document: SaveDocument): CompletedNode {
@@ -123,6 +124,32 @@ export async function retryRound(document: SaveDocument, env: RoundEnvironment):
   return advanceRound(document, env)
 }
 
+export async function runAdvanceRequest(document: SaveDocument, request: AdvanceRequest, env: RoundEnvironment): Promise<SaveDocument> {
+  const granularityYears = resolveTimespanYears(env.rules, request.timespanId)
+  const totalYears = resolveTimespanYears(env.rules, request.totalTimespanId ?? request.timespanId)
+  if (totalYears < granularityYears || totalYears % granularityYears !== 0) {
+    throw Object.assign(
+      new Error(`单次推进时间（${totalYears} 年）必须是模拟时间颗粒度（${granularityYears} 年）的正整数倍`),
+      { code: 'invalid_field' }
+    )
+  }
+  const steps = totalYears / granularityYears
+  let current = document
+  for (let step = 1; step <= steps; step += 1) {
+    if (current.pendingRound) break
+    current = await startRound(
+      current,
+      {
+        text: step === 1 ? request.text : undefined,
+        constraints: step === 1 ? request.constraints : undefined,
+        timespanId: request.timespanId
+      },
+      env
+    )
+  }
+  return current
+}
+
 async function persistPending(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
   return env.persist((current) => {
     if (current.pendingRound && current.pendingRound.roundId !== document.pendingRound?.roundId) {
@@ -162,7 +189,8 @@ async function advanceRound(input: SaveDocument, env: RoundEnvironment): Promise
     } catch (error) {
       const phase = document.pendingRound!.phase
       const message = error instanceof Error ? error.message : String(error)
-      document = withPending({ ...document, pendingRound: { ...document.pendingRound!, error: message } }, document.pendingRound!)
+      const failedPending: PendingRound = { ...document.pendingRound!, error: message }
+      document = withPending(document, failedPending)
       await persistPending(document, env)
       throw error instanceof Error && error.name === 'RoundError' ? error : new RoundError(phase, message)
     }

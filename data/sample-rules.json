@@ -85,6 +85,11 @@
       "id": "y5",
       "name": "5 年",
       "years": 5
+    },
+    {
+      "id": "y6",
+      "name": "6 年",
+      "years": 6
     }
   ],
   "eventCountOptions": [

@@ -5,7 +5,7 @@ import { join, resolve, sep } from 'node:path'
 import { createLifeDocument } from '../game/creation.ts'
 import { copyLife } from '../game/branches.ts'
 import { getSnapshot, recordTitle } from '../game/state.ts'
-import { startRound, retryRound, describePending, RoundError, type RoundEnvironment } from '../game/round.ts'
+import { runAdvanceRequest, retryRound, describePending, RoundError, type RoundEnvironment } from '../game/round.ts'
 import { cryptoRandomSource } from '../game/random.ts'
 import { TypeSafeJev } from '../ai/jev.ts'
 import { ChatCompletionsLlm } from '../ai/llm.ts'
@@ -272,7 +272,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       }
       const body = (await readBody(request)) as Record<string, unknown>
       for (const key of Object.keys(body)) {
-        if (!['text', 'constraints', 'timespanId'].includes(key)) {
+        if (!['text', 'constraints', 'timespanId', 'totalTimespanId'].includes(key)) {
           throw new HttpError(400, 'invalid_field', `推进请求不接受字段：${key}`)
         }
       }
@@ -283,10 +283,18 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       if (!deps.rules.timespans.some((option) => option.id === timespanId)) {
         throw new HttpError(400, 'invalid_field', '未知时间跨度')
       }
+      const totalTimespanId = typeof body.totalTimespanId === 'string' ? body.totalTimespanId : timespanId
+      if (!deps.rules.timespans.some((option) => option.id === totalTimespanId)) {
+        throw new HttpError(400, 'invalid_field', '未知单次推进时间')
+      }
       let result: SaveDocument
       try {
-        result = await startRound(document, { text, constraints, timespanId }, roundEnvironment(branchId))
+        result = await runAdvanceRequest(document, { text, constraints, timespanId, totalTimespanId }, roundEnvironment(branchId))
       } catch (error) {
+        if ((error as { code?: unknown }).code === 'invalid_field') {
+          sendJson(response, 400, { error: { code: 'invalid_field', message: (error as Error).message } })
+          return
+        }
         if (error instanceof RoundError) {
           const latest = await deps.repository.read(branchId).catch(() => null)
           sendJson(response, 409, {

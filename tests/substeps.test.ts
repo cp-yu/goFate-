@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import { runAdvanceRequest, retryRound } from '../src/game/round.ts'
+import { sequenceRandom } from '../src/game/random.ts'
+import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
+import { sampleRules } from './support/samples.ts'
+import type { JevAnswerLike } from './support/round-fixtures.ts'
+import type { EventDescriptor } from '../src/shared/types.ts'
+
+function autoJev(options: { eligibility?: Record<string, number>; noul?: number } = {}) {
+  return (_state: unknown, questions: { id: string }[]) => {
+    const result: Record<string, JevAnswerLike> = {}
+    for (const question of questions) {
+      if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
+      else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
+      else if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
+      else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.9)
+      else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+      else if (question.id.startsWith('elig.')) {
+        const eventId = question.id.slice('elig.'.length)
+        result[question.id] = noulAnswer(options.eligibility?.[eventId] ?? 0.9)
+      } else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
+    }
+    return result
+  }
+}
+
+function autoLlm() {
+  return new FakeLlm(() => ({ narrative: '平凡的一年', effects: [], derivedEvents: [], newNpcs: [] }))
+}
+
+function oneEvent(): EventDescriptor[] {
+  return [{ eventId: 'evt-a', text: '一件小事', conflictKeys: [], source: 'remake', sourceRef: '930' }]
+}
+
+describe('子步拆分为独立历史节点', () => {
+  it('1 年颗粒度 × 5 年单次推进形成五个连续完成节点', async () => {
+    const document = roundDocument(oneEvent())
+    const env = makeRoundEnvironment(document, { jev: new FakeJev(autoJev()), llm: autoLlm(), random: sequenceRandom(Array.from({ length: 24 }, () => 0.4)) })
+    const committed = await runAdvanceRequest(document, { timespanId: 'y1', totalTimespanId: 'y5' }, env.env)
+
+    const nodes = committed.nodes
+    expect(nodes.length).toBe(6)
+    const ages = nodes.map((node) => node.gameTimeYears)
+    expect(ages).toEqual([24, 25, 26, 27, 28, 29])
+    for (let index = 1; index < nodes.length; index += 1) {
+      expect(nodes[index]!.parentNodeId).toBe(nodes[index - 1]!.nodeId)
+      expect(nodes[index]!.snapshot.protagonist.age).toBe(nodes[index - 1]!.snapshot.protagonist.age + 1)
+    }
+    expect(committed.pendingRound).toBeNull()
+  })
+
+  it('省略单次推进时间时退化为单个颗粒度子步', async () => {
+    const document = roundDocument(oneEvent())
+    const env = makeRoundEnvironment(document, { jev: new FakeJev(autoJev()), llm: autoLlm(), random: sequenceRandom([0.4, 0.4, 0.4, 0.4]) })
+    const committed = await runAdvanceRequest(document, { timespanId: 'y1' }, env.env)
+    expect(committed.nodes.length).toBe(2)
+  })
+})
+
+describe('非整除请求先于推进被拒绝', () => {
+  it('3 年颗粒度配 5 年单次推进在创建任何 pending 前报错', async () => {
+    const document = roundDocument(oneEvent())
+    const nodeCount = document.nodes.length
+    const env = makeRoundEnvironment(document, { jev: new FakeJev(autoJev()), llm: autoLlm(), random: sequenceRandom([0.4]) })
+    await expect(runAdvanceRequest(document, { timespanId: 'y3', totalTimespanId: 'y5' }, env.env)).rejects.toMatchObject({
+      code: 'invalid_field'
+    })
+    expect(env.current().nodes.length).toBe(nodeCount)
+    expect(env.current().pendingRound).toBeNull()
+  })
+})
+
+describe('中途失败与重试边界', () => {
+  it('第三子步失败时保留前两个节点与固定结果，重试只补齐该子步', async () => {
+    const document = roundDocument(oneEvent())
+    let narrationCalls = 0
+    const llm = new FakeLlm((request) => {
+      if (JSON.stringify(request.user).includes('knownConflictKeys')) return { text: '小事的情境', conflictKeys: [] }
+      narrationCalls += 1
+      if (narrationCalls === 3) throw new Error('叙事生成失败')
+      return { narrative: `第 ${narrationCalls} 段经历`, effects: [], derivedEvents: [], newNpcs: [] }
+    })
+    const env = makeRoundEnvironment(document, {
+      jev: new FakeJev(autoJev({ noul: 0.8 })),
+      llm,
+      random: sequenceRandom(Array.from({ length: 24 }, () => 0.4))
+    })
+    await expect(runAdvanceRequest(document, { timespanId: 'y1', totalTimespanId: 'y5' }, env.env)).rejects.toThrow(
+      '叙事生成失败'
+    )
+    const failed = env.current()
+    expect(failed.nodes.length).toBe(3)
+    expect(failed.pendingRound).not.toBeNull()
+    expect(failed.pendingRound?.error).toContain('叙事生成失败')
+    const pendingBefore = failed.pendingRound!
+
+    const retried = await retryRound(failed, env.env)
+    expect(retried.nodes.length).toBe(4)
+    expect(retried.pendingRound).toBeNull()
+    const record = retried.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.playerEvent).toBeNull()
+    expect(record.kind === 'round' && record.roundId).toBe(pendingBefore.roundId)
+    // 未开始的第四、第五子步不执行
+    expect(retried.nodes.length).toBeLessThan(6)
+  })
+
+  it('重试沿用已固定的骰值，不重新投骰', async () => {
+    const document = roundDocument(oneEvent())
+    let narrationCalls = 0
+    const llm = new FakeLlm((request) => {
+      if (JSON.stringify(request.user).includes('knownConflictKeys')) return { text: '小事的情境', conflictKeys: [] }
+      narrationCalls += 1
+      if (narrationCalls === 1) throw new Error('生成失败')
+      return { narrative: '补齐的经历', effects: [], derivedEvents: [], newNpcs: [] }
+    })
+    const env = makeRoundEnvironment(document, {
+      jev: new FakeJev(autoJev({ noul: 0.6 })),
+      llm,
+      random: sequenceRandom([0.55, 0.55, 0.55, 0.55])
+    })
+    await expect(startPlayerRound(env)).rejects.toThrow('生成失败')
+    const failed = env.current()
+    expect(failed.pendingRound).not.toBeNull()
+    expect(failed.pendingRound?.playerEvent?.r).toBe(0.55)
+    const retried = await retryRound(failed, env.env)
+    const record = retried.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ r: 0.55, p: 0.6 })
+  })
+
+  async function startPlayerRound(env: ReturnType<typeof makeRoundEnvironment>) {
+    return runAdvanceRequest(
+      env.current(),
+      { text: '做一件小事', constraints: [], timespanId: 'y1' },
+      env.env
+    )
+  }
+})
