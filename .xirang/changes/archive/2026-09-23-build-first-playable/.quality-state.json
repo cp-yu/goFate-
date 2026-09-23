@@ -1,72 +1,51 @@
 {
-  "kind": "review",
-  "timestamp": "2026-09-22T16:57:50.407Z",
-  "result": "PASS_WITH_WARNINGS",
-  "issues": [
-    {
-      "severity": "WARNING",
-      "message": "xirang validate --change exits 1 with 6 pre-existing artifact errors: the 3 completed Required Corrections entries are parsed as Checks lacking Verifies/Command/Evidence/Expect; the semantic change preview itself reports Passed and --contracts passes 1/1",
-      "requirement": "变更规格未被破坏（xirang validate 证据门）",
-      "recommendation": "artifact_fix（与本轮代码无关）：将已完成的 Required Corrections 记录改写为非 Check 形式，使 xirang validate 恢复 exit 0",
-      "evidence": [
-        "tasks.md:365-383"
-      ]
-    },
-    {
-      "severity": "SUGGESTION",
-      "message": "tests/automation.test.ts 仍以单参调用 automation.start，与新签名 start(branchId, ownerSession) 不匹配；运行时无影响（owners.get ?? 'automation' 兜底）",
-      "requirement": "cleanliness",
-      "recommendation": "测试内补传 session 字符串保持与新签名一致",
-      "evidence": [
-        "tests/automation.test.ts:73"
-      ]
-    }
-  ],
-  "tasksFileHash": "b76b3faccac374e570c6217ad78ff63caf59e9b34868db336beabbf135a71ece",
+  "kind": "optimize",
+  "timestamp": "2026-09-22T17:18:43.583Z",
+  "result": "PASS",
+  "issues": [],
+  "tasksFileHash": "e0b645559c0838cb5a893c71d80bdf77b7960af6a376e4627e936a8dd9f992bf",
   "verificationContext": {
     "contractVersion": "1.0",
     "evidenceFiles": [
-      ".xirang/changes/build-first-playable/.quality-state.json",
+      ".xirang/changes/build-first-playable/design.md",
+      ".xirang/changes/build-first-playable/proposal.md",
       ".xirang/changes/build-first-playable/tasks.md",
-      "playwright.config.ts",
-      "scripts/e2e-server.ts",
+      ".xirang/changes/build-first-playable/verification/verify-providers-report.json",
       "src/game/automation.ts",
-      "src/game/creation.ts",
-      "src/game/round.ts",
+      "src/game/world.ts",
       "src/server/app.ts",
       "src/server/sse.ts",
-      "src/storage/saves.ts",
       "src/web/Life.tsx",
       "src/web/World.tsx",
       "src/web/api.ts",
       "tests/automation.test.ts",
       "tests/e2e/play.spec.ts"
     ],
-    "evidenceFingerprint": "94e1511f4bf50c505620c9c05be849a367176d37136d22e2b4560052326d960d",
+    "evidenceFingerprint": "c231c33c531a9b461ebba2fc4ffbbca00834513f73e94ceede019325bc441755",
     "evidenceFingerprintEntries": [
       {
+        "path": ".xirang/changes/build-first-playable/design.md",
+        "hash": "66e6b6e07766406f2a35aafb7fb92634773f453e0a8090ad67eda105e920e942"
+      },
+      {
+        "path": ".xirang/changes/build-first-playable/proposal.md",
+        "hash": "2503251f02aa8ea24a88287e4782a88c810f4edd9101d6743e5d6614c31d14d6"
+      },
+      {
         "path": ".xirang/changes/build-first-playable/tasks.md",
-        "hash": "b76b3faccac374e570c6217ad78ff63caf59e9b34868db336beabbf135a71ece"
+        "hash": "e0b645559c0838cb5a893c71d80bdf77b7960af6a376e4627e936a8dd9f992bf"
       },
       {
-        "path": "playwright.config.ts",
-        "hash": "3fd8dfaa64deb5cb1df26bac60af733565f6d6bc5513d43b3b13c77a9f0de46d"
-      },
-      {
-        "path": "scripts/e2e-server.ts",
-        "hash": "2c9fcb9df7472b99a2cd7e114da1b40fd7ca76e81f94943829947db86fec081e"
+        "path": ".xirang/changes/build-first-playable/verification/verify-providers-report.json",
+        "hash": "35feadd655335cee128c71151a704446ee24f4a30ddb221214b82e831e699ffd"
       },
       {
         "path": "src/game/automation.ts",
         "hash": "9bc99bdb4f0e297225ca4180c7cade088d40bc5729e29f88f7a5fcece07dbb56"
       },
       {
-        "path": "src/game/creation.ts",
-        "hash": "89d57f88a4cb5d91a3c3eb587bf2d21345b92cb1fcf558c9a2efaa8b09e29911"
-      },
-      {
-        "path": "src/game/round.ts",
-        "hash": "b50b47f37b517930ed087631958922cba14b9aed71fb3ecfae0a97f62b314643"
+        "path": "src/game/world.ts",
+        "hash": "06ddb732a10d82a657e238a2a86504f0e38cbfc0986d05589d5bdb589607edd8"
       },
       {
         "path": "src/server/app.ts",
@@ -75,10 +54,6 @@
       {
         "path": "src/server/sse.ts",
         "hash": "64580ab02c7c979b874d2a687848b4962f29682863f758defda0ef53d44eddad"
-      },
-      {
-        "path": "src/storage/saves.ts",
-        "hash": "e72dc005d9ca8af8deb0860625a37eaafbd9e2952fe982a4fae47abc90a2d29b"
       },
       {
         "path": "src/web/api.ts",
@@ -94,19 +69,17 @@
       },
       {
         "path": "tests/automation.test.ts",
-        "hash": "d4f1fcaa1401360a0527e6efca8621c35f529c9215f911bcf142bae6a9e4501e"
+        "hash": "a987334bdcfc5b891842a67b29c75f688a3c030367dbbd93b7906686dd3f65d0"
       },
       {
         "path": "tests/e2e/play.spec.ts",
         "hash": "a1205e8d8144233ff9b9230fbab4dcf1f0efda133388145b1f212789516ab3e0"
       }
     ],
-    "skippedEvidenceFiles": [
-      ".xirang/changes/build-first-playable/.quality-state.json"
-    ],
-    "gitHeadCommit": "a92c86a49b8c0f4e8ab5b0f67e020fe25b43c7db",
-    "gitDiffSummary": "本轮评审范围 = 未提交工作区改动（OPT-20260922T155604203Z-01 实现）：automation onCommit/owners、afterCommit 签名与推导、World/Life SSE 回调、play.spec 新用例及 2 个 quality 制品。五条 preservationConstraints 全部成立；87/87 vitest、9/9 e2e、typecheck、build 全部通过。",
-    "timestamp": "2026-09-22T16:57:50.407Z"
+    "skippedEvidenceFiles": [],
+    "gitHeadCommit": "944450924efaa7baf9fcb854640b60d4b7854f5d",
+    "gitDiffSummary": "基线 6bb68a5 可解析且为 HEAD(9444509) 祖先；git status 干净；80 文件全部落入归属宇宙无未记账改动。聚焦验证：xirang validate exit 0；automation start 双参签名生产与测试一致；OPT-01 实现符合 keyDesign 与 preservationConstraints；回归 vitest 87/87、e2e 9/9、typecheck、build 全绿；CANCEL-FIRED/CANCEL-SKIPPED/TODO/FIXME/HACK 零残留。",
+    "timestamp": "2026-09-22T17:18:24.495Z"
   },
   "optimization": {
     "directions": [
@@ -158,7 +131,7 @@
         "dependencies": [],
         "priorityReason": "三个方向中唯一改变玩家可观察完整性的方向：自动生活是本 Change 旗舰能力（Task 3），但当前界面完全无法跟随，且其修复只是消费一个已经发射却零消费的事件，纯客户端只读改动、风险成本最低；内部重构类方向 B/C 价值次之。",
         "id": "OPT-20260922T155604203Z-01",
-        "status": "implemented",
+        "status": "verified",
         "failureCount": 0
       },
       {
@@ -272,9 +245,18 @@
         ],
         "selected": "OPT-20260922T155604203Z-01",
         "outcome": "none"
+      },
+      {
+        "round": 2,
+        "timestamp": "2026-09-22T17:18:43.583Z",
+        "directions": [],
+        "outcome": "verified",
+        "stopReason": "DIRECTION_LIMIT_REACHED",
+        "reason": "方向一 OPT-20260922T155604203Z-01（自动推进的 SSE 界面刷新）已实现、通过验证评审（第五轮 PASS）并建立检查点 9444509；directionLimit=3 下仅提交并验证 1 个方向，剩余候选 OPT-02/03（纯内部重构）未进入轮次即被 limit 终止。全部质量证据：87/87 Vitest、9/9 Playwright、typecheck、build、xirang validate exit 0。"
       }
     ],
     "directionsUsed": 1,
-    "selected": "OPT-20260922T155604203Z-01"
+    "stopReason": "DIRECTION_LIMIT_REACHED",
+    "terminal": "IMPROVED"
   }
 }
