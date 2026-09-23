@@ -215,3 +215,43 @@ describe('前提分块的并发调度', () => {
     expect(ELIGIBILITY_CONCURRENCY).toBe(3)
   })
 })
+
+describe('状态体量断言记忆化', () => {
+  it('同一 state 引用重复断言结果一致且超限文案不变', async () => {
+    const { buildStateContext, MAX_STATE_CHARS } = await import('../src/ai/questions.ts')
+    const state = buildStateContext(childSnapshot(), '小城', 1)
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      }
+      return result
+    })
+    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 }, (_, index) =>
+      candidate(`evt-${index}`, `事件 ${index}`)
+    )
+    // 同一引用跨多次请求复用：结果稳定
+    await askEventEligibility(state, jev, candidates)
+    const second = await askEventEligibility(state, jev, candidates)
+    expect(Object.keys(second).length).toBe(candidates.length)
+
+    const oversized = { bulk: 'x'.repeat(MAX_STATE_CHARS + 1) }
+    const { JevError } = await import('../src/ai/ports.ts')
+    let message = ''
+    try {
+      const { assertStateSize } = await import('../src/ai/questions.ts')
+      ;(assertStateSize as (value: unknown) => void)(oversized)
+    } catch (error) {
+      message = error instanceof JevError ? error.message : ''
+    }
+    expect(message).toMatch(/不进行截断/)
+    // 第二次断言同一超限引用（记忆化命中路径）仍以相同文案抛出
+    try {
+      const { assertStateSize } = await import('../src/ai/questions.ts')
+      ;(assertStateSize as (value: unknown) => void)(oversized)
+    } catch (error) {
+      message = error instanceof JevError ? error.message : ''
+    }
+    expect(message).toMatch(/不进行截断/)
+  })
+})

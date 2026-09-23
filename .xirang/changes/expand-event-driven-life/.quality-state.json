@@ -1,65 +1,45 @@
 {
   "kind": "optimize",
-  "timestamp": "2026-09-23T12:29:06.723Z",
+  "timestamp": "2026-09-23T12:35:52.758Z",
   "result": "PASS",
   "issues": [],
-  "tasksFileHash": "5b13e7539037d6e8346d366618cf8ae16956d52e3662ec6bee8534786e200a5f",
+  "tasksFileHash": "45589cb304c12297af540cbc2e88d2a09ca8b22f4a556e33c06045939a3ba438",
   "verificationContext": {
     "contractVersion": "1.0",
     "evidenceFiles": [
+      ".xirang/changes/expand-event-driven-life/elements/event.catalog.candidate-selection.md",
+      ".xirang/changes/expand-event-driven-life/tasks.md",
       "src/game/events.ts",
       "src/game/round.ts",
-      "src/game/state.ts",
-      "src/server/app.ts",
-      "src/server/main.ts",
-      "src/shared/schema.ts",
-      "src/shared/types.ts",
-      "tests/remake-data.test.ts",
+      "tests/round.test.ts",
       "tests/selection.test.ts",
-      "tests/state.test.ts",
       "tests/substeps.test.ts"
     ],
-    "evidenceFingerprint": "373d8fccb8c1f5994a7614e4292af0296497adf7c15b89398e2941e657b0aa92",
+    "evidenceFingerprint": "86f38fdcc2bc9e2f287ad60ecd04eba61ef0689ebf640708e3beb78d5768356f",
     "evidenceFingerprintEntries": [
       {
+        "path": ".xirang/changes/expand-event-driven-life/elements/event.catalog.candidate-selection.md",
+        "hash": "94a441e0bbe350a4015f71b0d47f67607719b05b7d240eed9eccf713b715a5e6"
+      },
+      {
+        "path": ".xirang/changes/expand-event-driven-life/tasks.md",
+        "hash": "45589cb304c12297af540cbc2e88d2a09ca8b22f4a556e33c06045939a3ba438"
+      },
+      {
         "path": "src/game/events.ts",
-        "hash": "1d3a0ed4da865709b44382266e61ada1da7080cb4552729f4b1bdfe4726a326f"
+        "hash": "8d837ed15a7dc61c87ba93fba294f141a76649ede997ffcb879822973de35dea"
       },
       {
         "path": "src/game/round.ts",
-        "hash": "761c448b62bd0cf7cf34c1f8642cca39b521bdca7d8d7117c4173e4c5835457d"
+        "hash": "edbc6ff4f1486e50dc22112ae1f5c7ab2140c9710f329be21cb74a258b90c1ab"
       },
       {
-        "path": "src/game/state.ts",
-        "hash": "190009c45f08a6a8ccf8520715adb50f00bcfd4ebfed3af388b7bf06f930391d"
-      },
-      {
-        "path": "src/server/app.ts",
-        "hash": "6c34b66cff646ff68d6adc69a73072281206d39fa628e5aeb5d3f6fc33fdb47e"
-      },
-      {
-        "path": "src/server/main.ts",
-        "hash": "e4d0010dbb741011726db12c97af71de3676b54cb7ed08911861df121b34f1a0"
-      },
-      {
-        "path": "src/shared/schema.ts",
-        "hash": "cc6c14dc2be5f1fa1d3831db141aaff5afad6936a0acf89012507584e948317e"
-      },
-      {
-        "path": "src/shared/types.ts",
-        "hash": "f5ed41dc2ad072775006aca11cb541dee7ab0f21b40f051a5ec6c97c8e72e278"
-      },
-      {
-        "path": "tests/remake-data.test.ts",
-        "hash": "3f51a813176825dd4209c9d5143dd8a5096320940388a7a9b6a6e2b54c01190a"
+        "path": "tests/round.test.ts",
+        "hash": "92f37f375ffc2d99bbee0d4a5cc10bd146066aba7530d9a095626b915dd4a32a"
       },
       {
         "path": "tests/selection.test.ts",
         "hash": "2934306560b9adde96578ffdb53235704d545c60df831383ad6984a954d12aa4"
-      },
-      {
-        "path": "tests/state.test.ts",
-        "hash": "092be8422a38b08628601c38525858ec492fb36b4605631a91ef7bc2274fe6cb"
       },
       {
         "path": "tests/substeps.test.ts",
@@ -67,8 +47,9 @@
       }
     ],
     "skippedEvidenceFiles": [],
-    "gitHeadCommit": "d63359fdcfd29cbb4b6d0d96b18fda6142f0b0de",
-    "timestamp": "2026-09-23T11:25:43.813Z"
+    "gitHeadCommit": "c989537e72fcc4cfe7610fb70c1bd64f5f639bc3",
+    "gitDiffSummary": "OPT-02（选择路径 Set 化）验证：候选过滤 Set.has 保持目录序与随机抽样不变；resolveConflicts usedKeys 实现与旧实现 20000 组随机用例逐元素相等（含平局/空串键/重复键）；四条 preservationConstraints 全 PASS；无未记账改动；vitest 128/128、typecheck exit 0。",
+    "timestamp": "2026-09-23T12:35:52.561Z"
   },
   "optimization": {
     "directions": [
@@ -165,7 +146,7 @@
         "dependencies": [],
         "priorityReason": "静态可证零风险，但单轮改善为毫秒级，居第二。",
         "id": "OPT-20260923T121050887Z-02",
-        "status": "selected",
+        "status": "verified",
         "failureCount": 0
       },
       {
@@ -212,7 +193,7 @@
         "dependencies": [],
         "priorityReason": "成本最低但绝对收益最小，与方向一共用改动面，排末位。",
         "id": "OPT-20260923T121050887Z-03",
-        "status": "pending",
+        "status": "selected",
         "failureCount": 0
       }
     ],
@@ -236,9 +217,17 @@
         "selected": "OPT-20260923T121050887Z-02",
         "outcome": "verified",
         "reason": "OPT-01（前提分块请求有界并发化）已实现：runChunkTasks 并发上限 3、结果按块序号归位、失败数组取最低块序号抛原错误、失败后停止派发。验证评审经历一次 FAIL（TS2339/失败用例弱/死代码 3 项 CRITICAL）后修正（288b40f）并强化停止派发断言（e71eec0），复核 PASS_WITH_WARNINGS（仅存已补强的测试空洞建议）。证据：128+8 Vitest、typecheck/build exit 0。"
+      },
+      {
+        "round": 3,
+        "timestamp": "2026-09-23T12:35:52.758Z",
+        "directions": [],
+        "selected": "OPT-20260923T121050887Z-03",
+        "outcome": "verified",
+        "reason": "OPT-02（选择路径 Set 化）已实现并验证 PASS：runSelection 候选过滤与 resolveConflicts 改 Set 实现；评审以 20000 组随机用例（同概率平局/空串键/重复键）证明新旧实现逐元素相等，四条 preservationConstraints 全 PASS；128 Vitest + typecheck/build exit 0。"
       }
     ],
-    "directionsUsed": 2,
-    "selected": "OPT-20260923T121050887Z-02"
+    "directionsUsed": 3,
+    "selected": "OPT-20260923T121050887Z-03"
   }
 }

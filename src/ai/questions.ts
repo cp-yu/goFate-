@@ -30,8 +30,24 @@ export function buildStateContext(snapshot: Snapshot, world: string, granularity
   }
 }
 
-function assertStateSize(state: unknown): void {
+// state 对象在 buildStateContext 之后被视为不可变：按引用记忆化体量，避免同一状态反复 stringify。
+// 若未来引入 state 原地变更，必须同步失效该缓存。
+const stateSizeCache = new WeakMap<object, number>()
+
+export function assertStateSize(state: unknown): void {
+  if (state !== null && typeof state === 'object') {
+    const cached = stateSizeCache.get(state)
+    if (cached !== undefined) {
+      if (cached > MAX_STATE_CHARS) {
+        throw new JevError(`本轮状态约 ${cached} 字符，超出服务能力，不进行截断`)
+      }
+      return
+    }
+  }
   const size = JSON.stringify(state ?? null).length
+  if (state !== null && typeof state === 'object') {
+    stateSizeCache.set(state, size)
+  }
   if (size > MAX_STATE_CHARS) {
     throw new JevError(`本轮状态约 ${size} 字符，超出服务能力，不进行截断`)
   }
