@@ -1,0 +1,59 @@
+{
+  "timestamp": "2026-09-23T10:26:33.272Z",
+  "providers": {
+    "typeSafe": {
+      "model": "jev-latest"
+    },
+    "llm": {
+      "model": "glm-5.3-flash"
+    }
+  },
+  "checks": [
+    {
+      "id": "jev_smoke",
+      "passed": true,
+      "detail": "常识判断 noul=0.950",
+      "latencyMs": 757
+    },
+    {
+      "id": "jev_batch",
+      "passed": true,
+      "detail": "同批 4 个类型化答案",
+      "latencyMs": 214
+    },
+    {
+      "id": "jev_timespans",
+      "passed": true,
+      "detail": "不同时间跨度的 P：1 年=0.210，5 年=0.330（仅记录，不宣称校准）"
+    },
+    {
+      "id": "jev_eligibility_age",
+      "passed": true,
+      "detail": "裁员事件发生前提：5 岁=0.300，24 岁=0.570（阈值校准证据，阈值初值 0.5）",
+      "latencyMs": 792
+    },
+    {
+      "id": "jev_routing",
+      "passed": true,
+      "detail": "三个 LLM 生成路由 Noul 返回类型化数值"
+    },
+    {
+      "id": "jev_tree",
+      "passed": true,
+      "detail": "300 个候选全覆盖，权重总和=1.0000",
+      "latencyMs": 832
+    },
+    {
+      "id": "llm_generation",
+      "passed": true,
+      "detail": "单次生成：当前事件「雨季中，验收员筹备在码头附近开一间小型修理工坊，…」，叙事 177 字，效果 3 条，衍生 3 个（失败语境未被改写=true）",
+      "latencyMs": 70439
+    },
+    {
+      "id": "llm_world",
+      "passed": true,
+      "detail": "世界文本 577 字"
+    }
+  ],
+  "allPassed": true
+}

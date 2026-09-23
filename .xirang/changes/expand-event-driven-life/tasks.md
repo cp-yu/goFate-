@@ -22,19 +22,19 @@
 
 #### Checks
 
-- [ ] C1 验证 remake 事件全量转换和来源追踪
+- [x] C1 验证 remake 事件全量转换和来源追踪
   - Verifies: `elements/event.catalog.remake-adapter.md` / Requirement "全量内容转换与来源追踪" / Scenario "转换覆盖和 ID 可追溯"
   - Test action: add
   - Command: `npm test -- --run tests/remake-data.test.ts`
   - Expect: 源事件全部有唯一目标 ID、来源引用和 `child-observation`/`intervention` 池归属；重复 ID、漏归属或无效文本使测试失败。
 
-- [ ] C2 验证转换不携带 remake 固定效果树
+- [x] C2 验证转换不携带 remake 固定效果树
   - Verifies: `elements/event.catalog.remake-adapter.md` / Requirement "全量内容转换与来源追踪" / Scenario "转换不携带固定效果树"
   - Test action: add
   - Command: `npm test -- --run tests/remake-data.test.ts`
   - Expect: 转换结果不执行源 effect、`include`、`exclude` 或 branch；Buff 映射只落入现有 Buff/能力语义。
 
-- [ ] C3 一次性校验来源许可证与转换覆盖
+- [x] C3 一次性校验来源许可证与转换覆盖
   - Verifies: `elements/event.catalog.remake-adapter.md` / Requirement "全量内容转换与来源追踪" / Scenario "转换覆盖和 ID 可追溯"
   - Test action: one-time
   - Command: `npm run convert:remake -- --verify && test -s data/THIRD_PARTY_NOTICES.md`
@@ -62,21 +62,21 @@
 
 #### Checks
 
-- [ ] C4 验证事件问题包含完整年龄和人物上下文
+- [x] C4 验证事件问题包含完整年龄和人物上下文
   - Verifies: `elements/jev.event-judgment.md` / Requirement "候选事件问题覆盖完整上下文" / Scenario "儿童上下文排除成年事件"
   - Verifies: `elements/jev.event-judgment.md` / Requirement "候选事件问题覆盖完整上下文" / Scenario "事件权重不等于成功 P"
   - Test action: add
   - Command: `npm test -- --run tests/jev-events.test.ts`
   - Expect: 记录的 Jev questions 含起始年龄、时间颗粒度、主角状态、人物关系、历史、世界和候选 ID；事件权重与玩家 P 使用不同问题和字段。
 
-- [ ] C5 验证三个 LLM 路由可独立消费
+- [x] C5 验证三个 LLM 路由可独立消费
   - Verifies: `elements/jev.generation-routing.md` / Requirement "三类生成路由独立可消费" / Scenario "路由结果控制调用"
   - Verifies: `elements/jev.generation-routing.md` / Requirement "三类生成路由独立可消费" / Scenario "三个路由均为假"
   - Test action: add
   - Command: `npm test -- --run tests/jev-events.test.ts`
   - Expect: 三个路由答案可分别为真或假；程序不会把世界路由当作当前事件路由，也不会因全否而调用 LLM。
 
-- [ ] C6 验证大候选集不被静默裁剪
+- [x] C6 验证大候选集不被静默裁剪
   - Verifies: `elements/jev.judgment.md` / Requirement "判断依赖和候选覆盖" / Scenario "候选超限仍保持覆盖"
   - Test action: add
   - Command: `npm test -- --run tests/jev.test.ts tests/jev-events.test.ts`
@@ -103,19 +103,19 @@
 
 #### Checks
 
-- [ ] C7 验证不可能事件不能进入抽样池
+- [x] C7 验证不可能事件不能进入抽样池
   - Verifies: `elements/event.catalog.candidate-selection.md` / Requirement "先过滤前提再按权重抽样" / Scenario "不可能事件不能进入骰池"
   - Test action: add
   - Command: `npm test -- --run tests/selection.test.ts`
   - Expect: 低于阈值的高权重事件不会被抽中；等于阈值的事件保留；过滤不改变同轮无重复和冲突消解规则。
 
-- [ ] C8 验证合格候选零权重时补问 Choice
+- [x] C8 验证合格候选零权重时补问 Choice
   - Verifies: `elements/event.catalog.candidate-selection.md` / Requirement "先过滤前提再按权重抽样" / Scenario "合格候选补问"
   - Test action: add
   - Command: `npm test -- --run tests/selection.test.ts tests/round.test.ts`
   - Expect: 补问只包含合格候选；不把不合格候选恢复进池，也不错误均匀化原始全池。
 
-- [ ] C9 验证零事件与生成事件名额
+- [x] C9 验证零事件与生成事件名额
   - Verifies: `elements/event.catalog.md` / Requirement "本轮事件数量与冲突选择" / Scenario "生成事件占用零数量名额"
   - Verifies: `elements/event.catalog.md` / Requirement "候选选择与即时补全边界" / Scenario "无生成路由时直接记录事件"
   - Test action: add
@@ -145,20 +145,20 @@
 
 #### Checks
 
-- [ ] C10 验证整数倍配置和五子步历史
+- [x] C10 验证整数倍配置和五子步历史
   - Verifies: `elements/life.advance.substeps.md` / Requirement "子步拆分与停止边界" / Scenario "整数倍拆分为节点"
   - Verifies: `elements/life.advance.md` / Requirement "模拟颗粒度与单次推进时间" / Scenario "五年请求形成五个一年节点"
   - Test action: add
   - Command: `npm test -- --run tests/substeps.test.ts`
   - Expect: 1 年×5 年形成五个连续完成节点；每个节点年龄、历史和状态来自前一节点。
 
-- [ ] C11 验证非整除请求拒绝
+- [x] C11 验证非整除请求拒绝
   - Verifies: `elements/life.advance.md` / Requirement "模拟颗粒度与单次推进时间" / Scenario "非整除请求先于推进被拒绝"
   - Test action: add
   - Command: `npm test -- --run tests/substeps.test.ts`
   - Expect: 3 年颗粒度与 5 年单次推进在创建 pending 前返回明确错误，不产生余数或补齐子步。
 
-- [ ] C12 验证中途失败和停止边界
+- [x] C12 验证中途失败和停止边界
   - Verifies: `elements/life.advance.md` / Requirement "轮次阶段与固定结果重试" / Scenario "中途失败保留已完成子步"
   - Verifies: `elements/life.advance.md` / Requirement "自动停止与等待的推进边界" / Scenario "多子步请求中途停止"
   - Verifies: `elements/save.repository.md` / Requirement "分支串行更新与完成提交" / Scenario "两个子步提交后第三个失败"
@@ -187,21 +187,21 @@
 
 #### Checks
 
-- [ ] C13 验证无路由时不调用 LLM
+- [x] C13 验证无路由时不调用 LLM
   - Verifies: `elements/story.generation.md` / Requirement "受原意图与结果约束的内容创造" / Scenario "自主生成本轮事件"
   - Verifies: `elements/event.catalog.md` / Requirement "候选选择与即时补全边界" / Scenario "无生成路由时直接记录事件"
   - Test action: add
   - Command: `npm test -- --run tests/llm-routing.test.ts`
   - Expect: 三个路由均为假时 LLM 调用次数为零；已有事件原文或平淡模板进入完成记录。
 
-- [ ] C14 验证单次生成与必选/衍生边界
+- [x] C14 验证单次生成与必选/衍生边界
   - Verifies: `elements/story.generation.router.md` / Requirement "单次结构化生成携带完整语境" / Scenario "当前事件生成必选且衍生事件留后续"
   - Verifies: `elements/story.generation.md` / Requirement "受原意图与结果约束的内容创造" / Scenario "自主生成本轮事件"
   - Test action: add
   - Command: `npm test -- --run tests/llm-routing.test.ts tests/round.test.ts`
   - Expect: 当前事件占本子步名额并写入本轮，衍生事件只进入后续候选；同一子步事件相关内容只调用一次结构化生成。
 
-- [ ] C15 验证提示词年龄/关系/固定结果上下文
+- [x] C15 验证提示词年龄/关系/固定结果上下文
   - Verifies: `elements/story.generation.md` / Requirement "结构化生成输出与无副作用边界" / Scenario "年龄与关系约束生成"
   - Verifies: `elements/story.generation.router.md` / Requirement "单次结构化生成携带完整语境" / Scenario "生成失败沿用固定结果"
   - Test action: add
@@ -227,13 +227,13 @@
 
 #### Checks
 
-- [ ] C16 验证世界路由关闭时不启动任务
+- [x] C16 验证世界路由关闭时不启动任务
   - Verifies: `elements/world.versions.md` / Requirement "完整世界准备与推进时采用" / Scenario "普通提交不必生成世界"
   - Test action: add
   - Command: `npm test -- --run tests/world-routing.test.ts`
   - Expect: 普通提交后生成任务数量为零，当前世界不变。
 
-- [ ] C17 验证世界路由开启后的后台边界
+- [x] C17 验证世界路由开启后的后台边界
   - Verifies: `elements/world.versions.md` / Requirement "完整世界准备与推进时采用" / Scenario "Jev 要求世界生成但完成不等于进入"
   - Preserves: `.xirang/model/elements/world.versions.md` / Requirement "版本集合与任务因果归属" / Scenario "本轮期间又有版本 ready"
   - Test action: add
@@ -259,13 +259,13 @@
 
 #### Checks
 
-- [ ] C18 验证真实阶段通知
+- [x] C18 验证真实阶段通知
   - Verifies: `elements/play.session.md` / Requirement "连接通知不替代游玩命令" / Scenario "通知丢失后读取真实进度"
   - Test action: add
   - Command: `npm test -- --run tests/sse-progress.test.ts`
   - Expect: 阶段顺序和子步序号与实际处理一致；通知不直接追加节点或触发第二次推进。
 
-- [ ] C19 验证断线收尾与后台任务边界
+- [x] C19 验证断线收尾与后台任务边界
   - Verifies: `elements/play.session.md` / Requirement "连接通知不替代游玩命令" / Scenario "断线只停止后续子步"
   - Preserves: `.xirang/model/elements/world.versions.md` / Requirement "版本集合与任务因果归属" / Scenario "迟到与别人的任务不越界"
   - Test action: add
@@ -297,27 +297,27 @@
 
 #### Checks
 
-- [ ] C20 验证双时间配置和多节点页面行为
+- [x] C20 验证双时间配置和多节点页面行为
   - Verifies: `elements/web.app.md` / Requirement "游玩操作与服务端结果呈现" / Scenario "两项时间配置联动"
   - Verifies: `elements/web.play.presentation.md` / Requirement "统一视觉承接服务端人生状态" / Scenario "表现层不替代服务端结果"
   - Test action: add
   - Command: `npm run test:e2e -- tests/e2e/play.spec.ts`
   - Expect: 3 年颗粒度不能选择 5 年单次推进；合法配置产生对应数量历史节点，页面数据来自服务端。
 
-- [ ] C21 验证真实 loading 与已完成子步显示
+- [x] C21 验证真实 loading 与已完成子步显示
   - Verifies: `elements/web.play.progress.md` / Requirement "真实阶段反馈与安全恢复" / Scenario "模型等待期间明确显示阶段"
   - Verifies: `elements/web.app.md` / Requirement "世界生成与游玩进度呈现" / Scenario "长模型调用期间显示真实阶段"
   - Test action: add
   - Command: `npm run test:e2e -- tests/e2e/play.spec.ts`
   - Expect: 模型处理期间显示实际子步和阶段；已完成节点可见，当前未提交子步不提前出现在历史。
 
-- [ ] C22 验证统一视觉入口与许可证记录
+- [x] C22 验证统一视觉入口与许可证记录
   - Verifies: `elements/web.play.presentation.md` / Requirement "统一视觉承接服务端人生状态" / Scenario "表现层不替代服务端结果"
   - Test action: one-time
   - Command: `test -s src/web/third-party/remake-license.ts && npm run test:e2e -- tests/e2e/load.spec.ts`
   - Expect: 开局、载入和游玩页使用统一视觉层，MIT 来源声明存在；E2E 只验证可观察行为，不锁定 remake 内部 hooks。
 
-- [ ] C23 验证重连恢复不重复推进
+- [x] C23 验证重连恢复不重复推进
   - Verifies: `elements/web.play.progress.md` / Requirement "真实阶段反馈与安全恢复" / Scenario "断线恢复不重复推进"
   - Test action: add
   - Command: `npm run test:e2e -- tests/e2e/play.spec.ts`
@@ -343,20 +343,20 @@
 
 #### Checks
 
-- [ ] C24 全量单元与端到端回归
+- [x] C24 全量单元与端到端回归
   - Verifies: `elements/life.advance.md` / Requirement "轮次阶段与固定结果重试" / Scenario "重试不重算确定结果"
   - Verifies: `elements/web.app.md` / Requirement "世界生成与游玩进度呈现" / Scenario "重连不重复提交"
   - Test action: reuse
   - Command: `npm test -- --run && npm run test:e2e`
   - Expect: 所有既有 Vitest 和 Playwright 用例，以及本变更新增用例全部通过。
 
-- [ ] C25 类型检查、构建和 Change 校验
+- [x] C25 类型检查、构建和 Change 校验
   - Verifies: `elements/jev.judgment.md` / Requirement "判断依赖和候选覆盖" / Scenario "候选超限仍保持覆盖"
   - Test action: one-time
   - Command: `npm run typecheck && npm run build && xirang arch validate --change expand-event-driven-life --json && xirang validate --change expand-event-driven-life --json`
   - Expect: 类型检查、生产构建、Semantic Delta 校验和联合 Change 校验均成功，无错误。
 
-- [ ] C26 真实 Jev/LLM 与转换报告去秘密归档
+- [x] C26 真实 Jev/LLM 与转换报告去秘密归档
   - Verifies: `elements/jev.judgment.md` / Requirement "类型化答案与各类概率分离" / Scenario "年龄和人物进入判断上下文"
   - Verifies: `elements/story.generation.md` / Requirement "结构化生成输出与无副作用边界" / Scenario "年龄与关系约束生成"
   - Test action: one-time
