@@ -116,6 +116,30 @@ export function worldQuestion(readyWorlds: { worldVersionId: string; text: strin
 }
 
 export const ELIGIBILITY_CHUNK_SIZE = 100
+export const ELIGIBILITY_CONCURRENCY = 3
+
+async function runChunkTasks<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
+  const results = new Array<T>(tasks.length)
+  let cursor = 0
+  let stopped = false
+  let firstFailure: { index: number; error: unknown } | null = null
+  async function worker(): Promise<void> {
+    while (!stopped) {
+      const index = cursor
+      cursor += 1
+      if (index >= tasks.length) return
+      try {
+        results[index] = await tasks[index]()
+      } catch (error) {
+        if (!firstFailure || index < firstFailure.index) firstFailure = { index, error }
+        stopped = true
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(ELIGIBILITY_CONCURRENCY, tasks.length)) }, worker))
+  if (firstFailure) throw firstFailure.error
+  return results
+}
 
 export function eventEligibilityQuestion(candidate: EventDescriptor): JevQuestion {
   return {
@@ -136,10 +160,16 @@ export async function askEventEligibility(
 ): Promise<Record<string, number>> {
   if (candidates.length === 0) return {}
   assertStateSize(state)
-  const result: Record<string, number> = {}
+  const chunks: EventDescriptor[][] = []
   for (let index = 0; index < candidates.length; index += ELIGIBILITY_CHUNK_SIZE) {
-    const chunk = candidates.slice(index, index + ELIGIBILITY_CHUNK_SIZE)
-    const answers = await jev.ask(state, chunk.map(eventEligibilityQuestion))
+    chunks.push(candidates.slice(index, index + ELIGIBILITY_CHUNK_SIZE))
+  }
+  const answersPerChunk = await runChunkTasks(
+    chunks.map((chunk) => () => jev.ask(state, chunk.map(eventEligibilityQuestion)))
+  )
+  const result: Record<string, number> = {}
+  chunks.forEach((chunk, chunkIndex) => {
+    const answers = answersPerChunk[chunkIndex]!
     for (const candidate of chunk) {
       const answer = answers[`elig.${candidate.eventId}`]
       if (!answer || typeof answer.noul !== 'number') {
@@ -147,7 +177,7 @@ export async function askEventEligibility(
       }
       result[candidate.eventId] = answer.noul
     }
-  }
+  })
   return result
 }
 

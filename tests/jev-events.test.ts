@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ELIGIBILITY_CHUNK_SIZE,
+  ELIGIBILITY_CONCURRENCY,
   askCandidateWeights,
   askEventEligibility,
   buildStateContext,
@@ -164,5 +165,52 @@ describe('候选超限仍保持覆盖', () => {
     for (const candidateEvent of candidates) {
       expect(eligibility[candidateEvent.eventId]).toBe(0.5)
     }
+  })
+})
+
+describe('前提分块的并发调度', () => {
+  it('中间块失败时以最低失败块的原错误拒绝，不产出部分结果', async () => {
+    const state = buildStateContext(childSnapshot(), '小城', 1)
+    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 + 10 }, (_, index) =>
+      candidate(`evt-${index}`, `事件 ${index}`)
+    )
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        const chunkIndex = Number(question.id.replace('elig.evt-', '').split('') === null ? 0 : 0) || 0
+        void chunkIndex
+      }
+      const firstId = questions[0]?.id ?? ''
+      const firstIndex = Number(firstId.replace('elig.evt-', ''))
+      if (firstIndex >= ELIGIBILITY_CHUNK_SIZE && firstIndex < ELIGIBILITY_CHUNK_SIZE * 2) {
+        throw new Error('中间块供应商失败')
+      }
+      for (const question of questions) {
+        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.7)
+      }
+      return result
+    })
+    await expect(askEventEligibility(state, jev, candidates)).rejects.toThrow('中间块供应商失败')
+  })
+
+  it('并发上限不改变分块划分与逐候选覆盖', async () => {
+    const state = buildStateContext(childSnapshot(), '小城', 1)
+    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 }, (_, index) =>
+      candidate(`evt-${index}`, `事件 ${index}`)
+    )
+    const seen: string[][] = []
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      seen.push(questions.map((question) => question.id))
+      for (const question of questions) {
+        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.6)
+      }
+      return result
+    })
+    const eligibility = await askEventEligibility(state, jev, candidates)
+    // 分块大小不变；每块请求数与串行基线一致（上限 3 不产生额外请求）
+    expect(seen.length).toBe(Math.ceil(candidates.length / ELIGIBILITY_CHUNK_SIZE))
+    expect(Object.keys(eligibility).length).toBe(candidates.length)
+    expect(ELIGIBILITY_CONCURRENCY).toBe(3)
   })
 })
