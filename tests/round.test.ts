@@ -26,6 +26,8 @@ function answersFor(config: {
       else if (question.id === 'success') result.success = noulAnswer(config.noul ?? 0.7)
       else if (question.id === 'weights') result.weights = choiceAnswer(Object.keys(config.weights ?? {})[0] ?? '', config.weights ?? {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(score, sampleRules.contributionDeltas.length)
+      else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
   }
@@ -179,6 +181,8 @@ describe('介入检定保持原目标', () => {
         if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
         else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
         else if (question.id === 'success') result.success = noulAnswer(1.5)
+        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
       }
       return result
     })

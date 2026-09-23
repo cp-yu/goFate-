@@ -25,6 +25,8 @@ function jevWithWorld(worldChoice: string) {
         for (const key of Object.keys(criteria)) if (key !== worldChoice) probabilities[key] = 0
         result.world = choiceAnswer(worldChoice, probabilities)
       } else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+      else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
   }

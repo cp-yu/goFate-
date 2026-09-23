@@ -16,6 +16,8 @@ function jevFor(options: { noul?: number; matchChoice?: string; stateCapture?: u
       else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.5)
       else if (question.id === 'weights') result.weights = choiceAnswer('', {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+      else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
   }
@@ -154,6 +156,8 @@ describe('人物、关系和衍生内容进入后续人生', () => {
         else if (question.id === 'success') result.success = noulAnswer(0.9)
         else if (question.id === 'weights') result.weights = choiceAnswer(derived[0]!.eventId, { [derived[0]!.eventId]: 1 })
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
       }
       return result
     })

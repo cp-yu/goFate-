@@ -1,4 +1,15 @@
-import { askCandidateWeights, buildStateContext, contributionQuestions, countQuestion, matchQuestion, successQuestion, worldQuestion } from '../ai/questions.ts'
+import {
+  askCandidateWeights,
+  askEventEligibility,
+  buildStateContext,
+  contributionQuestions,
+  countQuestion,
+  generationRoutingQuestions,
+  matchQuestion,
+  routingFromAnswers,
+  successQuestion,
+  worldQuestion
+} from '../ai/questions.ts'
 import { historyTexts, immediateEventPrompt, knownConflictKeys, narrationPrompt, parseImmediateEvent, parseNarration } from '../ai/prompts.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
 import { sampleAutonomous, excludeConflictingWithKeys, excludeEventId, resolveConflicts, sampleCount } from './events.ts'
@@ -86,6 +97,11 @@ export async function startRound(document: SaveDocument, request: AdvanceRequest
     adoptedWorldVersionId: null,
     countDistribution: null,
     requestedEventCount: null,
+    eventEligibility: null,
+    eventWeights: null,
+    needsCurrentEventGeneration: null,
+    needsDerivedEvents: null,
+    needsWorldGeneration: null,
     autonomousEventIds: [],
     playerEvent: null,
     immediateEvent: null,
@@ -176,7 +192,7 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
     basicQuestions.push(matchQuestion(pending.input, candidates))
     basicQuestions.push(successQuestion(pending.input, pending.timespanYears))
   }
-  const answers = await env.jev.ask(state, basicQuestions)
+  const answers = await env.jev.ask(state, [...basicQuestions, ...generationRoutingQuestions()])
   const countAnswer = answers['count']!
   const distribution = countAnswer.probabilities ?? {}
   const requested = sampleCount(distribution, env.rules.eventCountOptions, env.random)
@@ -201,11 +217,21 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
     }
   }
   const phase: PendingRound['phase'] = playerEvent !== null && playerEvent.eventId === null ? '补全' : '选择'
+  const [eventEligibility, eventWeights] = await Promise.all([
+    askEventEligibility(state, env.jev, candidates),
+    askCandidateWeights(state, env.jev, candidates)
+  ])
+  const routing = routingFromAnswers(answers)
   const updated: PendingRound = {
     ...pending,
     adoptedWorldVersionId,
     countDistribution: distribution,
     requestedEventCount: requested,
+    eventEligibility,
+    eventWeights,
+    needsCurrentEventGeneration: routing.needsCurrentEventGeneration,
+    needsDerivedEvents: routing.needsDerivedEvents,
+    needsWorldGeneration: routing.needsWorldGeneration,
     playerEvent,
     phase,
     error: null
@@ -251,7 +277,7 @@ async function runSelection(document: SaveDocument, env: RoundEnvironment): Prom
   const snapshot = startNode.snapshot
   const state = buildStateContext(snapshot, currentWorldText(document), pending.timespanYears)
   const candidates = document.eventCatalog.filter((event) => snapshot.candidateEventIds.includes(event.eventId))
-  const weights = await askCandidateWeights(state, env.jev, candidates)
+  const weights = pending.eventWeights ?? (await askCandidateWeights(state, env.jev, candidates))
 
   const playerEventId = pending.playerEvent?.eventId ?? null
   const playerConflictKeys =

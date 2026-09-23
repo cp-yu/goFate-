@@ -10,6 +10,8 @@ export interface BuffDefinition {
   id: string
   name: string
   description: string
+  adjustments?: Record<string, number>
+  sourceRef?: string
 }
 
 export interface TimespanOption {
@@ -103,7 +105,7 @@ export interface Declaration {
   madeAtGameTimeYears: number
 }
 
-export type EventSource = 'sample' | 'derived' | 'imported'
+export type EventSource = 'sample' | 'derived' | 'imported' | 'remake'
 
 export interface EventDescriptor {
   eventId: string
@@ -204,6 +206,11 @@ export interface PendingRound {
   adoptedWorldVersionId: string | null
   countDistribution: Record<string, number> | null
   requestedEventCount: number | null
+  eventEligibility: Record<string, number> | null
+  eventWeights: Record<string, number> | null
+  needsCurrentEventGeneration: boolean | null
+  needsDerivedEvents: boolean | null
+  needsWorldGeneration: boolean | null
   autonomousEventIds: string[] | null
   playerEvent: PlayerEventRecord | null
   immediateEvent: { text: string; conflictKeys: string[] } | null

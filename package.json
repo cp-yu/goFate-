@@ -12,7 +12,8 @@
     "test": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
     "test:e2e": "playwright test",
-    "verify:providers": "node scripts/verify-providers.ts"
+    "verify:providers": "node scripts/verify-providers.ts",
+    "convert:remake": "node scripts/convert-remake-data.ts"
   },
   "dependencies": {
     "react": "^19.3.0",

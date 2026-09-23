@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SaveRepository } from '../storage/saves.ts'
-import { validateEventDescriptor, validateRuleConfig, validateSeedConfig } from '../shared/schema.ts'
+import { validateBuffDefinition, validateEventDescriptor, validateRuleConfig, validateSeedConfig } from '../shared/schema.ts'
 import type { EventDescriptor, RuleConfig, SeedConfig } from '../shared/types.ts'
 import { loadConfig, readDotEnv } from './config.ts'
 import { createApp } from './app.ts'
@@ -25,11 +25,18 @@ async function main(): Promise<void> {
   const events: EventDescriptor[] = (
     JSON.parse(await readFile(join(config.dataDir, 'sample-events.json'), 'utf8')) as unknown[]
   ).map((event) => validateEventDescriptor(event))
+  const remakeEvents: EventDescriptor[] = (
+    JSON.parse(await readFile(join(config.dataDir, 'remake-events.json'), 'utf8')) as unknown[]
+  ).map((event) => validateEventDescriptor(event))
+  const remakeBuffs = (
+    JSON.parse(await readFile(join(config.dataDir, 'remake-buffs.json'), 'utf8')) as unknown[]
+  ).map((buff) => validateBuffDefinition(buff, rules))
+  const mergedRules = { ...rules, buffs: [...rules.buffs, ...remakeBuffs] }
   const seeds = await loadSeedOptions(config.dataDir)
   const repository = new SaveRepository(config.saveDir)
   await repository.init()
 
-  const server = createApp({ config, repository, sessions: new SessionStore(), rules, seeds, events })
+  const server = createApp({ config, repository, sessions: new SessionStore(), rules: mergedRules, seeds, events })
   server.listen(config.port, config.host, () => {
     console.log(`goFate! 服务已启动：http://${config.host}:${config.port}`)
   })

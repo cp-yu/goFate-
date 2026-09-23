@@ -1,5 +1,6 @@
 import type {
   BirthConfig,
+  BuffDefinition,
   CompletedNode,
   EventDescriptor,
   PendingRound,
@@ -302,10 +303,31 @@ export function validateEventDescriptor(value: unknown): EventDescriptor {
   const eventId = assertSafeId(value.eventId, '事件 id')
   requireString(value.text, '事件文本')
   requireStringArray(value.conflictKeys, '事件冲突标记')
-  if (value.source !== 'sample' && value.source !== 'derived' && value.source !== 'imported') {
+  if (value.source !== 'sample' && value.source !== 'derived' && value.source !== 'imported' && value.source !== 'remake') {
     throw new ValidationError('invalid_field', `事件 ${eventId} 来源不合法`)
   }
   return value as unknown as EventDescriptor
+}
+
+export function validateBuffDefinition(value: unknown, rules: RuleConfig): BuffDefinition {
+  if (!isRecord(value)) throw new ValidationError('invalid_field', 'Buff 定义必须是对象')
+  assertSafeId(value.id, 'Buff id')
+  requireString(value.name, 'Buff 名称')
+  requireString(value.description, 'Buff 描述')
+  if (value.adjustments !== undefined) {
+    if (!isRecord(value.adjustments)) throw new ValidationError('invalid_field', 'Buff 能力调整必须是对象')
+    const dimensionIds = new Set(rules.dimensions.map((dimension) => dimension.id))
+    for (const [dimensionId, amount] of Object.entries(value.adjustments)) {
+      if (!dimensionIds.has(dimensionId)) {
+        throw new ValidationError('invalid_field', `Buff 调整引用未知能力维度：${dimensionId}`)
+      }
+      if (typeof amount !== 'number' || !Number.isInteger(amount)) {
+        throw new ValidationError('invalid_field', `Buff 调整 ${dimensionId} 必须是整数`)
+      }
+    }
+  }
+  if (value.sourceRef !== undefined) requireString(value.sourceRef, 'Buff 来源引用')
+  return value as unknown as BuffDefinition
 }
 
 const PENDING_PHASES = ['判断', '补全', '选择', '演绎', '合成', '提交']

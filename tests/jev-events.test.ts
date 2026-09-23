@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ELIGIBILITY_CHUNK_SIZE,
+  askCandidateWeights,
+  askEventEligibility,
+  buildStateContext,
+  generationRoutingQuestions,
+  routingFromAnswers,
+  successQuestion
+} from '../src/ai/questions.ts'
+import type { EventDescriptor } from '../src/shared/types.ts'
+import { FakeJev, choiceAnswer, noulAnswer } from './support/ai.ts'
+import { roundDocument } from './support/round-fixtures.ts'
+import type { JevAnswerLike } from './support/round-fixtures.ts'
+import type { Snapshot } from '../src/shared/types.ts'
+
+function childSnapshot(): Snapshot {
+  const snapshot = roundDocument([]).nodes[0]!.snapshot
+  return {
+    ...snapshot,
+    protagonist: { ...snapshot.protagonist, name: '小满', age: 5 },
+    npcs: [{ name: '妈妈', age: 30 }],
+    relationships: [{ npcName: '妈妈', description: '母女', sinceGameTimeYears: 0 }]
+  }
+}
+
+function candidate(eventId: string, text: string): EventDescriptor {
+  return { eventId, text, conflictKeys: [], source: 'remake', sourceRef: eventId.replace('evt-', '') }
+}
+
+describe('候选事件问题覆盖完整上下文', () => {
+  it('前提问题携带儿童年龄、人物、关系、世界与颗粒度', async () => {
+    const state = buildStateContext(childSnapshot(), '一座南方小城', 1)
+    const candidates = [candidate('evt-layoff', '公司传出裁员的消息'), candidate('evt-cat', '巷口有一只受伤的流浪猫')]
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.1)
+      }
+      return result
+    })
+    const eligibility = await askEventEligibility(state, jev, candidates)
+
+    expect(eligibility).toEqual({ 'evt-layoff': 0.1, 'evt-cat': 0.1 })
+    expect(jev.requests.length).toBe(1)
+    const request = jev.requests[0]!
+    expect(request.state).toMatchObject({
+      protagonist: { age: 5, name: '小满' },
+      npcs: [{ name: '妈妈' }],
+      relationships: [{ npcName: '妈妈' }],
+      world: '一座南方小城',
+      granularityYears: 1
+    })
+    const ids = request.questions.map((question) => question.id)
+    expect(ids).toEqual(['elig.evt-layoff', 'elig.evt-cat'])
+    for (const question of request.questions) {
+      expect(question.type).toBe('noul')
+      expect(JSON.stringify(question.instructions)).toMatch(/裁员|流浪猫/)
+      expect(JSON.stringify(question.instructions)).toMatch(/年龄|granularityYears|world/)
+    }
+  })
+
+  it('事件权重 Choice 与行动成功 P 是不同的问题和字段', async () => {
+    const success = successQuestion({ text: '开一家小店', constraints: [], timespanId: 'y1' }, 1)
+    expect(success.id).toBe('success')
+    expect(success.type).toBe('noul')
+
+    const state = buildStateContext(childSnapshot(), '小城', 1)
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
+      }
+      return result
+    })
+    await askCandidateWeights(state, jev, [candidate('evt-a', 'A 事件')])
+    const weightsQuestion = jev.requests[0]!.questions[0]!
+    expect(weightsQuestion.id).toBe('weights')
+    expect(weightsQuestion.type).toBe('choice')
+  })
+})
+
+describe('三类生成路由独立可消费', () => {
+  it('路由问题为三个独立 Noul 且程序分别消费', () => {
+    const questions = generationRoutingQuestions()
+    expect(questions.map((question) => question.id)).toEqual([
+      'needsCurrentEventGeneration',
+      'needsDerivedEvents',
+      'needsWorldGeneration'
+    ])
+    for (const question of questions) {
+      expect(question.type).toBe('noul')
+    }
+    const routing = routingFromAnswers({
+      needsCurrentEventGeneration: noulAnswer(0.8),
+      needsDerivedEvents: noulAnswer(0.2),
+      needsWorldGeneration: noulAnswer(0.5)
+    })
+    expect(routing).toEqual({
+      needsCurrentEventGeneration: true,
+      needsDerivedEvents: false,
+      needsWorldGeneration: true
+    })
+  })
+
+  it('缺少路由答案时明确失败而不是伪造', () => {
+    expect(() => routingFromAnswers({})).toThrow(/needsCurrentEventGeneration/)
+  })
+
+  it('轮次判断把三个路由独立写入待提交轮次', async () => {
+    const { startRound } = await import('../src/game/round.ts')
+    const { makeRoundEnvironment } = await import('./support/round-fixtures.ts')
+    const { sequenceRandom } = await import('../src/game/random.ts')
+    const document = roundDocument([candidate('evt-a', 'A 事件')])
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
+        else if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
+        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+        else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(0.9)
+        else if (question.id === 'needsDerivedEvents') result[question.id] = noulAnswer(0.1)
+        else if (question.id === 'needsWorldGeneration') result[question.id] = noulAnswer(0)
+      }
+      return result
+    })
+    const { env, current } = makeRoundEnvironment(document, { jev, random: sequenceRandom([0.5, 0.5, 0.5, 0.5, 0.5]) })
+    // 让轮次在判断后失败，读取 pending 中的路由结果
+    let failed: unknown = null
+    try {
+      await startRound(document, { timespanId: 'y1' }, env)
+    } catch (error) {
+      failed = error
+    }
+    expect(failed).not.toBeNull()
+    const pending = current().pendingRound
+    expect(pending).not.toBeNull()
+    expect(pending!.needsCurrentEventGeneration).toBe(true)
+    expect(pending!.needsDerivedEvents).toBe(false)
+    expect(pending!.needsWorldGeneration).toBe(false)
+    expect(pending!.eventEligibility).toEqual({ 'evt-a': 0.9 })
+    expect(pending!.eventWeights).toEqual({ 'evt-a': 1 })
+  })
+})
+
+describe('候选超限仍保持覆盖', () => {
+  it('超过分块大小的候选分多次询问且全部覆盖', async () => {
+    const state = buildStateContext(childSnapshot(), '小城', 1)
+    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 + 50 }, (_, index) =>
+      candidate(`evt-${index}`, `事件 ${index}`)
+    )
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.5)
+      }
+      return result
+    })
+    const eligibility = await askEventEligibility(state, jev, candidates)
+    expect(jev.requests.length).toBe(3)
+    const askedIds = jev.requests.flatMap((request) => request.questions.map((question) => question.id)).sort()
+    expect(askedIds.length).toBe(candidates.length)
+    expect(new Set(askedIds).size).toBe(candidates.length)
+    for (const candidateEvent of candidates) {
+      expect(eligibility[candidateEvent.eventId]).toBe(0.5)
+    }
+  })
+})

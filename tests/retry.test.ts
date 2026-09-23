@@ -17,6 +17,8 @@ function jevAnswers(options: { noul?: number; failAt?: 'none' } = {}) {
       else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.8)
       else if (question.id === 'weights') result.weights = choiceAnswer('', {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+      else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
   }

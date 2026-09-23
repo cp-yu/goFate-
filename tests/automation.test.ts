@@ -22,6 +22,8 @@ function jevSlowRelease(release: () => void): { jev: JevPort; called: () => numb
         else if (question.id === 'weights') result.weights = choiceAnswer('', {})
         else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
       }
       return result as never
     }
@@ -40,6 +42,8 @@ function baseEnv(document: SaveDocument, rules: RuleConfig = sampleRules): { env
         else if (question.id === 'weights') result.weights = choiceAnswer('', {})
         else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
       }
       return result as never
     }),

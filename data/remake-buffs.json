@@ -1,0 +1,1429 @@
+[
+ {
+  "id": "rmk-talent-1001",
+  "name": "随身玉佩",
+  "description": "或许有护佑作用",
+  "sourceRef": "1001"
+ },
+ {
+  "id": "rmk-talent-1002",
+  "name": "红肚兜",
+  "description": "小时候死亡率降低",
+  "sourceRef": "1002"
+ },
+ {
+  "id": "rmk-talent-1003",
+  "name": "生而为男",
+  "description": "性别一定为男",
+  "sourceRef": "1003"
+ },
+ {
+  "id": "rmk-talent-1004",
+  "name": "生而为女",
+  "description": "性别一定为女",
+  "sourceRef": "1004"
+ },
+ {
+  "id": "rmk-talent-1005",
+  "name": "动漫高手",
+  "description": "入宅的可能性翻6倍",
+  "sourceRef": "1005"
+ },
+ {
+  "id": "rmk-talent-1006",
+  "name": "乐观",
+  "description": "快乐+1",
+  "adjustments": {
+   "joy": 1
+  },
+  "sourceRef": "1006"
+ },
+ {
+  "id": "rmk-talent-1007",
+  "name": "天赋异禀",
+  "description": "初始可用属性点+2",
+  "sourceRef": "1007"
+ },
+ {
+  "id": "rmk-talent-1008",
+  "name": "天生抑郁",
+  "description": "快乐-3",
+  "adjustments": {
+   "joy": -3
+  },
+  "sourceRef": "1008"
+ },
+ {
+  "id": "rmk-talent-1009",
+  "name": "网络巨魔",
+  "description": "快乐+2",
+  "adjustments": {
+   "joy": 2
+  },
+  "sourceRef": "1009"
+ },
+ {
+  "id": "rmk-talent-1010",
+  "name": "天龙人",
+  "description": "你拥有北京户口",
+  "adjustments": {
+   "wealth": 1
+  },
+  "sourceRef": "1010"
+ },
+ {
+  "id": "rmk-talent-1011",
+  "name": "独生子女",
+  "description": "你没有兄弟姐妹",
+  "sourceRef": "1011"
+ },
+ {
+  "id": "rmk-talent-1012",
+  "name": "乡间微风",
+  "description": "你出生在农村",
+  "sourceRef": "1012"
+ },
+ {
+  "id": "rmk-talent-1013",
+  "name": "城中高楼",
+  "description": "你出生在城市",
+  "sourceRef": "1013"
+ },
+ {
+  "id": "rmk-talent-1014",
+  "name": "美籍华人",
+  "description": "你有美国国籍",
+  "adjustments": {
+   "wealth": 1
+  },
+  "sourceRef": "1014"
+ },
+ {
+  "id": "rmk-talent-1015",
+  "name": "家中老大",
+  "description": "你最受父母宠爱",
+  "sourceRef": "1015"
+ },
+ {
+  "id": "rmk-talent-1016",
+  "name": "水性良好",
+  "description": "不会被淹死",
+  "sourceRef": "1016"
+ },
+ {
+  "id": "rmk-talent-1017",
+  "name": "先天免疫",
+  "description": "你不会得艾滋病",
+  "sourceRef": "1017"
+ },
+ {
+  "id": "rmk-talent-1018",
+  "name": "人类进化",
+  "description": "所有属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "charm": 1,
+   "wealth": 1,
+   "joy": 1
+  },
+  "sourceRef": "1018"
+ },
+ {
+  "id": "rmk-talent-1019",
+  "name": "超凡",
+  "description": "初始可用属性点+4",
+  "sourceRef": "1019"
+ },
+ {
+  "id": "rmk-talent-1020",
+  "name": "父母美貌",
+  "description": "颜值+2",
+  "adjustments": {
+   "charm": 2
+  },
+  "sourceRef": "1020"
+ },
+ {
+  "id": "rmk-talent-1021",
+  "name": "红颜薄命",
+  "description": "颜值+2，体质-2",
+  "adjustments": {
+   "physique": -2,
+   "charm": 2
+  },
+  "sourceRef": "1021"
+ },
+ {
+  "id": "rmk-talent-1022",
+  "name": "属蛇",
+  "description": "不会被蛇咬死",
+  "sourceRef": "1022"
+ },
+ {
+  "id": "rmk-talent-1023",
+  "name": "半神",
+  "description": "所有属性+2",
+  "adjustments": {
+   "intellect": 2,
+   "physique": 2,
+   "charm": 2,
+   "wealth": 2,
+   "joy": 2
+  },
+  "sourceRef": "1023"
+ },
+ {
+  "id": "rmk-talent-1024",
+  "name": "人中龙凤",
+  "description": "天生双重性别",
+  "sourceRef": "1024"
+ },
+ {
+  "id": "rmk-talent-1025",
+  "name": "阴阳之外",
+  "description": "天生无性别",
+  "sourceRef": "1025"
+ },
+ {
+  "id": "rmk-talent-1026",
+  "name": "彩虹之下",
+  "description": "可能和同性交往",
+  "sourceRef": "1026"
+ },
+ {
+  "id": "rmk-talent-1027",
+  "name": "斩情证道",
+  "description": "终生不恋爱结婚",
+  "sourceRef": "1027"
+ },
+ {
+  "id": "rmk-talent-1028",
+  "name": "桃花连连",
+  "description": "恋爱机会提升",
+  "sourceRef": "1028"
+ },
+ {
+  "id": "rmk-talent-1029",
+  "name": "平安童年",
+  "description": "12岁前父母都健在",
+  "sourceRef": "1029"
+ },
+ {
+  "id": "rmk-talent-1030",
+  "name": "宠物大师",
+  "description": "宠物不会意外死亡",
+  "sourceRef": "1030"
+ },
+ {
+  "id": "rmk-talent-1031",
+  "name": "天生残疾",
+  "description": "体质-2",
+  "adjustments": {
+   "physique": -2
+  },
+  "sourceRef": "1031"
+ },
+ {
+  "id": "rmk-talent-1032",
+  "name": "早产儿",
+  "description": "所有属性-1",
+  "adjustments": {
+   "intellect": -1,
+   "physique": -1,
+   "charm": -1,
+   "wealth": -1,
+   "joy": -1
+  },
+  "sourceRef": "1032"
+ },
+ {
+  "id": "rmk-talent-1033",
+  "name": "十死无生",
+  "description": "体质-10",
+  "adjustments": {
+   "physique": -10
+  },
+  "sourceRef": "1033"
+ },
+ {
+  "id": "rmk-talent-1034",
+  "name": "家运不顺",
+  "description": "家境-2",
+  "adjustments": {
+   "wealth": -2
+  },
+  "sourceRef": "1034"
+ },
+ {
+  "id": "rmk-talent-1035",
+  "name": "头着地",
+  "description": "智力-2",
+  "adjustments": {
+   "intellect": -2
+  },
+  "sourceRef": "1035"
+ },
+ {
+  "id": "rmk-talent-1036",
+  "name": "胎教",
+  "description": "智力+1",
+  "adjustments": {
+   "intellect": 1
+  },
+  "sourceRef": "1036"
+ },
+ {
+  "id": "rmk-talent-1037",
+  "name": "班中红人",
+  "description": "和同学容易处好关系",
+  "sourceRef": "1037"
+ },
+ {
+  "id": "rmk-talent-1038",
+  "name": "骑士",
+  "description": "能轻松学会骑车",
+  "sourceRef": "1038"
+ },
+ {
+  "id": "rmk-talent-1039",
+  "name": "永远的神",
+  "description": "电竞天才",
+  "sourceRef": "1039"
+ },
+ {
+  "id": "rmk-talent-1040",
+  "name": "戒律",
+  "description": "赌毒不沾",
+  "sourceRef": "1040"
+ },
+ {
+  "id": "rmk-talent-1041",
+  "name": "丁克",
+  "description": "不生孩子",
+  "sourceRef": "1041"
+ },
+ {
+  "id": "rmk-talent-1042",
+  "name": "少数民族",
+  "description": "高考+5分",
+  "sourceRef": "1042"
+ },
+ {
+  "id": "rmk-talent-1043",
+  "name": "老司机",
+  "description": "你和家人不会发生车祸",
+  "sourceRef": "1043"
+ },
+ {
+  "id": "rmk-talent-1044",
+  "name": "低压",
+  "description": "你的家人不会心脏病",
+  "sourceRef": "1044"
+ },
+ {
+  "id": "rmk-talent-1045",
+  "name": "战功",
+  "description": "你退伍后会当官",
+  "sourceRef": "1045"
+ },
+ {
+  "id": "rmk-talent-1046",
+  "name": "不孕不育",
+  "description": "你生不出孩子",
+  "sourceRef": "1046"
+ },
+ {
+  "id": "rmk-talent-1047",
+  "name": "白头偕老",
+  "description": "爱人至少能活到70岁",
+  "sourceRef": "1047"
+ },
+ {
+  "id": "rmk-talent-1048",
+  "name": "神秘的小盒子",
+  "description": "100岁时才能开启",
+  "sourceRef": "1048"
+ },
+ {
+  "id": "rmk-talent-1049",
+  "name": "三十而立",
+  "description": "30岁时家境+2",
+  "adjustments": {
+   "wealth": 2
+  },
+  "sourceRef": "1049"
+ },
+ {
+  "id": "rmk-talent-1050",
+  "name": "四十不惑",
+  "description": "40岁时智力+2",
+  "adjustments": {
+   "intellect": 2
+  },
+  "sourceRef": "1050"
+ },
+ {
+  "id": "rmk-talent-1051",
+  "name": "知天命",
+  "description": "50岁时智力、快乐+1",
+  "adjustments": {
+   "intellect": 1,
+   "joy": 1
+  },
+  "sourceRef": "1051"
+ },
+ {
+  "id": "rmk-talent-1052",
+  "name": "耳顺",
+  "description": "60岁时快乐+2",
+  "adjustments": {
+   "joy": 2
+  },
+  "sourceRef": "1052"
+ },
+ {
+  "id": "rmk-talent-1053",
+  "name": "从心所欲",
+  "description": "70岁时快乐+3",
+  "adjustments": {
+   "joy": 3
+  },
+  "sourceRef": "1053"
+ },
+ {
+  "id": "rmk-talent-1054",
+  "name": "老当益壮",
+  "description": "60岁时体质+2",
+  "adjustments": {
+   "physique": 2
+  },
+  "sourceRef": "1054"
+ },
+ {
+  "id": "rmk-talent-1055",
+  "name": "鹤发童颜",
+  "description": "70岁时颜值+3",
+  "adjustments": {
+   "charm": 3
+  },
+  "sourceRef": "1055"
+ },
+ {
+  "id": "rmk-talent-1056",
+  "name": "学前启蒙",
+  "description": "5岁时智力+2",
+  "adjustments": {
+   "intellect": 2
+  },
+  "sourceRef": "1056"
+ },
+ {
+  "id": "rmk-talent-1057",
+  "name": "十八变",
+  "description": "18岁时颜值+2",
+  "adjustments": {
+   "charm": 2
+  },
+  "sourceRef": "1057"
+ },
+ {
+  "id": "rmk-talent-1058",
+  "name": "迟来之财",
+  "description": "90岁时家境+4",
+  "adjustments": {
+   "wealth": 4
+  },
+  "sourceRef": "1058"
+ },
+ {
+  "id": "rmk-talent-1059",
+  "name": "理财达人",
+  "description": "40岁时家境+3",
+  "adjustments": {
+   "wealth": 3
+  },
+  "sourceRef": "1059"
+ },
+ {
+  "id": "rmk-talent-1060",
+  "name": "成熟",
+  "description": "18岁时智力+2",
+  "adjustments": {
+   "intellect": 2
+  },
+  "sourceRef": "1060"
+ },
+ {
+  "id": "rmk-talent-1061",
+  "name": "形象管理",
+  "description": "24岁时颜值+2",
+  "adjustments": {
+   "charm": 2
+  },
+  "sourceRef": "1061"
+ },
+ {
+  "id": "rmk-talent-1062",
+  "name": "成年礼",
+  "description": "18岁时快乐+1",
+  "adjustments": {
+   "joy": 1
+  },
+  "sourceRef": "1062"
+ },
+ {
+  "id": "rmk-talent-1063",
+  "name": "开光之胎",
+  "description": "初始可用属性点+1",
+  "sourceRef": "1063"
+ },
+ {
+  "id": "rmk-talent-1064",
+  "name": "天命",
+  "description": "初始可用属性点+8",
+  "sourceRef": "1064"
+ },
+ {
+  "id": "rmk-talent-1065",
+  "name": "祖传药丸",
+  "description": "功能不明",
+  "sourceRef": "1065"
+ },
+ {
+  "id": "rmk-talent-1066",
+  "name": "精准扶贫",
+  "description": "家境为0时家境+1",
+  "adjustments": {
+   "wealth": 1
+  },
+  "sourceRef": "1066"
+ },
+ {
+  "id": "rmk-talent-1067",
+  "name": "乐天派",
+  "description": "快乐为0时快乐+1",
+  "adjustments": {
+   "joy": 1
+  },
+  "sourceRef": "1067"
+ },
+ {
+  "id": "rmk-talent-1068",
+  "name": "命悬一线",
+  "description": "体质为0时体质+1",
+  "adjustments": {
+   "physique": 1
+  },
+  "sourceRef": "1068"
+ },
+ {
+  "id": "rmk-talent-1069",
+  "name": "智可生财",
+  "description": "若20岁时智力>8，家境+2",
+  "adjustments": {
+   "wealth": 2
+  },
+  "sourceRef": "1069"
+ },
+ {
+  "id": "rmk-talent-1070",
+  "name": "舔狗甚多",
+  "description": "若20岁时颜值>8，快乐+2",
+  "adjustments": {
+   "joy": 2
+  },
+  "sourceRef": "1070"
+ },
+ {
+  "id": "rmk-talent-1071",
+  "name": "保胎丸",
+  "description": "你不会胎死腹中",
+  "sourceRef": "1071"
+ },
+ {
+  "id": "rmk-talent-1072",
+  "name": "白化病",
+  "description": "你不会遭遇枪击",
+  "sourceRef": "1072"
+ },
+ {
+  "id": "rmk-talent-1073",
+  "name": "佛宗",
+  "description": "考上哈佛大学的几率提高",
+  "sourceRef": "1073"
+ },
+ {
+  "id": "rmk-talent-1074",
+  "name": "悟道",
+  "description": "智力>10时快乐+3",
+  "adjustments": {
+   "joy": 3
+  },
+  "sourceRef": "1074"
+ },
+ {
+  "id": "rmk-talent-1075",
+  "name": "驻颜",
+  "description": "体质>10时颜值+3",
+  "adjustments": {
+   "charm": 3
+  },
+  "sourceRef": "1075"
+ },
+ {
+  "id": "rmk-talent-1076",
+  "name": "界限突破",
+  "description": "体质>10时快乐+3",
+  "adjustments": {
+   "joy": 3
+  },
+  "sourceRef": "1076"
+ },
+ {
+  "id": "rmk-talent-1077",
+  "name": "倾城",
+  "description": "颜值>10时快乐+3",
+  "adjustments": {
+   "joy": 3
+  },
+  "sourceRef": "1077"
+ },
+ {
+  "id": "rmk-talent-1078",
+  "name": "训练有方",
+  "description": "智力>10时体质+3",
+  "adjustments": {
+   "physique": 3
+  },
+  "sourceRef": "1078"
+ },
+ {
+  "id": "rmk-talent-1079",
+  "name": "相由心生",
+  "description": "智力>10时颜值+3",
+  "adjustments": {
+   "charm": 3
+  },
+  "sourceRef": "1079"
+ },
+ {
+  "id": "rmk-talent-1080",
+  "name": "智多鑫",
+  "description": "智力>10时家境+3",
+  "adjustments": {
+   "wealth": 3
+  },
+  "sourceRef": "1080"
+ },
+ {
+  "id": "rmk-talent-1081",
+  "name": "灵光",
+  "description": "快乐>10时其他属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "charm": 1,
+   "wealth": 1
+  },
+  "sourceRef": "1081"
+ },
+ {
+  "id": "rmk-talent-1082",
+  "name": "天启",
+  "description": "快乐>10时其他属性+2",
+  "adjustments": {
+   "intellect": 2,
+   "physique": 2,
+   "charm": 2,
+   "wealth": 2
+  },
+  "sourceRef": "1082"
+ },
+ {
+  "id": "rmk-talent-1083",
+  "name": "神谕",
+  "description": "快乐>10时其他属性+3",
+  "adjustments": {
+   "intellect": 3,
+   "physique": 3,
+   "charm": 3,
+   "wealth": 3
+  },
+  "sourceRef": "1083"
+ },
+ {
+  "id": "rmk-talent-1084",
+  "name": "献祭",
+  "description": "初始可用属性点-2，快乐+2",
+  "adjustments": {
+   "joy": 2
+  },
+  "sourceRef": "1084"
+ },
+ {
+  "id": "rmk-talent-1085",
+  "name": "幸运儿",
+  "description": "初始可用属性点-3，快乐+5",
+  "adjustments": {
+   "joy": 5
+  },
+  "sourceRef": "1085"
+ },
+ {
+  "id": "rmk-talent-1086",
+  "name": "挑战者",
+  "description": "初始可用点-10",
+  "sourceRef": "1086"
+ },
+ {
+  "id": "rmk-talent-1087",
+  "name": "你不懂",
+  "description": "家境>10时快乐+3",
+  "adjustments": {
+   "joy": 3
+  },
+  "sourceRef": "1087"
+ },
+ {
+  "id": "rmk-talent-1088",
+  "name": "整容",
+  "description": "家境>10时颜值+3",
+  "adjustments": {
+   "charm": 3
+  },
+  "sourceRef": "1088"
+ },
+ {
+  "id": "rmk-talent-1089",
+  "name": "钻石健身卡",
+  "description": "家境>10时体质+3",
+  "adjustments": {
+   "physique": 3
+  },
+  "sourceRef": "1089"
+ },
+ {
+  "id": "rmk-talent-1090",
+  "name": "身残志坚",
+  "description": "体质<0时其他属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "charm": 1,
+   "wealth": 1,
+   "joy": 1
+  },
+  "sourceRef": "1090"
+ },
+ {
+  "id": "rmk-talent-1091",
+  "name": "活死人",
+  "description": "体质<0时其他属性+2",
+  "adjustments": {
+   "intellect": 2,
+   "charm": 2,
+   "wealth": 2,
+   "joy": 2
+  },
+  "sourceRef": "1091"
+ },
+ {
+  "id": "rmk-talent-1092",
+  "name": "开一扇窗",
+  "description": "颜值<0时其他属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "wealth": 1,
+   "joy": 1
+  },
+  "sourceRef": "1092"
+ },
+ {
+  "id": "rmk-talent-1093",
+  "name": "大额头",
+  "description": "颜值-2，智力+2",
+  "adjustments": {
+   "intellect": 2,
+   "charm": -2
+  },
+  "sourceRef": "1093"
+ },
+ {
+  "id": "rmk-talent-1094",
+  "name": "痘痘脸",
+  "description": "颜值-1",
+  "adjustments": {
+   "charm": -1
+  },
+  "sourceRef": "1094"
+ },
+ {
+  "id": "rmk-talent-1095",
+  "name": "潜能",
+  "description": "家境<0时其他属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "charm": 1,
+   "joy": 1
+  },
+  "sourceRef": "1095"
+ },
+ {
+  "id": "rmk-talent-1096",
+  "name": "哀兵",
+  "description": "快乐<0时其他属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "charm": 1,
+   "wealth": 1
+  },
+  "sourceRef": "1096"
+ },
+ {
+  "id": "rmk-talent-1097",
+  "name": "苦痛侍僧",
+  "description": "快乐<-1时其他属性+2",
+  "adjustments": {
+   "intellect": 2,
+   "physique": 2,
+   "charm": 2,
+   "wealth": 2
+  },
+  "sourceRef": "1097"
+ },
+ {
+  "id": "rmk-talent-1098",
+  "name": "艰苦奋斗",
+  "description": "家境<-1时其他属性+2",
+  "adjustments": {
+   "intellect": 2,
+   "physique": 2,
+   "charm": 2,
+   "joy": 2
+  },
+  "sourceRef": "1098"
+ },
+ {
+  "id": "rmk-talent-1099",
+  "name": "抖M",
+  "description": "家境-2，快乐+2",
+  "adjustments": {
+   "wealth": -2,
+   "joy": 2
+  },
+  "sourceRef": "1099"
+ },
+ {
+  "id": "rmk-talent-1100",
+  "name": "海的女儿",
+  "description": "颜值-2，初始可用属性点+1",
+  "adjustments": {
+   "charm": -2
+  },
+  "sourceRef": "1100"
+ },
+ {
+  "id": "rmk-talent-1101",
+  "name": "进阶",
+  "description": "所有属性>5时，所有属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "charm": 1,
+   "wealth": 1,
+   "joy": 1
+  },
+  "sourceRef": "1101"
+ },
+ {
+  "id": "rmk-talent-1102",
+  "name": "超进化",
+  "description": "所有属性>5时，所有属性+2",
+  "adjustments": {
+   "intellect": 2,
+   "physique": 2,
+   "charm": 2,
+   "wealth": 2,
+   "joy": 2
+  },
+  "sourceRef": "1102"
+ },
+ {
+  "id": "rmk-talent-1103",
+  "name": "白色胶囊",
+  "description": "你10岁时无事发生",
+  "sourceRef": "1103"
+ },
+ {
+  "id": "rmk-talent-1104",
+  "name": "紫色胶囊",
+  "description": "跳过你的40~50岁",
+  "sourceRef": "1104"
+ },
+ {
+  "id": "rmk-talent-1105",
+  "name": "蓝色胶囊",
+  "description": "你20岁和30岁时无事发生",
+  "sourceRef": "1105"
+ },
+ {
+  "id": "rmk-talent-1106",
+  "name": "健康饮食",
+  "description": "你不吃洋快餐",
+  "sourceRef": "1106"
+ },
+ {
+  "id": "rmk-talent-1107",
+  "name": "不想罢了",
+  "description": "你不会上清华大学",
+  "sourceRef": "1107"
+ },
+ {
+  "id": "rmk-talent-1108",
+  "name": "挑衅",
+  "description": "你喜欢没事找事",
+  "sourceRef": "1108"
+ },
+ {
+  "id": "rmk-talent-1109",
+  "name": "旅行者",
+  "description": "你喜欢旅游",
+  "sourceRef": "1109"
+ },
+ {
+  "id": "rmk-talent-1110",
+  "name": "水仙",
+  "description": "你比较自恋",
+  "sourceRef": "1110"
+ },
+ {
+  "id": "rmk-talent-1111",
+  "name": "缺一门",
+  "description": "无效果",
+  "sourceRef": "1111"
+ },
+ {
+  "id": "rmk-talent-1112",
+  "name": "异界来客",
+  "description": "你可能听到一些绝密消息",
+  "sourceRef": "1112"
+ },
+ {
+  "id": "rmk-talent-1113",
+  "name": "三胎人生",
+  "description": "你尽可能生三胎",
+  "sourceRef": "1113"
+ },
+ {
+  "id": "rmk-talent-1114",
+  "name": "橙色胶囊",
+  "description": "跳过你的60~90岁",
+  "sourceRef": "1114"
+ },
+ {
+  "id": "rmk-talent-1115",
+  "name": "宙斯",
+  "description": "参加奥赛的几率提高",
+  "sourceRef": "1115"
+ },
+ {
+  "id": "rmk-talent-1116",
+  "name": "为人民服务",
+  "description": "考公务员时一定能考上",
+  "sourceRef": "1116"
+ },
+ {
+  "id": "rmk-talent-1117",
+  "name": "表现良好",
+  "description": "入狱会减刑",
+  "sourceRef": "1117"
+ },
+ {
+  "id": "rmk-talent-1118",
+  "name": "小吉",
+  "description": "运气稍微提升",
+  "sourceRef": "1118"
+ },
+ {
+  "id": "rmk-talent-1119",
+  "name": "天秤座",
+  "description": "据说做事很公平",
+  "sourceRef": "1119"
+ },
+ {
+  "id": "rmk-talent-1120",
+  "name": "万里挑一",
+  "description": "你很攻",
+  "sourceRef": "1120"
+ },
+ {
+  "id": "rmk-talent-1121",
+  "name": "把握不住",
+  "description": "你有强迫症",
+  "sourceRef": "1121"
+ },
+ {
+  "id": "rmk-talent-1122",
+  "name": "急了急了",
+  "description": "赶着投胎，不要初始属性了",
+  "sourceRef": "1122"
+ },
+ {
+  "id": "rmk-talent-1123",
+  "name": "不离不弃",
+  "description": "你不会离婚",
+  "sourceRef": "1123"
+ },
+ {
+  "id": "rmk-talent-1124",
+  "name": "足量",
+  "description": "身高不矮",
+  "sourceRef": "1124"
+ },
+ {
+  "id": "rmk-talent-1125",
+  "name": "易胖体质",
+  "description": "颜值更容易降低",
+  "sourceRef": "1125"
+ },
+ {
+  "id": "rmk-talent-1126",
+  "name": "偏见",
+  "description": "种族主义者",
+  "sourceRef": "1126"
+ },
+ {
+  "id": "rmk-talent-1127",
+  "name": "左撇子",
+  "description": "习惯使用左手",
+  "sourceRef": "1127"
+ },
+ {
+  "id": "rmk-talent-1128",
+  "name": "克苏鲁",
+  "description": "&▓▓▓◆▓▓▓￥#▓@■.◆",
+  "sourceRef": "1128"
+ },
+ {
+  "id": "rmk-talent-1129",
+  "name": "不连续存在",
+  "description": "你还拥有其他人格",
+  "sourceRef": "1129"
+ },
+ {
+  "id": "rmk-talent-1130",
+  "name": "占位符",
+  "description": "少一个可选天赋",
+  "sourceRef": "1130"
+ },
+ {
+  "id": "rmk-talent-1131",
+  "name": "魔法棒",
+  "description": "不知道有什么用……",
+  "sourceRef": "1131"
+ },
+ {
+  "id": "rmk-talent-1132",
+  "name": "返老还童",
+  "description": "可能会回到年轻的时候",
+  "sourceRef": "1132"
+ },
+ {
+  "id": "rmk-talent-1133",
+  "name": "时光倒流",
+  "description": "或许时间会倒流",
+  "sourceRef": "1133"
+ },
+ {
+  "id": "rmk-talent-1134",
+  "name": "转世重修",
+  "description": "渡劫失败重生",
+  "sourceRef": "1134"
+ },
+ {
+  "id": "rmk-talent-1135",
+  "name": "轮回之外",
+  "description": "死后可能灵魂离体",
+  "sourceRef": "1135"
+ },
+ {
+  "id": "rmk-talent-1136",
+  "name": "贪婪",
+  "description": "家境+10",
+  "adjustments": {
+   "intellect": -5
+  },
+  "sourceRef": "1136"
+ },
+ {
+  "id": "rmk-talent-1137",
+  "name": "百岁百世丸",
+  "description": "某条件下所有属性+2",
+  "adjustments": {
+   "intellect": 2,
+   "physique": 2,
+   "charm": 2,
+   "wealth": 2,
+   "joy": 2
+  },
+  "sourceRef": "1137"
+ },
+ {
+  "id": "rmk-talent-1138",
+  "name": "意外之喜",
+  "description": "随机属性+1",
+  "sourceRef": "1138"
+ },
+ {
+  "id": "rmk-talent-1139",
+  "name": "培养爱好",
+  "description": "随机属性+2",
+  "sourceRef": "1139"
+ },
+ {
+  "id": "rmk-talent-1140",
+  "name": "觉醒",
+  "description": "随机属性+4",
+  "sourceRef": "1140"
+ },
+ {
+  "id": "rmk-talent-1141",
+  "name": "阴间大会员",
+  "description": "随机属性+8",
+  "sourceRef": "1141"
+ },
+ {
+  "id": "rmk-talent-1142",
+  "name": "蓝色转盘",
+  "description": "变成随机蓝色天赋",
+  "sourceRef": "1142"
+ },
+ {
+  "id": "rmk-talent-1143",
+  "name": "紫色转盘",
+  "description": "变成随机紫色天赋",
+  "sourceRef": "1143"
+ },
+ {
+  "id": "rmk-talent-1144",
+  "name": "橙色转盘",
+  "description": "变成随机橙色天赋",
+  "sourceRef": "1144"
+ },
+ {
+  "id": "rmk-talent-1145",
+  "name": "阴间福袋",
+  "description": "可能开出好天赋",
+  "sourceRef": "1145"
+ },
+ {
+  "id": "rmk-talent-1146",
+  "name": "轮盘赌",
+  "description": "1/6几率变橙色天赋",
+  "sourceRef": "1146"
+ },
+ {
+  "id": "rmk-talent-1147",
+  "name": "死者苏生",
+  "description": "加一条命",
+  "sourceRef": "1147"
+ },
+ {
+  "id": "rmk-talent-1148",
+  "name": "恶魔的交易",
+  "description": "所有属性-2，加一条命",
+  "adjustments": {
+   "intellect": -2,
+   "physique": -2,
+   "charm": -2,
+   "wealth": -2,
+   "joy": -2
+  },
+  "sourceRef": "1148"
+ },
+ {
+  "id": "rmk-talent-2001",
+  "name": "霸王",
+  "description": "体质+4",
+  "adjustments": {
+   "physique": 4
+  },
+  "sourceRef": "2001"
+ },
+ {
+  "id": "rmk-talent-2002",
+  "name": "国色",
+  "description": "颜值+4",
+  "adjustments": {
+   "charm": 4
+  },
+  "sourceRef": "2002"
+ },
+ {
+  "id": "rmk-talent-2003",
+  "name": "兼爱",
+  "description": "你很受",
+  "sourceRef": "2003"
+ },
+ {
+  "id": "rmk-talent-2004",
+  "name": "树人",
+  "description": "你还有别的名字",
+  "sourceRef": "2004"
+ },
+ {
+  "id": "rmk-talent-2005",
+  "name": "圆周率",
+  "description": "3.1415926",
+  "sourceRef": "2005"
+ },
+ {
+  "id": "rmk-talent-2006",
+  "name": "？",
+  "description": "？？？",
+  "sourceRef": "2006"
+ },
+ {
+  "id": "rmk-talent-2007",
+  "name": "？",
+  "description": "？？？",
+  "adjustments": {
+   "intellect": 1,
+   "charm": 1,
+   "wealth": 1,
+   "joy": 1
+  },
+  "sourceRef": "2007"
+ },
+ {
+  "id": "rmk-talent-2008",
+  "name": "？",
+  "description": "？？？",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "charm": 1,
+   "wealth": 1,
+   "joy": 1
+  },
+  "sourceRef": "2008"
+ },
+ {
+  "id": "rmk-talent-2009",
+  "name": "白色转盘",
+  "description": "变成随机白色天赋",
+  "sourceRef": "2009"
+ },
+ {
+  "id": "rmk-talent-2010",
+  "name": "白色转盘",
+  "description": "变成随机白色天赋",
+  "sourceRef": "2010"
+ },
+ {
+  "id": "rmk-talent-2011",
+  "name": "白色转盘",
+  "description": "变成随机白色天赋",
+  "sourceRef": "2011"
+ },
+ {
+  "id": "rmk-talent-2012",
+  "name": "白色转盘",
+  "description": "变成随机白色天赋",
+  "sourceRef": "2012"
+ },
+ {
+  "id": "rmk-talent-2013",
+  "name": "白色转盘",
+  "description": "变成随机白色天赋",
+  "sourceRef": "2013"
+ },
+ {
+  "id": "rmk-talent-2014",
+  "name": "连续可导",
+  "description": "你没有其他人格",
+  "sourceRef": "2014"
+ },
+ {
+  "id": "rmk-talent-2015",
+  "name": "绝妙的天赋",
+  "description": "可惜这里写不下",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 2,
+   "charm": 1,
+   "wealth": 1,
+   "joy": 5
+  },
+  "sourceRef": "2015"
+ },
+ {
+  "id": "rmk-talent-2016",
+  "name": "叠加态",
+  "description": "变成橙色天赋或死",
+  "sourceRef": "2016"
+ },
+ {
+  "id": "rmk-talent-2017",
+  "name": "木大",
+  "description": "遗言很有名",
+  "sourceRef": "2017"
+ },
+ {
+  "id": "rmk-talent-2018",
+  "name": "高产",
+  "description": "60岁时体质-2",
+  "adjustments": {
+   "physique": -2
+  },
+  "sourceRef": "2018"
+ },
+ {
+  "id": "rmk-talent-2019",
+  "name": "杠杆",
+  "description": "理财天赋较高",
+  "adjustments": {
+   "wealth": 3
+  },
+  "sourceRef": "2019"
+ },
+ {
+  "id": "rmk-talent-2020",
+  "name": "物理",
+  "description": "30岁时颜值-2",
+  "adjustments": {
+   "charm": -2
+  },
+  "sourceRef": "2020"
+ },
+ {
+  "id": "rmk-talent-2021",
+  "name": "阳间福袋",
+  "description": "更可能开出好天赋",
+  "sourceRef": "2021"
+ },
+ {
+  "id": "rmk-talent-2022",
+  "name": "洞穴寓言",
+  "description": "可能发现世界的真相",
+  "sourceRef": "2022"
+ },
+ {
+  "id": "rmk-talent-2023",
+  "name": "天赋综合判断",
+  "description": "天赋不能多于5个",
+  "sourceRef": "2023"
+ },
+ {
+  "id": "rmk-talent-2024",
+  "name": "诺贝尔奖",
+  "description": "得过诺贝尔奖可复活一次",
+  "sourceRef": "2024"
+ },
+ {
+  "id": "rmk-talent-2025",
+  "name": "二号橙色转盘",
+  "description": "变成随机橙色天赋",
+  "sourceRef": "2025"
+ },
+ {
+  "id": "rmk-talent-2026",
+  "name": "流芳",
+  "description": "有悲剧时，所有属性+1",
+  "adjustments": {
+   "intellect": 1,
+   "physique": 1,
+   "charm": 1,
+   "wealth": 1,
+   "joy": 1
+  },
+  "sourceRef": "2026"
+ },
+ {
+  "id": "rmk-talent-2027",
+  "name": "百世",
+  "description": "随机抽一部剧",
+  "sourceRef": "2027"
+ },
+ {
+  "id": "rmk-talent-2028",
+  "name": "哈姆雷特",
+  "description": "快乐-2",
+  "adjustments": {
+   "joy": -2
+  },
+  "sourceRef": "2028"
+ },
+ {
+  "id": "rmk-talent-2029",
+  "name": "李尔王",
+  "description": "快乐-2",
+  "adjustments": {
+   "joy": -2
+  },
+  "sourceRef": "2029"
+ },
+ {
+  "id": "rmk-talent-2030",
+  "name": "麦克白",
+  "description": "快乐-2",
+  "adjustments": {
+   "joy": -2
+  },
+  "sourceRef": "2030"
+ },
+ {
+  "id": "rmk-talent-2031",
+  "name": "奥赛罗",
+  "description": "快乐-2",
+  "adjustments": {
+   "joy": -2
+  },
+  "sourceRef": "2031"
+ },
+ {
+  "id": "rmk-talent-2032",
+  "name": "仲夏夜之梦",
+  "description": "快乐+114509",
+  "adjustments": {
+   "joy": 114509
+  },
+  "sourceRef": "2032"
+ },
+ {
+  "id": "rmk-talent-2033",
+  "name": "威尼斯商人",
+  "description": "快乐+2",
+  "adjustments": {
+   "joy": 2
+  },
+  "sourceRef": "2033"
+ },
+ {
+  "id": "rmk-talent-2034",
+  "name": "第十二夜",
+  "description": "快乐+2",
+  "adjustments": {
+   "joy": 2
+  },
+  "sourceRef": "2034"
+ },
+ {
+  "id": "rmk-talent-2035",
+  "name": "皆大欢喜",
+  "description": "快乐+2",
+  "adjustments": {
+   "joy": 2
+  },
+  "sourceRef": "2035"
+ },
+ {
+  "id": "rmk-talent-2036",
+  "name": "永不言弃",
+  "description": "你永远不会放弃",
+  "sourceRef": "2036"
+ }
+]

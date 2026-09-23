@@ -4,7 +4,7 @@ import { askCandidateWeights, buildStateContext, successQuestion } from '../src/
 import type { JevQuestion } from '../src/ai/ports.ts'
 import { startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, startTypeSafeFake, choiceAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, startTypeSafeFake, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import { sampleRules } from './support/samples.ts'
 import type { EventDescriptor } from '../src/shared/types.ts'
@@ -128,6 +128,8 @@ describe('同请求问题独立、依赖答案分批请求', () => {
         else if (question.id === 'success') result.success = { type: 'noul', noul: 0.8 }
         else if (question.id === 'weights') result.weights = choiceAnswer('evt-job', { 'evt-job': 1 })
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
       }
       return result
     })
@@ -146,12 +148,14 @@ describe('同请求问题独立、依赖答案分批请求', () => {
     expect(JSON.stringify(contributionRequest.questions[0])).toMatch(/失败|达成|结果/)
   })
 
-  it('状态上下文携带主角、历史、声明、时间与世界', () => {
+  it('状态上下文携带主角、人物、关系、历史、声明、颗粒度与世界', () => {
     const snapshot = roundDocument([]).nodes[0]!.snapshot
     const state = buildStateContext(snapshot, '小城', 3)
     expect(state.world).toBe('小城')
-    expect(state.timespanYears).toBe(3)
+    expect(state.granularityYears).toBe(3)
     expect(state.protagonist.name).toBe('林晚')
+    expect(Array.isArray(state.npcs)).toBe(true)
+    expect(Array.isArray(state.relationships)).toBe(true)
     expect(Array.isArray(state.recentHistory)).toBe(true)
     expect(Array.isArray(state.recentDeclarations)).toBe(true)
   })

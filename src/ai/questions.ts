@@ -1,5 +1,5 @@
 import type { EventDescriptor, RuleConfig, RoundInput, Snapshot } from '../shared/types.ts'
-import type { JevPort, JevQuestion } from './ports.ts'
+import type { JevAnswer, JevPort, JevQuestion } from './ports.ts'
 import { JevError } from './ports.ts'
 import { MAX_OPTIONS_PER_CHOICE } from './jev.ts'
 
@@ -8,16 +8,20 @@ export const MAX_STATE_CHARS = 400_000
 export interface JevStateContext {
   protagonist: Snapshot['protagonist']
   world: string
-  timespanYears: number
+  granularityYears: number
+  npcs: Snapshot['npcs']
+  relationships: Snapshot['relationships']
   recentHistory: { gameTimeYears: number; text: string }[]
   recentDeclarations: { text: string; constraints: string[] }[]
 }
 
-export function buildStateContext(snapshot: Snapshot, world: string, timespanYears: number): JevStateContext {
+export function buildStateContext(snapshot: Snapshot, world: string, granularityYears: number): JevStateContext {
   return {
     protagonist: snapshot.protagonist,
     world,
-    timespanYears,
+    granularityYears,
+    npcs: snapshot.npcs,
+    relationships: snapshot.relationships,
     recentHistory: snapshot.history.slice(-5),
     recentDeclarations: snapshot.declarations.slice(-3).map((declaration) => ({
       text: declaration.text,
@@ -108,6 +112,86 @@ export function worldQuestion(readyWorlds: { worldVersionId: string; text: strin
     type: 'choice',
     instructions: '本轮的生活应保持当前世界，还是进入某个已准备的新世界？一轮最多进入一个新版本。',
     criteria
+  }
+}
+
+export const ELIGIBILITY_CHUNK_SIZE = 100
+
+export function eventEligibilityQuestion(candidate: EventDescriptor): JevQuestion {
+  return {
+    id: `elig.${candidate.eventId}`,
+    type: 'noul',
+    instructions: {
+      question:
+        '以 `protagonist` 的年龄、身份、能力与 `recentHistory`，结合 `npcs` 与 `relationships` 中的人物、当前 `world` 与 `granularityYears` 的时间范围，该事件是否具备发生在主角身上的前提？',
+      event: candidate.text
+    }
+  }
+}
+
+export async function askEventEligibility(
+  state: JevStateContext,
+  jev: JevPort,
+  candidates: EventDescriptor[]
+): Promise<Record<string, number>> {
+  if (candidates.length === 0) return {}
+  assertStateSize(state)
+  const result: Record<string, number> = {}
+  for (let index = 0; index < candidates.length; index += ELIGIBILITY_CHUNK_SIZE) {
+    const chunk = candidates.slice(index, index + ELIGIBILITY_CHUNK_SIZE)
+    const answers = await jev.ask(state, chunk.map(eventEligibilityQuestion))
+    for (const candidate of chunk) {
+      const answer = answers[`elig.${candidate.eventId}`]
+      if (!answer || typeof answer.noul !== 'number') {
+        throw new JevError(`缺少 ${candidate.eventId} 的发生前提判断`)
+      }
+      result[candidate.eventId] = answer.noul
+    }
+  }
+  return result
+}
+
+export interface GenerationRouting {
+  needsCurrentEventGeneration: boolean
+  needsDerivedEvents: boolean
+  needsWorldGeneration: boolean
+}
+
+export function generationRoutingQuestions(): JevQuestion[] {
+  return [
+    {
+      id: 'needsCurrentEventGeneration',
+      type: 'noul',
+      instructions:
+        '结合主角状态、人物关系、历史、当前世界、候选事件与玩家期待（如有），现有候选是否不足以承接本轮生活，需要生成模型创建一个本轮发生的新事件？'
+    },
+    {
+      id: 'needsDerivedEvents',
+      type: 'noul',
+      instructions:
+        '基于本轮已确定的事件与玩家期待（如有），是否需要生成模型创建未来才可能发生的衍生事件候选？'
+    },
+    {
+      id: 'needsWorldGeneration',
+      type: 'noul',
+      instructions:
+        '基于本轮生活与当前世界，是否需要生成模型在后台准备一个完整的新世界版本文本？'
+    }
+  ]
+}
+
+export function routingFromAnswers(answers: Record<string, JevAnswer>): GenerationRouting {
+  function route(id: keyof GenerationRouting): boolean {
+    const answer = answers[id]
+    if (!answer || answer.type !== 'noul' || typeof answer.noul !== 'number') {
+      throw new JevError(`缺少生成路由 ${id} 的判断`)
+    }
+    return answer.noul >= 0.5
+  }
+  return {
+    needsCurrentEventGeneration: route('needsCurrentEventGeneration'),
+    needsDerivedEvents: route('needsDerivedEvents'),
+    needsWorldGeneration: route('needsWorldGeneration')
   }
 }
 
