@@ -8,6 +8,7 @@
 - Create: `data/remake-events.json`
 - Create: `data/remake-buffs.json`
 - Create: `data/remake-event-pools.json`
+- Create: `data/remake-conflicts.json`（转换脚本续跑缓存，工具生成产物）
 - Create: `data/THIRD_PARTY_NOTICES.md`
 - Modify: `package.json`
 - Modify: `src/shared/types.ts`
@@ -58,6 +59,7 @@
 - Modify: `src/ai/jev.ts`
 - Modify: `src/game/round.ts`
 - Modify: `src/shared/types.ts`
+- Modify: `tests/support/ai.ts`
 - Test: `tests/jev.test.ts`
 - Test: `tests/jev-events.test.ts`
 
@@ -102,6 +104,9 @@
 - Modify: `data/sample-rules.json`
 - Test: `tests/selection.test.ts`
 - Test: `tests/round.test.ts`
+- Test: `tests/characters.test.ts`
+- Test: `tests/commit-race.test.ts`
+- Test: `tests/event-files.test.ts`
 
 **Requirements**:
 - 使用全局 `eventEligibilityThreshold` 过滤 `noul < threshold` 的候选，等于阈值时保留。
@@ -140,7 +145,9 @@
 - Modify: `src/server/app.ts`
 - Modify: `src/shared/types.ts`
 - Modify: `src/shared/schema.ts`
+- Modify: `src/game/events.ts`
 - Modify: `data/sample-rules.json`
+- Modify: `tests/support/round-fixtures.ts`
 - Test: `tests/substeps.test.ts`
 - Test: `tests/automation.test.ts`
 - Test: `tests/saves.test.ts`
