@@ -1,5 +1,21 @@
 import { randomInt, sampleIndex, type RandomSource } from './random.ts'
-import type { EventCountOption, EventDescriptor } from '../shared/types.ts'
+import type { EventCountOption, EventDescriptor, EventPoolId, EventPools } from '../shared/types.ts'
+
+export function selectEventPool(pools: EventPools, startAge: number): EventPoolId {
+  if (startAge <= 8 && pools['child-observation'].length > 0) return 'child-observation'
+  return pools.intervention.length > 0 ? 'intervention' : 'child-observation'
+}
+
+export function recallByPool(
+  catalog: EventDescriptor[],
+  candidateEventIds: string[],
+  pools: EventPools | undefined,
+  poolId: EventPoolId | undefined
+): EventDescriptor[] {
+  const candidate = new Set(candidateEventIds)
+  const pool = pools && poolId ? new Set(pools[poolId]) : null
+  return catalog.filter((event) => candidate.has(event.eventId) && (!pool || pool.has(event.eventId)))
+}
 
 export interface ScoredCandidate {
   event: EventDescriptor

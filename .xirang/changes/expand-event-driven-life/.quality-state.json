@@ -1,0 +1,73 @@
+{
+  "kind": "review",
+  "timestamp": "2026-09-23T11:25:43.813Z",
+  "result": "PASS",
+  "issues": [],
+  "tasksFileHash": "5b13e7539037d6e8346d366618cf8ae16956d52e3662ec6bee8534786e200a5f",
+  "verificationContext": {
+    "contractVersion": "1.0",
+    "evidenceFiles": [
+      "src/game/events.ts",
+      "src/game/round.ts",
+      "src/game/state.ts",
+      "src/server/app.ts",
+      "src/server/main.ts",
+      "src/shared/schema.ts",
+      "src/shared/types.ts",
+      "tests/remake-data.test.ts",
+      "tests/selection.test.ts",
+      "tests/state.test.ts",
+      "tests/substeps.test.ts"
+    ],
+    "evidenceFingerprint": "373d8fccb8c1f5994a7614e4292af0296497adf7c15b89398e2941e657b0aa92",
+    "evidenceFingerprintEntries": [
+      {
+        "path": "src/game/events.ts",
+        "hash": "1d3a0ed4da865709b44382266e61ada1da7080cb4552729f4b1bdfe4726a326f"
+      },
+      {
+        "path": "src/game/round.ts",
+        "hash": "761c448b62bd0cf7cf34c1f8642cca39b521bdca7d8d7117c4173e4c5835457d"
+      },
+      {
+        "path": "src/game/state.ts",
+        "hash": "190009c45f08a6a8ccf8520715adb50f00bcfd4ebfed3af388b7bf06f930391d"
+      },
+      {
+        "path": "src/server/app.ts",
+        "hash": "6c34b66cff646ff68d6adc69a73072281206d39fa628e5aeb5d3f6fc33fdb47e"
+      },
+      {
+        "path": "src/server/main.ts",
+        "hash": "e4d0010dbb741011726db12c97af71de3676b54cb7ed08911861df121b34f1a0"
+      },
+      {
+        "path": "src/shared/schema.ts",
+        "hash": "cc6c14dc2be5f1fa1d3831db141aaff5afad6936a0acf89012507584e948317e"
+      },
+      {
+        "path": "src/shared/types.ts",
+        "hash": "f5ed41dc2ad072775006aca11cb541dee7ab0f21b40f051a5ec6c97c8e72e278"
+      },
+      {
+        "path": "tests/remake-data.test.ts",
+        "hash": "3f51a813176825dd4209c9d5143dd8a5096320940388a7a9b6a6e2b54c01190a"
+      },
+      {
+        "path": "tests/selection.test.ts",
+        "hash": "2934306560b9adde96578ffdb53235704d545c60df831383ad6984a954d12aa4"
+      },
+      {
+        "path": "tests/state.test.ts",
+        "hash": "092be8422a38b08628601c38525858ec492fb36b4605631a91ef7bc2274fe6cb"
+      },
+      {
+        "path": "tests/substeps.test.ts",
+        "hash": "85f71a0ab567274dc5172fde8f93945c605378c1fdffe27b193dee9d9683a0d6"
+      }
+    ],
+    "skippedEvidenceFiles": [],
+    "gitHeadCommit": "d63359fdcfd29cbb4b6d0d96b18fda6142f0b0de",
+    "timestamp": "2026-09-23T11:25:43.813Z"
+  }
+}

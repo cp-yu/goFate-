@@ -108,6 +108,13 @@ export interface Declaration {
 
 export type EventSource = 'sample' | 'derived' | 'imported' | 'remake'
 
+export type EventPoolId = 'child-observation' | 'intervention'
+
+export interface EventPools {
+  'child-observation': string[]
+  intervention: string[]
+}
+
 export interface EventDescriptor {
   eventId: string
   text: string
@@ -209,6 +216,7 @@ export interface PendingRound {
   adoptedWorldVersionId: string | null
   countDistribution: Record<string, number> | null
   requestedEventCount: number | null
+  poolId: EventPoolId | null
   eventEligibility: Record<string, number> | null
   eventWeights: Record<string, number> | null
   needsCurrentEventGeneration: boolean | null

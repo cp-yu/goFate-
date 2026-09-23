@@ -4,10 +4,12 @@
 
 **Files**:
 - Create: `scripts/convert-remake-data.ts`
+- Create: `data/remake-source/`
 - Create: `data/remake-events.json`
 - Create: `data/remake-buffs.json`
 - Create: `data/remake-event-pools.json`
 - Create: `data/THIRD_PARTY_NOTICES.md`
+- Modify: `package.json`
 - Modify: `src/shared/types.ts`
 - Modify: `src/shared/schema.ts`
 - Modify: `data/sample-rules.json`
@@ -33,6 +35,12 @@
   - Test action: add
   - Command: `npm test -- --run tests/remake-data.test.ts`
   - Expect: 转换结果不执行源 effect、`include`、`exclude` 或 branch；Buff 映射只落入现有 Buff/能力语义。
+
+- [x] C27 验证按请求起始年龄锁定候选池
+  - Verifies: `elements/event.catalog.md` / Requirement "候选事件前提与年龄粗召回" / Scenario "起始年龄锁定候选池"
+  - Test action: add
+  - Command: `npm test -- --run tests/selection.test.ts tests/substeps.test.ts`
+  - Expect: 5 岁起始的多次请求内全部子步使用儿童池；9 岁以上专属事件在请求内不可召回；新建请求按新起始年龄选池。
 
 - [x] C3 一次性校验来源许可证与转换覆盖
   - Verifies: `elements/event.catalog.remake-adapter.md` / Requirement "全量内容转换与来源追踪" / Scenario "转换覆盖和 ID 可追溯"
@@ -285,7 +293,10 @@
 - Modify: `src/web/Load.tsx`
 - Modify: `src/web/Life.tsx`
 - Modify: `src/web/World.tsx`
+- Modify: `src/web/api.ts`
 - Modify: `src/web/styles.css`
+- Modify: `scripts/e2e-server.ts`
+- Modify: `playwright.config.ts`
 - Test: `tests/e2e/play.spec.ts`
 - Test: `tests/e2e/load.spec.ts`
 
@@ -362,3 +373,12 @@
   - Test action: one-time
   - Command: `npm run verify:providers`
   - Expect: 真实模型通过代表性儿童/成年、不可能/罕见候选、当前事件/衍生事件/世界生成验证；输出报告不含 API key 或秘密值。
+
+## Required Corrections
+
+- 已完成 [code_fix] R1 remake 事件接入运行时事件目录 — main.ts 合并 remakeEvents 与 sample events 后传入 createApp，新增守护运行时目录规模的持久测试（C1 / 基础事件来源与转换边界）
+- 已完成 [code_fix] R2 年龄粗召回池运行时化 — 按请求起始年龄选池并锁定整个请求，补选池 Check 与测试（候选事件前提与年龄粗召回 / 起始年龄锁定候选池）
+- 已完成 [code_fix] R3 冲突标记合并 — 重跑 convert 默认模式合并缓存进 remake-events.json，测试断言非零冲突标记（C3 / Task 1 冲突标记条款）
+- 已完成 [code_fix] R4 删除调试残留 tests/e2e/debug-birth.spec.ts 并重跑 test:e2e（C24 清洁度）
+- 已完成 [artifact_fix] R5 记账补登：Task 8 Files 补 Modify: src/web/api.ts；Task 8/9 Files 补 scripts/e2e-server.ts 与 playwright.config.ts；Task 1 Files 补 package.json、data/remake-source/（C20 / C24 记账）
+- 已完成 [code_fix] R6 Buff adjustments 运行时生效 — buildProtagonist 按既有能力维度应用 Buff 调整并夹紧上下限（开局资料形成可继续的状态）

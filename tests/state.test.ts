@@ -83,3 +83,29 @@ describe('能力贡献与本轮效果统一合成', () => {
     expect(synthesized.history.slice(0, -1)).toEqual(snapshot.history)
   })
 })
+
+describe('适配 Buff 的能力调整进入开局', () => {
+  it('buildProtagonist 按既有能力维度应用 Buff 调整并夹紧上下限', async () => {
+    const { buildProtagonist } = await import('../src/game/state.ts')
+    const rules = {
+      ...sampleRules,
+      buffs: [
+        ...sampleRules.buffs,
+        { id: 'rmk-talent-1', name: '神童', description: '智力超群', adjustments: { intellect: 3 } },
+        { id: 'rmk-talent-2', name: '病弱', description: '体质羸弱', adjustments: { physique: -3 } },
+        { id: 'rmk-talent-3', name: '越界', description: '超出上限', adjustments: { intellect: 99 } }
+      ]
+    }
+    const config = {
+      kind: 'birth' as const,
+      name: '小满',
+      personality: '好奇',
+      buffs: ['rmk-talent-1', 'rmk-talent-2', 'rmk-talent-3'],
+      desire: 30
+    }
+    const protagonist = buildProtagonist(config, rules)
+    // 神童 +3 与越界 +99 顺序应用，最终夹紧到维度上限 10
+    expect(protagonist.abilities.intellect).toBe(10)
+    expect(protagonist.abilities.physique).toBe(2)
+  })
+})

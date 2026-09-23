@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SaveRepository } from '../storage/saves.ts'
-import { validateBuffDefinition, validateEventDescriptor, validateRuleConfig, validateSeedConfig } from '../shared/schema.ts'
+import { validateBuffDefinition, validateEventDescriptor, validateEventPools, validateRuleConfig, validateSeedConfig } from '../shared/schema.ts'
 import type { EventDescriptor, RuleConfig, SeedConfig } from '../shared/types.ts'
 import { loadConfig, readDotEnv } from './config.ts'
 import { createApp } from './app.ts'
@@ -32,11 +32,30 @@ async function main(): Promise<void> {
     JSON.parse(await readFile(join(config.dataDir, 'remake-buffs.json'), 'utf8')) as unknown[]
   ).map((buff) => validateBuffDefinition(buff, rules))
   const mergedRules = { ...rules, buffs: [...rules.buffs, ...remakeBuffs] }
+  const catalog = [...events, ...remakeEvents]
+  const catalogIds = new Set(catalog.map((event) => event.eventId))
+  const eventPools = validateEventPools(
+    JSON.parse(await readFile(join(config.dataDir, 'remake-event-pools.json'), 'utf8')),
+    catalogIds
+  )
+  // 样例事件不属于 remake 年龄池：并入两个池以保持可召回，最终由 Jev 前提判断筛选
+  for (const event of events) {
+    eventPools['child-observation'].push(event.eventId)
+    eventPools.intervention.push(event.eventId)
+  }
   const seeds = await loadSeedOptions(config.dataDir)
   const repository = new SaveRepository(config.saveDir)
   await repository.init()
 
-  const server = createApp({ config, repository, sessions: new SessionStore(), rules: mergedRules, seeds, events })
+  const server = createApp({
+    config,
+    repository,
+    sessions: new SessionStore(),
+    rules: mergedRules,
+    seeds,
+    events: catalog,
+    eventPools
+  })
   server.listen(config.port, config.host, () => {
     console.log(`goFate! 服务已启动：http://${config.host}:${config.port}`)
   })

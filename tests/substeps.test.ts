@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runAdvanceRequest, retryRound } from '../src/game/round.ts'
+import { createLifeDocument } from '../src/game/creation.ts'
+import { deterministicIdGen } from './support/fixtures.ts'
 import { sequenceRandom } from '../src/game/random.ts'
 import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
@@ -15,8 +17,10 @@ function autoJev(
     for (const question of questions) {
       if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
       else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
-      else if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
-      else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.9)
+      else if (question.id === 'weights') {
+        // 只给儿童池事件权重，用于观察成人池事件是否被召回
+        result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
+      } else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.9)
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
       else if (question.id.startsWith('elig.')) {
         const eventId = question.id.slice('elig.'.length)
@@ -137,4 +141,65 @@ describe('中途失败与重试边界', () => {
       env.env
     )
   }
+})
+
+describe('请求起始年龄锁定候选池', () => {
+  it('5 岁起始的 5 子步请求跨过 9 岁仍不召回成人池事件', async () => {
+    const document = createLifeDocument({
+      config: { kind: 'birth', name: '小满', personality: '好奇', buffs: [], desire: 30 },
+      rules: sampleRules,
+      events: [
+        { eventId: 'evt-child', text: '儿童小事', conflictKeys: [], source: 'remake', sourceRef: '950' },
+        { eventId: 'evt-adult', text: '成年工作事务', conflictKeys: [], source: 'remake', sourceRef: '951' }
+      ],
+      idGen: deterministicIdGen('b')
+    })
+    const pools = { 'child-observation': ['evt-child'], intervention: ['evt-adult'] }
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
+        else if (question.id === 'weights') result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
+        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
+      }
+      return result
+    })
+    const llm = new FakeLlm(() => generationResult({ narrative: '平凡的一年' }))
+    const env = makeRoundEnvironment(document, {
+      jev,
+      llm,
+      random: sequenceRandom(Array.from({ length: 60 }, () => 0.4)),
+      eventPools: pools
+    })
+
+    // 先从出生推进 5 年，使下一次请求的起始年龄为 5 岁（观察期内）
+    await runAdvanceRequest(env.current(), { timespanId: 'y1', totalTimespanId: 'y5' }, env.env)
+    expect(env.current().nodes.at(-1)!.snapshot.protagonist.age).toBe(5)
+
+    const requestsBefore = jev.requests.length
+    await runAdvanceRequest(env.current(), { timespanId: 'y1', totalTimespanId: 'y5' }, env.env)
+    const committed = env.current()
+
+    // 5 个子步全部提交；跨过 9 岁的子步也只询问了儿童池事件
+    expect(committed.nodes.length).toBe(11)
+    const askedInRequest = jev.requests
+      .slice(requestsBefore)
+      .flatMap((request) => request.questions.filter((question) => question.id.startsWith('elig.')).map((question) => question.id))
+    expect(askedInRequest.length).toBe(5)
+    expect(askedInRequest.every((id) => id === 'elig.evt-child')).toBe(true)
+    const perStep = committed.nodes.slice(6).map((node) =>
+      node.record.kind === 'round' ? node.record.autonomousEventIds : null
+    )
+    expect(perStep).toEqual([
+      ['evt-child'],
+      ['evt-child'],
+      ['evt-child'],
+      ['evt-child'],
+      ['evt-child']
+    ])
+    const lastAge = committed.nodes.at(-1)!.snapshot.protagonist.age
+    expect(lastAge).toBe(10)
+  })
 })

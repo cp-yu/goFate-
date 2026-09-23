@@ -12,12 +12,12 @@ import {
 } from '../ai/questions.ts'
 import { generationPrompt, historyTexts, knownConflictKeys, parseGenerationResult } from '../ai/prompts.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
-import { eligibleWeightTotal, excludeConflictingWithKeys, excludeEventId, filterEligible, resolveConflicts, sampleAutonomous, sampleCount } from './events.ts'
+import { eligibleWeightTotal, excludeConflictingWithKeys, excludeEventId, filterEligible, recallByPool, resolveConflicts, sampleAutonomous, sampleCount, selectEventPool } from './events.ts'
 import type { RandomSource } from './random.ts'
 import { rollCheck } from './roll.ts'
 import { observationOver, resolveTimespanYears } from './time.ts'
 import { getSnapshot, synthesizeSnapshot } from './state.ts'
-import type { CompletedNode, ContributionAnswer, PendingPhase, PendingRound, RuleConfig, RoundInput, RoundRecord, SaveDocument, Snapshot } from '../shared/types.ts'
+import type { CompletedNode, ContributionAnswer, EventPoolId, EventPools, PendingPhase, PendingRound, RuleConfig, RoundInput, RoundRecord, SaveDocument, Snapshot } from '../shared/types.ts'
 
 export type PendingPhaseName = PendingRound['phase']
 
@@ -45,6 +45,7 @@ export interface RoundEnvironment {
   idGen: () => string
   now: () => Date
   persist: (mutator: (document: SaveDocument) => SaveDocument) => Promise<SaveDocument>
+  eventPools?: EventPools
   progress?: (progress: RoundProgress) => void
   progressStep?: number
   progressTotal?: number
@@ -56,6 +57,7 @@ export interface AdvanceRequest {
   constraints?: string[]
   timespanId: string
   totalTimespanId?: string
+  poolId?: EventPoolId
 }
 
 function currentNode(document: SaveDocument): CompletedNode {
@@ -96,10 +98,14 @@ export async function startRound(document: SaveDocument, request: AdvanceRequest
     throw new RoundError('判断', '观察期内（9 岁前）不能介入，只能旁观或推进时间')
   }
   const timespanYears = resolveTimespanYears(env.rules, request.timespanId)
+  const poolId =
+    request.poolId ??
+    (env.eventPools ? selectEventPool(env.eventPools, snapshot.protagonist.age) : null)
   const now = env.now().toISOString()
   const pending: PendingRound = {
     roundId: env.idGen(),
     startNodeId: node.nodeId,
+    poolId,
     phase: '判断',
     updatedAt: now,
     error: null,
@@ -146,6 +152,9 @@ export async function runAdvanceRequest(document: SaveDocument, request: Advance
     )
   }
   const steps = totalYears / granularityYears
+  const currentNode = document.nodes.find((item) => item.nodeId === document.currentNodeId)
+  if (!currentNode) throw new RoundError('判断', '存档缺少当前完成节点')
+  const requestPoolId = env.eventPools ? selectEventPool(env.eventPools, currentNode.snapshot.protagonist.age) : undefined
   let current = document
   for (let step = 1; step <= steps; step += 1) {
     if (current.pendingRound) break
@@ -156,7 +165,8 @@ export async function runAdvanceRequest(document: SaveDocument, request: Advance
       {
         text: step === 1 ? request.text : undefined,
         constraints: step === 1 ? request.constraints : undefined,
-        timespanId: request.timespanId
+        timespanId: request.timespanId,
+        poolId: requestPoolId
       },
       env
     )
@@ -232,7 +242,12 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
   const state = buildStateContext(snapshot, currentWorldText(document), pending.timespanYears)
-  const candidates = document.eventCatalog.filter((event) => snapshot.candidateEventIds.includes(event.eventId))
+  const candidates = recallByPool(
+    document.eventCatalog,
+    snapshot.candidateEventIds,
+    env.eventPools,
+    pending.poolId ?? undefined
+  )
   const hasInput = pending.input !== null
 
   const basicQuestions = [countQuestion(env.rules, hasInput)]

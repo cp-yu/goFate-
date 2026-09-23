@@ -2,6 +2,7 @@ import type {
   BirthConfig,
   BuffDefinition,
   CompletedNode,
+  EventPools,
   EventDescriptor,
   PendingRound,
   RuleConfig,
@@ -310,6 +311,25 @@ export function validateEventDescriptor(value: unknown): EventDescriptor {
     throw new ValidationError('invalid_field', `事件 ${eventId} 来源不合法`)
   }
   return value as unknown as EventDescriptor
+}
+
+export function validateEventPools(value: unknown, catalogIds: ReadonlySet<string>): EventPools {
+  if (!isRecord(value)) throw new ValidationError('invalid_field', '事件年龄池必须是对象')
+  const result: Partial<EventPools> = {}
+  for (const poolId of ['child-observation', 'intervention'] as const) {
+    const ids = value[poolId]
+    if (!Array.isArray(ids)) throw new ValidationError('invalid_field', `年龄池 ${poolId} 必须是数组`)
+    const unique = new Set<string>()
+    for (const id of ids) {
+      assertSafeId(id, `年龄池 ${poolId} 事件 id`)
+      if (!catalogIds.has(id)) {
+        throw new ValidationError('invalid_field', `年龄池 ${poolId} 引用了事件目录之外的 ${id}`)
+      }
+      unique.add(id)
+    }
+    result[poolId] = [...unique]
+  }
+  return result as EventPools
 }
 
 export function validateBuffDefinition(value: unknown, rules: RuleConfig): BuffDefinition {

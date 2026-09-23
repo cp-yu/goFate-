@@ -72,6 +72,14 @@ describe('remake 事件全量转换与来源追踪', () => {
       expect(Object.keys(event).sort()).toEqual(EVENT_KEYS)
     }
   })
+
+  it('冲突标记缓存已合并且运行时目录规模受守护', async () => {
+    const events = await readJson<ConvertedEvent[]>('data/remake-events.json')
+    const withConflicts = events.filter((event) => event.conflictKeys.length > 0)
+    expect(withConflicts.length).toBeGreaterThan(400)
+    // 运行时目录规模守护：转换事件必须构成候选主体（样例事件之外）
+    expect(events.length).toBeGreaterThan(1000)
+  })
 })
 
 describe('remake 天赋适配不携带独立天赋系统', () => {

@@ -40,6 +40,16 @@ export function buildProtagonist(config: CreationConfig, rules: RuleConfig): Cha
   for (const dimension of rules.dimensions) {
     abilities[dimension.id] = dimension.start
   }
+  const limits = new Map(rules.dimensions.map((dimension) => [dimension.id, dimension]))
+  for (const buffId of config.buffs) {
+    const definition = rules.buffs.find((buff) => buff.id === buffId)
+    for (const [dimensionId, adjustment] of Object.entries(definition?.adjustments ?? {})) {
+      const dimension = limits.get(dimensionId)
+      if (!dimension) continue
+      const current = abilities[dimensionId] ?? dimension.start
+      abilities[dimensionId] = Math.min(dimension.max, Math.max(dimension.min, current + adjustment))
+    }
+  }
   if (config.kind === 'seed' && config.abilities) {
     Object.assign(abilities, config.abilities)
   }

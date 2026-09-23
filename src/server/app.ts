@@ -12,7 +12,7 @@ import { ChatCompletionsLlm } from '../ai/llm.ts'
 import { JevError, LlmError } from '../ai/ports.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
 import { assertSafeId, requireStringArray, validateBirthConfig } from '../shared/schema.ts'
-import type { BranchState, EventDescriptor, RestorePointInfo, RuleConfig, SaveDocument, SeedConfig } from '../shared/types.ts'
+import type { BranchState, EventDescriptor, EventPools, RestorePointInfo, RuleConfig, SaveDocument, SeedConfig } from '../shared/types.ts'
 import type { SaveRepository } from '../storage/saves.ts'
 import { AuthError, parseCookies, SessionStore, SESSION_COOKIE, WRITE_COOKIE } from './session.ts'
 import type { AppConfig } from './config.ts'
@@ -35,6 +35,7 @@ export interface AppDeps {
   rules: RuleConfig
   seeds: SeedOption[]
   events: EventDescriptor[]
+  eventPools?: EventPools
   idGen?: () => string
   now?: () => Date
   hub?: SseHub
@@ -501,6 +502,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     const persist = (mutator: (document: SaveDocument) => SaveDocument) => deps.repository.update(branchId, mutator)
     return {
       rules: deps.rules,
+      eventPools: deps.eventPools,
       progress: (progress) => hub.emit(branchId, 'round-progress', { ...progress }),
       jev: deps.config.typeSafeApi ? new TypeSafeJev(deps.config.typeSafeApi) : unconfiguredJev,
       llm: deps.config.llm ? new ChatCompletionsLlm(deps.config.llm) : unconfiguredLlm,

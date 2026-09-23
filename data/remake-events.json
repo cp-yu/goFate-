@@ -2,14 +2,18 @@
  {
   "eventId": "rmk-10001",
   "text": "你出生了，是个男孩。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "birth-gender"
+  ],
   "source": "remake",
   "sourceRef": "10001"
  },
  {
   "eventId": "rmk-10002",
   "text": "你出生了，是个女孩。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "birth-gender"
+  ],
   "source": "remake",
   "sourceRef": "10002"
  },
@@ -30,28 +34,36 @@
  {
   "eventId": "rmk-10007",
   "text": "你开始看动漫。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "anime-hobby"
+  ],
   "source": "remake",
   "sourceRef": "10007"
  },
  {
   "eventId": "rmk-10008",
   "text": "你开始看动漫。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "anime-hobby"
+  ],
   "source": "remake",
   "sourceRef": "10008"
  },
  {
   "eventId": "rmk-10009",
   "text": "你从小生活在农村",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "upbringing-environment"
+  ],
   "source": "remake",
   "sourceRef": "10009"
  },
  {
   "eventId": "rmk-10010",
   "text": "你从小生活在城市",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "upbringing-environment"
+  ],
   "source": "remake",
   "sourceRef": "10010"
  },
@@ -79,7 +91,9 @@
  {
   "eventId": "rmk-10015",
   "text": "你父母并没有精心照顾你。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "parental-care"
+  ],
   "source": "remake",
   "sourceRef": "10015"
  },
@@ -107,21 +121,27 @@
  {
   "eventId": "rmk-10019",
   "text": "你的父母对你视若珍宝，呵护备至。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "parental-care"
+  ],
   "source": "remake",
   "sourceRef": "10019"
  },
  {
   "eventId": "rmk-10020",
   "text": "你天资聪颖，但家人并不懂如何培养。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "talent-nurture"
+  ],
   "source": "remake",
   "sourceRef": "10020"
  },
  {
   "eventId": "rmk-10021",
   "text": "你天资聪颖，家人很关注你的学习。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "talent-nurture"
+  ],
   "source": "remake",
   "sourceRef": "10021"
  },
@@ -149,7 +169,9 @@
  {
   "eventId": "rmk-10026",
   "text": "你比其他小朋友长得更可爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "appearance"
+  ],
   "source": "remake",
   "sourceRef": "10026"
  },
@@ -170,7 +192,9 @@
  {
   "eventId": "rmk-10030",
   "text": "你的脸意外被开水烫伤。\n毁容了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "appearance"
+  ],
   "source": "remake",
   "sourceRef": "10030"
  },
@@ -317,21 +341,27 @@
  {
   "eventId": "rmk-10058",
   "text": "下暴雨，发洪水。\n田都被淹了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "crop-failure"
+  ],
   "source": "remake",
   "sourceRef": "10058"
  },
  {
   "eventId": "rmk-10059",
   "text": "大旱灾，颗粒无收。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "crop-failure"
+  ],
   "source": "remake",
   "sourceRef": "10059"
  },
  {
   "eventId": "rmk-10060",
   "text": "发生蝗灾，颗粒无收。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "crop-failure"
+  ],
   "source": "remake",
   "sourceRef": "10060"
  },
@@ -352,21 +382,27 @@
  {
   "eventId": "rmk-10064",
   "text": "你被卖给了人贩子。人贩子运送路上你很虚弱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "human-trafficking"
+  ],
   "source": "remake",
   "sourceRef": "10064"
  },
  {
   "eventId": "rmk-10065",
   "text": "空气很新鲜，生活很健康。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "healthy-life"
+  ],
   "source": "remake",
   "sourceRef": "10065"
  },
  {
   "eventId": "rmk-10066",
   "text": "你的生活很自由，没有什么束缚。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "freedom"
+  ],
   "source": "remake",
   "sourceRef": "10066"
  },
@@ -380,21 +416,27 @@
  {
   "eventId": "rmk-10069",
   "text": "平平淡淡，没有什么特别的事。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "ordinary-life"
+  ],
   "source": "remake",
   "sourceRef": "10069"
  },
  {
   "eventId": "rmk-10070",
   "text": "可能是运气不佳，这年里有好多小事让你烦心。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "bad-luck"
+  ],
   "source": "remake",
   "sourceRef": "10070"
  },
  {
   "eventId": "rmk-10071",
   "text": "比较顺风顺水，快乐的一年。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "happy-year"
+  ],
   "source": "remake",
   "sourceRef": "10071"
  },
@@ -618,84 +660,111 @@
  {
   "eventId": "rmk-10106",
   "text": "你期末考试考了100分。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "final-exam"
+  ],
   "source": "remake",
   "sourceRef": "10106"
  },
  {
   "eventId": "rmk-10107",
   "text": "你期末考试全都不及格。\n老师来家访。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "final-exam"
+  ],
   "source": "remake",
   "sourceRef": "10107"
  },
  {
   "eventId": "rmk-10108",
   "text": "你当上了体育课代表。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-officer"
+  ],
   "source": "remake",
   "sourceRef": "10108"
  },
  {
   "eventId": "rmk-10109",
   "text": "你在同学中非常受欢迎。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "social-standing"
+  ],
   "source": "remake",
   "sourceRef": "10109"
  },
  {
   "eventId": "rmk-10110",
   "text": "你出生了，是极为罕见的无性人。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "sex-characteristics"
+  ],
   "source": "remake",
   "sourceRef": "10110"
  },
  {
   "eventId": "rmk-10111",
   "text": "你出生了，是极为罕见的双性人。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "sex-characteristics"
+  ],
   "source": "remake",
   "sourceRef": "10111"
  },
  {
   "eventId": "rmk-10112",
   "text": "同学总是欺负你。\n还嘲笑你的长相。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "bullying",
+   "social-standing"
+  ],
   "source": "remake",
   "sourceRef": "10112"
  },
  {
   "eventId": "rmk-10113",
   "text": "同学总是欺负你。\n还嘲笑你的成绩。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "bullying",
+   "social-standing"
+  ],
   "source": "remake",
   "sourceRef": "10113"
  },
  {
   "eventId": "rmk-10114",
   "text": "同学总是欺负你。\n嘲笑你不男不女。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "bullying",
+   "social-standing"
+  ],
   "source": "remake",
   "sourceRef": "10114"
  },
  {
   "eventId": "rmk-10115",
   "text": "你和同桌偷偷谈起了恋爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10115"
  },
  {
   "eventId": "rmk-10116",
   "text": "你和同桌悄悄谈起了恋爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10116"
  },
  {
   "eventId": "rmk-10117",
   "text": "你当上了班长。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-officer"
+  ],
   "source": "remake",
   "sourceRef": "10117"
  },
@@ -800,14 +869,18 @@
  {
   "eventId": "rmk-10132",
   "text": "你获评三好学生。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "three-good-honor"
+  ],
   "source": "remake",
   "sourceRef": "10132"
  },
  {
   "eventId": "rmk-10133",
   "text": "你获评三好标兵。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "three-good-honor"
+  ],
   "source": "remake",
   "sourceRef": "10133"
  },
@@ -828,42 +901,54 @@
  {
   "eventId": "rmk-10136",
   "text": "老师在班上进行了IQ测试。\n你获得了145分",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "iq-test"
+  ],
   "source": "remake",
   "sourceRef": "10136"
  },
  {
   "eventId": "rmk-10137",
   "text": "老师在班上进行了IQ测试。\n你获得了135分",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "iq-test"
+  ],
   "source": "remake",
   "sourceRef": "10137"
  },
  {
   "eventId": "rmk-10138",
   "text": "努力学习的一年，能感受到水平的提高。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "10138"
  },
  {
   "eventId": "rmk-10139",
   "text": "没有用功学习的一年，能感受到水平的下降。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "10139"
  },
  {
   "eventId": "rmk-10140",
   "text": "你家养的狗被人毒死了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-poisoned"
+  ],
   "source": "remake",
   "sourceRef": "10140"
  },
  {
   "eventId": "rmk-10141",
   "text": "你家养的猫被人毒死了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-poisoned"
+  ],
   "source": "remake",
   "sourceRef": "10141"
  },
@@ -961,14 +1046,18 @@
  {
   "eventId": "rmk-10155",
   "text": "你家人让你辍学打工，为弟弟攒彩礼钱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dropout"
+  ],
   "source": "remake",
   "sourceRef": "10155"
  },
  {
   "eventId": "rmk-10156",
   "text": "你家人让你能辍学打工，补贴家用。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dropout"
+  ],
   "source": "remake",
   "sourceRef": "10156"
  },
@@ -982,14 +1071,18 @@
  {
   "eventId": "rmk-10158",
   "text": "你买彩票中了个小奖。\n虽然钱不多但很快乐。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "lottery-win"
+  ],
   "source": "remake",
   "sourceRef": "10158"
  },
  {
   "eventId": "rmk-10159",
   "text": "你买彩票中了个大奖。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "lottery-win"
+  ],
   "source": "remake",
   "sourceRef": "10159"
  },
@@ -1003,14 +1096,18 @@
  {
   "eventId": "rmk-10161",
   "text": "你遭到了同事的性骚扰。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "colleague-sexual-violence"
+  ],
   "source": "remake",
   "sourceRef": "10161"
  },
  {
   "eventId": "rmk-10162",
   "text": "你遭到了同事的性侵。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "colleague-sexual-violence"
+  ],
   "source": "remake",
   "sourceRef": "10162"
  },
@@ -1087,21 +1184,27 @@
  {
   "eventId": "rmk-10173",
   "text": "学自行车摔得膝盖流血。\n没学会。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "learning-bike"
+  ],
   "source": "remake",
   "sourceRef": "10173"
  },
  {
   "eventId": "rmk-10174",
   "text": "尝试自学自行车。\n没学会。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "learning-bike"
+  ],
   "source": "remake",
   "sourceRef": "10174"
  },
  {
   "eventId": "rmk-10175",
   "text": "尝试自学自行车。\n学会了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "learning-bike"
+  ],
   "source": "remake",
   "sourceRef": "10175"
  },
@@ -1150,14 +1253,18 @@
  {
   "eventId": "rmk-10182",
   "text": "被路上的狗堵路追着跑。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dog-attack"
+  ],
   "source": "remake",
   "sourceRef": "10182"
  },
  {
   "eventId": "rmk-10183",
   "text": "被野狗咬了，去县城打狂犬疫苗。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dog-attack"
+  ],
   "source": "remake",
   "sourceRef": "10183"
  },
@@ -1234,42 +1341,54 @@
  {
   "eventId": "rmk-10195",
   "text": "巅峰时期退役。\n转行游戏主播。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "retirement"
+  ],
   "source": "remake",
   "sourceRef": "10195"
  },
  {
   "eventId": "rmk-10196",
   "text": "继续打比赛。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "retirement"
+  ],
   "source": "remake",
   "sourceRef": "10196"
  },
  {
   "eventId": "rmk-10197",
   "text": "退役。\n转行游戏主播。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "retirement"
+  ],
   "source": "remake",
   "sourceRef": "10197"
  },
  {
   "eventId": "rmk-10198",
   "text": "中考考的很差，没考上高中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "high-school-exam"
+  ],
   "source": "remake",
   "sourceRef": "10198"
  },
  {
   "eventId": "rmk-10199",
   "text": "中考考的一般，上了县里的高中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "high-school-exam"
+  ],
   "source": "remake",
   "sourceRef": "10199"
  },
  {
   "eventId": "rmk-10200",
   "text": "中考考的很好，上了城里的好高中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "high-school-exam"
+  ],
   "source": "remake",
   "sourceRef": "10200"
  },
@@ -1367,7 +1486,9 @@
  {
   "eventId": "rmk-10217",
   "text": "被同学骗沾染毒品。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "drug-addiction"
+  ],
   "source": "remake",
   "sourceRef": "10217"
  },
@@ -1388,7 +1509,9 @@
  {
   "eventId": "rmk-10220",
   "text": "你吸毒被捕。\n进了戒毒所。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "drug-addiction"
+  ],
   "source": "remake",
   "sourceRef": "10220"
  },
@@ -1444,77 +1567,99 @@
  {
   "eventId": "rmk-10228",
   "text": "你开始相亲。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10228"
  },
  {
   "eventId": "rmk-10229",
   "text": "你结婚了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10229"
  },
  {
   "eventId": "rmk-10230",
   "text": "你被家人逼着去和一个不喜欢的村民结婚。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10230"
  },
  {
   "eventId": "rmk-10231",
   "text": "你和村中一个你喜欢的姑娘在一起了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10231"
  },
  {
   "eventId": "rmk-10233",
   "text": "你和隔壁村一个你喜欢的小伙在一起了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10233"
  },
  {
   "eventId": "rmk-10234",
   "text": "你和另一个游戏主播结婚了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10234"
  },
  {
   "eventId": "rmk-10235",
   "text": "你找到了一个适合的人，结婚了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10235"
  },
  {
   "eventId": "rmk-10236",
   "text": "你年龄大了，随便找了一个将就着结婚了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10236"
  },
  {
   "eventId": "rmk-10237",
   "text": "高考，你考上了专科。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "gaokao-result"
+  ],
   "source": "remake",
   "sourceRef": "10237"
  },
  {
   "eventId": "rmk-10238",
   "text": "高考，你考上了当地的普通本科。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "gaokao-result"
+  ],
   "source": "remake",
   "sourceRef": "10238"
  },
  {
   "eventId": "rmk-10239",
   "text": "高考，你考上了大城市的重点本科。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "gaokao-result"
+  ],
   "source": "remake",
   "sourceRef": "10239"
  },
@@ -1612,49 +1757,63 @@
  {
   "eventId": "rmk-10254",
   "text": "你的母亲发生车祸去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mother-death"
+  ],
   "source": "remake",
   "sourceRef": "10254"
  },
  {
   "eventId": "rmk-10255",
   "text": "你的父亲意外去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "father-death"
+  ],
   "source": "remake",
   "sourceRef": "10255"
  },
  {
   "eventId": "rmk-10256",
   "text": "你的父亲突发心血管疾病去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "father-death"
+  ],
   "source": "remake",
   "sourceRef": "10256"
  },
  {
   "eventId": "rmk-10257",
   "text": "你的母亲重病去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mother-death"
+  ],
   "source": "remake",
   "sourceRef": "10257"
  },
  {
   "eventId": "rmk-10258",
   "text": "你想要参军。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "military-service"
+  ],
   "source": "remake",
   "sourceRef": "10258"
  },
  {
   "eventId": "rmk-10259",
   "text": "你正式入伍。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "military-service"
+  ],
   "source": "remake",
   "sourceRef": "10259"
  },
  {
   "eventId": "rmk-10260",
   "text": "平淡但不平凡的军旅生涯。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "military-service"
+  ],
   "source": "remake",
   "sourceRef": "10260"
  },
@@ -1745,7 +1904,9 @@
  {
   "eventId": "rmk-10274",
   "text": "你感觉生活越来越无趣，你很怀念小时候。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "life-satisfaction"
+  ],
   "source": "remake",
   "sourceRef": "10274"
  },
@@ -1780,28 +1941,36 @@
  {
   "eventId": "rmk-10279",
   "text": "你的爱人病重。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "spouse-illness"
+  ],
   "source": "remake",
   "sourceRef": "10279"
  },
  {
   "eventId": "rmk-10280",
   "text": "你的爱人病重。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "spouse-illness"
+  ],
   "source": "remake",
   "sourceRef": "10280"
  },
  {
   "eventId": "rmk-10281",
   "text": "你的爱人去世了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "spouse-death"
+  ],
   "source": "remake",
   "sourceRef": "10281"
  },
  {
   "eventId": "rmk-10282",
   "text": "你的爱人发生车祸去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "spouse-death"
+  ],
   "source": "remake",
   "sourceRef": "10282"
  },
@@ -1843,7 +2012,9 @@
  {
   "eventId": "rmk-10288",
   "text": "你为自己而活，过得很快乐。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "life-satisfaction"
+  ],
   "source": "remake",
   "sourceRef": "10288"
  },
@@ -1857,7 +2028,9 @@
  {
   "eventId": "rmk-10290",
   "text": "你查出了晚期癌症。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "severe-illness"
+  ],
   "source": "remake",
   "sourceRef": "10290"
  },
@@ -1871,14 +2044,19 @@
  {
   "eventId": "rmk-10292",
   "text": "你的身体越来越差了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "health-decline"
+  ],
   "source": "remake",
   "sourceRef": "10292"
  },
  {
   "eventId": "rmk-10293",
   "text": "你经常锻炼，身体还不错。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "severe-illness",
+   "health-decline"
+  ],
   "source": "remake",
   "sourceRef": "10293"
  },
@@ -1906,56 +2084,72 @@
  {
   "eventId": "rmk-10297",
   "text": "你去南方旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10297"
  },
  {
   "eventId": "rmk-10298",
   "text": "你去北方旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10298"
  },
  {
   "eventId": "rmk-10299",
   "text": "你去西藏旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10299"
  },
  {
   "eventId": "rmk-10300",
   "text": "你去新疆旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10300"
  },
  {
   "eventId": "rmk-10301",
   "text": "你去爬黄山。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10301"
  },
  {
   "eventId": "rmk-10302",
   "text": "你去爬泰山。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10302"
  },
  {
   "eventId": "rmk-10303",
   "text": "你去杭州看西湖。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10303"
  },
  {
   "eventId": "rmk-10304",
   "text": "你去蒙古看草原。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10304"
  },
@@ -2053,7 +2247,9 @@
  {
   "eventId": "rmk-10318",
   "text": "时代在进步，你完全搞不懂新的电子产品。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "tech-literacy"
+  ],
   "source": "remake",
   "sourceRef": "10318"
  },
@@ -2074,7 +2270,9 @@
  {
   "eventId": "rmk-10321",
   "text": "时代在进步,新一代VR设备你仍然了如指掌。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "tech-literacy"
+  ],
   "source": "remake",
   "sourceRef": "10321"
  },
@@ -2102,63 +2300,81 @@
  {
   "eventId": "rmk-10325",
   "text": "你突破到凝气二层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10325"
  },
  {
   "eventId": "rmk-10326",
   "text": "你突破到凝气三层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10326"
  },
  {
   "eventId": "rmk-10327",
   "text": "你突破到凝气四层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10327"
  },
  {
   "eventId": "rmk-10328",
   "text": "你突破到凝气五层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10328"
  },
  {
   "eventId": "rmk-10329",
   "text": "你突破到凝气六层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10329"
  },
  {
   "eventId": "rmk-10330",
   "text": "你突破到凝气七层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10330"
  },
  {
   "eventId": "rmk-10331",
   "text": "你突破到凝气八层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10331"
  },
  {
   "eventId": "rmk-10332",
   "text": "你突破到凝气九层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10332"
  },
  {
   "eventId": "rmk-10333",
   "text": "你突破到筑基一层。\n寿元提升到300年。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-level"
+  ],
   "source": "remake",
   "sourceRef": "10333"
  },
@@ -2186,56 +2402,72 @@
  {
   "eventId": "rmk-10337",
   "text": "你突破到筑基二层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10337"
  },
  {
   "eventId": "rmk-10338",
   "text": "你突破到筑基三层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10338"
  },
  {
   "eventId": "rmk-10339",
   "text": "你突破到筑基四层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10339"
  },
  {
   "eventId": "rmk-10340",
   "text": "你突破到筑基五层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10340"
  },
  {
   "eventId": "rmk-10341",
   "text": "你突破到筑基六层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10341"
  },
  {
   "eventId": "rmk-10342",
   "text": "你突破到筑基七层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10342"
  },
  {
   "eventId": "rmk-10343",
   "text": "你突破到筑基八层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10343"
  },
  {
   "eventId": "rmk-10344",
   "text": "你突破到筑基九层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10344"
  },
@@ -2263,7 +2495,9 @@
  {
   "eventId": "rmk-10348",
   "text": "你突破到金丹二层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10348"
  },
@@ -2291,49 +2525,63 @@
  {
   "eventId": "rmk-10352",
   "text": "你突破到金丹三层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10352"
  },
  {
   "eventId": "rmk-10353",
   "text": "你突破到金丹四层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10353"
  },
  {
   "eventId": "rmk-10354",
   "text": "你突破到金丹五层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10354"
  },
  {
   "eventId": "rmk-10355",
   "text": "你突破到金丹六层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10355"
  },
  {
   "eventId": "rmk-10356",
   "text": "你突破到金丹七层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10356"
  },
  {
   "eventId": "rmk-10357",
   "text": "你突破到金丹八层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10357"
  },
  {
   "eventId": "rmk-10358",
   "text": "你突破到金丹九层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10358"
  },
@@ -2347,14 +2595,18 @@
  {
   "eventId": "rmk-10361",
   "text": "你服用了祖传药丸，突破到了金丹一层。\n并且你有两枚金丹。寿元提升到500年。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10361"
  },
  {
   "eventId": "rmk-10362",
   "text": "蕴丹。\n体质、智力提升。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10362"
  },
@@ -2375,7 +2627,9 @@
  {
   "eventId": "rmk-10365",
   "text": "你突破到元婴一层。\n寿元提升到500年。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10365"
  },
@@ -2403,105 +2657,135 @@
  {
   "eventId": "rmk-10369",
   "text": "你突破到元婴二层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10369"
  },
  {
   "eventId": "rmk-10370",
   "text": "你突破到元婴三层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10370"
  },
  {
   "eventId": "rmk-10371",
   "text": "你突破到元婴四层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10371"
  },
  {
   "eventId": "rmk-10372",
   "text": "你突破到元婴五层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10372"
  },
  {
   "eventId": "rmk-10373",
   "text": "你突破到元婴六层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10373"
  },
  {
   "eventId": "rmk-10374",
   "text": "你突破到元婴七层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10374"
  },
  {
   "eventId": "rmk-10375",
   "text": "你突破到元婴八层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10375"
  },
  {
   "eventId": "rmk-10376",
   "text": "你突破到元婴九层。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10376"
  },
  {
   "eventId": "rmk-10377",
   "text": "你突破到渡劫期。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10377"
  },
  {
   "eventId": "rmk-10379",
   "text": "寿元终。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "10379"
  },
  {
   "eventId": "rmk-10380",
   "text": "你悟出水之大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10380"
  },
  {
   "eventId": "rmk-10381",
   "text": "你悟出火之大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10381"
  },
  {
   "eventId": "rmk-10382",
   "text": "你悟出金之大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10382"
  },
  {
   "eventId": "rmk-10383",
   "text": "你悟出木之大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10383"
  },
  {
   "eventId": "rmk-10384",
   "text": "你悟出土之大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10384"
  },
@@ -2515,35 +2799,45 @@
  {
   "eventId": "rmk-10386",
   "text": "你悟出了空间大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10386"
  },
  {
   "eventId": "rmk-10387",
   "text": "你悟出了时间大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10387"
  },
  {
   "eventId": "rmk-10388",
   "text": "你悟出了混沌大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10388"
  },
  {
   "eventId": "rmk-10389",
   "text": "你悟出了生命大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10389"
  },
  {
   "eventId": "rmk-10390",
   "text": "你悟出了毁灭大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "10390"
  },
@@ -2830,14 +3124,18 @@
  {
   "eventId": "rmk-10452",
   "text": "特朗普再度当选美国总统。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "trump-fate"
+  ],
   "source": "remake",
   "sourceRef": "10452"
  },
  {
   "eventId": "rmk-10453",
   "text": "特朗普遭到暗杀。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "trump-fate"
+  ],
   "source": "remake",
   "sourceRef": "10453"
  },
@@ -2914,28 +3212,36 @@
  {
   "eventId": "rmk-10464",
   "text": "你在购物时中了个四等奖：一包纸巾。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "shopping-lottery"
+  ],
   "source": "remake",
   "sourceRef": "10464"
  },
  {
   "eventId": "rmk-10465",
   "text": "你在购物时中了个三等奖：一个电饭锅。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "shopping-lottery"
+  ],
   "source": "remake",
   "sourceRef": "10465"
  },
  {
   "eventId": "rmk-10466",
   "text": "你在购物时中了个二等奖：一个电冰箱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "shopping-lottery"
+  ],
   "source": "remake",
   "sourceRef": "10466"
  },
  {
   "eventId": "rmk-10467",
   "text": "你在购物时中了个一等奖：三亚七日游。\n你快乐地游玩了一个冬天。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "shopping-lottery"
+  ],
   "source": "remake",
   "sourceRef": "10467"
  },
@@ -3103,28 +3409,36 @@
  {
   "eventId": "rmk-10491",
   "text": "工作的闲暇时，你会看看动漫。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "retirement"
+  ],
   "source": "remake",
   "sourceRef": "10491"
  },
  {
   "eventId": "rmk-10492",
   "text": "你退休了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "retirement"
+  ],
   "source": "remake",
   "sourceRef": "10492"
  },
  {
   "eventId": "rmk-10493",
   "text": "你退休了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "retirement"
+  ],
   "source": "remake",
   "sourceRef": "10493"
  },
  {
   "eventId": "rmk-10494",
   "text": "体质过低，胎死腹中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pregnancy"
+  ],
   "source": "remake",
   "sourceRef": "10494"
  },
@@ -3173,35 +3487,45 @@
  {
   "eventId": "rmk-10502",
   "text": "家里很有钱，父母所有东西都为你准备最好的。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-wealth"
+  ],
   "source": "remake",
   "sourceRef": "10502"
  },
  {
   "eventId": "rmk-10503",
   "text": "家里很穷，但父母尽力为你准备更好的生活。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-wealth"
+  ],
   "source": "remake",
   "sourceRef": "10503"
  },
  {
   "eventId": "rmk-10504",
   "text": "你开始上幼儿园。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "kindergarten"
+  ],
   "source": "remake",
   "sourceRef": "10504"
  },
  {
   "eventId": "rmk-10505",
   "text": "你上不起幼儿园，父母开始教你学习。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "kindergarten"
+  ],
   "source": "remake",
   "sourceRef": "10505"
  },
  {
   "eventId": "rmk-10506",
   "text": "你每天和小朋友、老师们玩游戏、做手工、唱歌跳舞。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "kindergarten"
+  ],
   "source": "remake",
   "sourceRef": "10506"
  },
@@ -3250,7 +3574,9 @@
  {
   "eventId": "rmk-10513",
   "text": "你平时很少出门，因为父母说外面很危险。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "kindergarten"
+  ],
   "source": "remake",
   "sourceRef": "10513"
  },
@@ -3271,7 +3597,9 @@
  {
   "eventId": "rmk-10516",
   "text": "你比同龄人学了更多的知识。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "gifted-student"
+  ],
   "source": "remake",
   "sourceRef": "10516"
  },
@@ -3292,7 +3620,9 @@
  {
   "eventId": "rmk-10519",
   "text": "你比其他同学更聪明，学得更快懂得更多。\n老师很喜欢你。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "gifted-student"
+  ],
   "source": "remake",
   "sourceRef": "10519"
  },
@@ -3369,14 +3699,18 @@
  {
   "eventId": "rmk-10530",
   "text": "在学校经常运动，身体越来越棒。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "exercise"
+  ],
   "source": "remake",
   "sourceRef": "10530"
  },
  {
   "eventId": "rmk-10531",
   "text": "在学校经常运动，身体越来越棒。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "exercise"
+  ],
   "source": "remake",
   "sourceRef": "10531"
  },
@@ -3411,14 +3745,18 @@
  {
   "eventId": "rmk-10536",
   "text": "父母的事业非常成功，家境变得更好了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-wealth"
+  ],
   "source": "remake",
   "sourceRef": "10536"
  },
  {
   "eventId": "rmk-10537",
   "text": "父母的事业取得了一定成功，家境有所好转。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-wealth"
+  ],
   "source": "remake",
   "sourceRef": "10537"
  },
@@ -3446,28 +3784,36 @@
  {
   "eventId": "rmk-10541",
   "text": "你上了一个著名的贵族中学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "school-type"
+  ],
   "source": "remake",
   "sourceRef": "10541"
  },
  {
   "eventId": "rmk-10542",
   "text": "你上了一个普通的中学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "school-type"
+  ],
   "source": "remake",
   "sourceRef": "10542"
  },
  {
   "eventId": "rmk-10543",
   "text": "你的课业很重，学校里的活动也很多，生活非常充实。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "academic-workload"
+  ],
   "source": "remake",
   "sourceRef": "10543"
  },
  {
   "eventId": "rmk-10544",
   "text": "课业很轻松，几乎没有作业，每天下午放学就有各种活动。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "academic-workload"
+  ],
   "source": "remake",
   "sourceRef": "10544"
  },
@@ -3495,21 +3841,27 @@
  {
   "eventId": "rmk-10548",
   "text": "你的同班同学中有著名明星的女儿、著名银行家的小儿子。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "famous-classmates"
+  ],
   "source": "remake",
   "sourceRef": "10548"
  },
  {
   "eventId": "rmk-10549",
   "text": "你的同班同学中有著名球星的儿子。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "famous-classmates"
+  ],
   "source": "remake",
   "sourceRef": "10549"
  },
  {
   "eventId": "rmk-10550",
   "text": "你的同班同学中有著名政客的女儿和某小国皇室的王子。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "famous-classmates"
+  ],
   "source": "remake",
   "sourceRef": "10550"
  },
@@ -3572,28 +3924,36 @@
  {
   "eventId": "rmk-10559",
   "text": "很多同学找你求交往。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10559"
  },
  {
   "eventId": "rmk-10560",
   "text": "不少同学找你求交往。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10560"
  },
  {
   "eventId": "rmk-10561",
   "text": "你谈了一个女朋友。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10561"
  },
  {
   "eventId": "rmk-10562",
   "text": "你谈了一个男朋友。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10562"
  },
@@ -3719,35 +4079,45 @@
  {
   "eventId": "rmk-10580",
   "text": "你考上了哈佛大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "college-admission"
+  ],
   "source": "remake",
   "sourceRef": "10580"
  },
  {
   "eventId": "rmk-10581",
   "text": "你考上了耶鲁大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "college-admission"
+  ],
   "source": "remake",
   "sourceRef": "10581"
  },
  {
   "eventId": "rmk-10582",
   "text": "你考上了麻省理工大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "college-admission"
+  ],
   "source": "remake",
   "sourceRef": "10582"
  },
  {
   "eventId": "rmk-10583",
   "text": "你考上了加州伯克利。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "college-admission"
+  ],
   "source": "remake",
   "sourceRef": "10583"
  },
  {
   "eventId": "rmk-10584",
   "text": "你考上了斯坦福大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "10584"
  },
@@ -3761,14 +4131,18 @@
  {
   "eventId": "rmk-10586",
   "text": "你以留学生身份被清华大学录取。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "10586"
  },
  {
   "eventId": "rmk-10587",
   "text": "你以留学生身份被北京大学录取。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "10587"
  },
@@ -3824,14 +4198,18 @@
  {
   "eventId": "rmk-10595",
   "text": "你在舞会上结识了一个漂亮的女生。\n你们谈了一阵子恋爱后分手了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10595"
  },
  {
   "eventId": "rmk-10596",
   "text": "你在舞会上结识了一个帅气的男生。\n你们谈了一阵子恋爱后分手了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10596"
  },
@@ -3971,14 +4349,18 @@
  {
   "eventId": "rmk-10616",
   "text": "你的公司越做越大，完成了多轮融资，用户数也突破了千万。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "user-milestone"
+  ],
   "source": "remake",
   "sourceRef": "10616"
  },
  {
   "eventId": "rmk-10617",
   "text": "你的公司产品用户数破百万。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "user-milestone"
+  ],
   "source": "remake",
   "sourceRef": "10617"
  },
@@ -3992,7 +4374,9 @@
  {
   "eventId": "rmk-10619",
   "text": "你的公司产品用户数破亿。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "user-milestone"
+  ],
   "source": "remake",
   "sourceRef": "10619"
  },
@@ -4167,14 +4551,18 @@
  {
   "eventId": "rmk-10644",
   "text": "你们一家去了夏威夷旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-vacation"
+  ],
   "source": "remake",
   "sourceRef": "10644"
  },
  {
   "eventId": "rmk-10645",
   "text": "你们一家去了中国旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-vacation"
+  ],
   "source": "remake",
   "sourceRef": "10645"
  },
@@ -4202,28 +4590,36 @@
  {
   "eventId": "rmk-10649",
   "text": "父亲去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "father-death"
+  ],
   "source": "remake",
   "sourceRef": "10649"
  },
  {
   "eventId": "rmk-10650",
   "text": "母亲去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mother-death"
+  ],
   "source": "remake",
   "sourceRef": "10650"
  },
  {
   "eventId": "rmk-10651",
   "text": "父亲因心脏病去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "father-death"
+  ],
   "source": "remake",
   "sourceRef": "10651"
  },
  {
   "eventId": "rmk-10652",
   "text": "母亲因心血管疾病去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mother-death"
+  ],
   "source": "remake",
   "sourceRef": "10652"
  },
@@ -4377,21 +4773,27 @@
  {
   "eventId": "rmk-10674",
   "text": "你在微观粒子领域取得重要突破。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10674"
  },
  {
   "eventId": "rmk-10675",
   "text": "你在遗传领域取得重要突破。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10675"
  },
  {
   "eventId": "rmk-10676",
   "text": "你在材料领域取得重要突破。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "10676"
  },
@@ -4412,14 +4814,18 @@
  {
   "eventId": "rmk-10679",
   "text": "你获得了诺贝尔物理学奖。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "nobel-prize"
+  ],
   "source": "remake",
   "sourceRef": "10679"
  },
  {
   "eventId": "rmk-10680",
   "text": "你获得了诺贝尔生理学或医学奖。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "nobel-prize"
+  ],
   "source": "remake",
   "sourceRef": "10680"
  },
@@ -4447,14 +4853,18 @@
  {
   "eventId": "rmk-10684",
   "text": "你决定将你的遗产都捐赠给母校。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "estate-donation"
+  ],
   "source": "remake",
   "sourceRef": "10684"
  },
  {
   "eventId": "rmk-10685",
   "text": "你决定将你的遗产都捐赠给中国大学用于建设。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "estate-donation"
+  ],
   "source": "remake",
   "sourceRef": "10685"
  },
@@ -4776,14 +5186,18 @@
  {
   "eventId": "rmk-10731",
   "text": "你假期去了上海和香港玩。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "vacation-travel"
+  ],
   "source": "remake",
   "sourceRef": "10731"
  },
  {
   "eventId": "rmk-10732",
   "text": "你假期去西藏旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "vacation-travel"
+  ],
   "source": "remake",
   "sourceRef": "10732"
  },
@@ -4825,7 +5239,9 @@
  {
   "eventId": "rmk-10738",
   "text": "你的工作并不像其他人盛传的那种996，下午下班后你还去健身。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "overwork"
+  ],
   "source": "remake",
   "sourceRef": "10738"
  },
@@ -4846,7 +5262,9 @@
  {
   "eventId": "rmk-10741",
   "text": "普普通通的社畜生活。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "overwork"
+  ],
   "source": "remake",
   "sourceRef": "10741"
  },
@@ -4881,14 +5299,18 @@
  {
   "eventId": "rmk-10746",
   "text": "你升职了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "promotion"
+  ],
   "source": "remake",
   "sourceRef": "10746"
  },
  {
   "eventId": "rmk-10747",
   "text": "你又升职了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "promotion"
+  ],
   "source": "remake",
   "sourceRef": "10747"
  },
@@ -4958,21 +5380,27 @@
  {
   "eventId": "rmk-10757",
   "text": "你去黄山旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10757"
  },
  {
   "eventId": "rmk-10758",
   "text": "你请了年假一口气游玩了五岳。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10758"
  },
  {
   "eventId": "rmk-10759",
   "text": "你去三亚旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "travel"
+  ],
   "source": "remake",
   "sourceRef": "10759"
  },
@@ -5021,7 +5449,9 @@
  {
   "eventId": "rmk-10766",
   "text": "你参加了公司里的斯诺克比赛。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment"
+  ],
   "source": "remake",
   "sourceRef": "10766"
  },
@@ -5042,7 +5472,9 @@
  {
   "eventId": "rmk-10769",
   "text": "你退休了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment"
+  ],
   "source": "remake",
   "sourceRef": "10769"
  },
@@ -5154,14 +5586,18 @@
  {
   "eventId": "rmk-10785",
   "text": "你患上了严重的急性肠胃炎。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "illness"
+  ],
   "source": "remake",
   "sourceRef": "10785"
  },
  {
   "eventId": "rmk-10786",
   "text": "你突发过敏性哮喘。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "illness"
+  ],
   "source": "remake",
   "sourceRef": "10786"
  },
@@ -5182,14 +5618,18 @@
  {
   "eventId": "rmk-10790",
   "text": "你感觉到衰老，很容易疲惫。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "aging"
+  ],
   "source": "remake",
   "sourceRef": "10790"
  },
  {
   "eventId": "rmk-10791",
   "text": "你的胃口越来越小，感觉时间过得越来越快。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "aging"
+  ],
   "source": "remake",
   "sourceRef": "10791"
  },
@@ -5539,14 +5979,18 @@
  {
   "eventId": "rmk-10841",
   "text": "时间跳跃。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "time-travel"
+  ],
   "source": "remake",
   "sourceRef": "10841"
  },
  {
   "eventId": "rmk-10842",
   "text": "时空错乱，你中途被抛出。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "time-travel"
+  ],
   "source": "remake",
   "sourceRef": "10842"
  },
@@ -5595,14 +6039,18 @@
  {
   "eventId": "rmk-10849",
   "text": "你的识字量达到了2000。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "literacy-milestone"
+  ],
   "source": "remake",
   "sourceRef": "10849"
  },
  {
   "eventId": "rmk-10850",
   "text": "你的识字量达到了1500。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "literacy-milestone"
+  ],
   "source": "remake",
   "sourceRef": "10850"
  },
@@ -5644,14 +6092,18 @@
  {
   "eventId": "rmk-10856",
   "text": "你的识字量达到了300。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "literacy-milestone"
+  ],
   "source": "remake",
   "sourceRef": "10856"
  },
  {
   "eventId": "rmk-10857",
   "text": "你的识字量达到了500。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "literacy-milestone"
+  ],
   "source": "remake",
   "sourceRef": "10857"
  },
@@ -5679,14 +6131,18 @@
  {
   "eventId": "rmk-10861",
   "text": "上课时，你很乖，坐姿端正。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "classroom-behavior"
+  ],
   "source": "remake",
   "sourceRef": "10861"
  },
  {
   "eventId": "rmk-10862",
   "text": "上课时，你经常偷偷溜出教室。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "classroom-behavior"
+  ],
   "source": "remake",
   "sourceRef": "10862"
  },
@@ -5742,14 +6198,18 @@
  {
   "eventId": "rmk-10870",
   "text": "你上了个普通小学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "elementary-school"
+  ],
   "source": "remake",
   "sourceRef": "10870"
  },
  {
   "eventId": "rmk-10871",
   "text": "你上了个名牌小学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "elementary-school"
+  ],
   "source": "remake",
   "sourceRef": "10871"
  },
@@ -5854,21 +6314,27 @@
  {
   "eventId": "rmk-10887",
   "text": "你第一次因为犯错被罚写检查。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "school-punishment"
+  ],
   "source": "remake",
   "sourceRef": "10887"
  },
  {
   "eventId": "rmk-10888",
   "text": "你第一次因为犯错被罚站。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "school-punishment"
+  ],
   "source": "remake",
   "sourceRef": "10888"
  },
  {
   "eventId": "rmk-10889",
   "text": "你第一次因为犯错被罚抄课文。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "school-punishment"
+  ],
   "source": "remake",
   "sourceRef": "10889"
  },
@@ -5987,7 +6453,9 @@
  {
   "eventId": "rmk-10907",
   "text": "你家开始养狗。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-dog"
+  ],
   "source": "remake",
   "sourceRef": "10907"
  },
@@ -6001,7 +6469,9 @@
  {
   "eventId": "rmk-10909",
   "text": "你家的狗意外死亡。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "family-dog"
+  ],
   "source": "remake",
   "sourceRef": "10909"
  },
@@ -6106,14 +6576,18 @@
  {
   "eventId": "rmk-10924",
   "text": "你每天做作业都要做到凌晨。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "late-night-homework"
+  ],
   "source": "remake",
   "sourceRef": "10924"
  },
  {
   "eventId": "rmk-10925",
   "text": "你每天做作业都要做到深夜。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "late-night-homework"
+  ],
   "source": "remake",
   "sourceRef": "10925"
  },
@@ -6211,21 +6685,27 @@
  {
   "eventId": "rmk-10939",
   "text": "你被体校教练挖走。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "10939"
  },
  {
   "eventId": "rmk-10940",
   "text": "你升入普通初中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "10940"
  },
  {
   "eventId": "rmk-10941",
   "text": "你升入名牌初中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "10941"
  },
@@ -6239,28 +6719,36 @@
  {
   "eventId": "rmk-10943",
   "text": "你中考没有考好。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "high-school-admission"
+  ],
   "source": "remake",
   "sourceRef": "10943"
  },
  {
   "eventId": "rmk-10944",
   "text": "你考到了一所重点高中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "high-school-admission"
+  ],
   "source": "remake",
   "sourceRef": "10944"
  },
  {
   "eventId": "rmk-10945",
   "text": "你考到了一所普通高中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "high-school-admission"
+  ],
   "source": "remake",
   "sourceRef": "10945"
  },
  {
   "eventId": "rmk-10946",
   "text": "你考上了人大附中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "high-school-admission"
+  ],
   "source": "remake",
   "sourceRef": "10946"
  },
@@ -6281,14 +6769,18 @@
  {
   "eventId": "rmk-10949",
   "text": "参加选秀。没有能力砸钱，迅速被淘汰。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "idol-debut"
+  ],
   "source": "remake",
   "sourceRef": "10949"
  },
  {
   "eventId": "rmk-10950",
   "text": "加入年轻艺人团体出道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "idol-debut"
+  ],
   "source": "remake",
   "sourceRef": "10950"
  },
@@ -6302,42 +6794,54 @@
  {
   "eventId": "rmk-10952",
   "text": "你转行做颜值主播。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "career-change"
+  ],
   "source": "remake",
   "sourceRef": "10952"
  },
  {
   "eventId": "rmk-10953",
   "text": "你转行从事短视频生产行业。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "career-change"
+  ],
   "source": "remake",
   "sourceRef": "10953"
  },
  {
   "eventId": "rmk-10954",
   "text": "你转行做虚拟主播。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "career-change"
+  ],
   "source": "remake",
   "sourceRef": "10954"
  },
  {
   "eventId": "rmk-10955",
   "text": "你转行从事动漫UP主行业。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "career-change"
+  ],
   "source": "remake",
   "sourceRef": "10955"
  },
  {
   "eventId": "rmk-10956",
   "text": "你靠卖肉和开网店维持收入。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "career-change"
+  ],
   "source": "remake",
   "sourceRef": "10956"
  },
  {
   "eventId": "rmk-10957",
   "text": "你靠人傻钱多二次元维持生计。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "idol-stardom"
+  ],
   "source": "remake",
   "sourceRef": "10957"
  },
@@ -6351,21 +6855,29 @@
  {
   "eventId": "rmk-10959",
   "text": "你参与选秀节目，一举爆红。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "idol-group-center"
+  ],
   "source": "remake",
   "sourceRef": "10959"
  },
  {
   "eventId": "rmk-10960",
   "text": "你成为最热门的少年天团C位。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "idol-group-center",
+   "idol-stardom"
+  ],
   "source": "remake",
   "sourceRef": "10960"
  },
  {
   "eventId": "rmk-10961",
   "text": "你成为最热门的少女天团C位。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "idol-group-center",
+   "idol-stardom"
+  ],
   "source": "remake",
   "sourceRef": "10961"
  },
@@ -6456,14 +6968,18 @@
  {
   "eventId": "rmk-10974",
   "text": "你谈了一个女朋友。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10974"
  },
  {
   "eventId": "rmk-10975",
   "text": "你谈了一个男朋友。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "10975"
  },
@@ -6512,14 +7028,18 @@
  {
   "eventId": "rmk-10982",
   "text": "你的朋友很少。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "social-circle"
+  ],
   "source": "remake",
   "sourceRef": "10982"
  },
  {
   "eventId": "rmk-10983",
   "text": "你的朋友很多。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "social-circle"
+  ],
   "source": "remake",
   "sourceRef": "10983"
  },
@@ -6561,14 +7081,18 @@
  {
   "eventId": "rmk-10989",
   "text": "你买小卖部的饮料中了再来一瓶，中的打开又中了再来一瓶。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "school-shop-lottery"
+  ],
   "source": "remake",
   "sourceRef": "10989"
  },
  {
   "eventId": "rmk-10990",
   "text": "你在学校小卖部买过很多次饮料，从来没中过奖。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "school-shop-lottery"
+  ],
   "source": "remake",
   "sourceRef": "10990"
  },
@@ -6589,112 +7113,144 @@
  {
   "eventId": "rmk-10993",
   "text": "你做了MBTI测试，发现自己是INFP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "10993"
  },
  {
   "eventId": "rmk-10994",
   "text": "你做了MBTI测试，发现自己是INTP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "10994"
  },
  {
   "eventId": "rmk-10995",
   "text": "你做了MBTI测试，发现自己是INFJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "10995"
  },
  {
   "eventId": "rmk-10996",
   "text": "你做了MBTI测试，发现自己是ENTP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "10996"
  },
  {
   "eventId": "rmk-10997",
   "text": "你做了MBTI测试，发现自己是INTJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "10997"
  },
  {
   "eventId": "rmk-10998",
   "text": "你做了MBTI测试，发现自己是ENFP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "10998"
  },
  {
   "eventId": "rmk-10999",
   "text": "你做了MBTI测试，发现自己是ENFJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "10999"
  },
  {
   "eventId": "rmk-11000",
   "text": "你做了MBTI测试，发现自己是ENTJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11000"
  },
  {
   "eventId": "rmk-11001",
   "text": "你做了MBTI测试，发现自己是ISFP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11001"
  },
  {
   "eventId": "rmk-11002",
   "text": "你做了MBTI测试，发现自己是ISFJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11002"
  },
  {
   "eventId": "rmk-11003",
   "text": "你做了MBTI测试，发现自己是ISTP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11003"
  },
  {
   "eventId": "rmk-11004",
   "text": "你做了MBTI测试，发现自己是ISTJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11004"
  },
  {
   "eventId": "rmk-11005",
   "text": "你做了MBTI测试，发现自己是ESFP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11005"
  },
  {
   "eventId": "rmk-11006",
   "text": "你做了MBTI测试，发现自己是ESTP。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11006"
  },
  {
   "eventId": "rmk-11007",
   "text": "你做了MBTI测试，发现自己是ESFJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11007"
  },
  {
   "eventId": "rmk-11008",
   "text": "你做了MBTI测试，发现自己是ESTJ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mbti-test"
+  ],
   "source": "remake",
   "sourceRef": "11008"
  },
@@ -6743,35 +7299,45 @@
  {
   "eventId": "rmk-11015",
   "text": "学校食堂推出新菜：番茄炒西红柿。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cafeteria-new-dish"
+  ],
   "source": "remake",
   "sourceRef": "11015"
  },
  {
   "eventId": "rmk-11016",
   "text": "学校食堂推出新菜：去肉牛肉面。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cafeteria-new-dish"
+  ],
   "source": "remake",
   "sourceRef": "11016"
  },
  {
   "eventId": "rmk-11017",
   "text": "学校食堂推出新菜：青椒炒草莓。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cafeteria-new-dish"
+  ],
   "source": "remake",
   "sourceRef": "11017"
  },
  {
   "eventId": "rmk-11018",
   "text": "学校食堂推出新菜：酸梅汤豆腐脑。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cafeteria-new-dish"
+  ],
   "source": "remake",
   "sourceRef": "11018"
  },
  {
   "eventId": "rmk-11019",
   "text": "学校食堂推出新菜：可乐烧黄瓜。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cafeteria-new-dish"
+  ],
   "source": "remake",
   "sourceRef": "11019"
  },
@@ -6799,21 +7365,27 @@
  {
   "eventId": "rmk-11023",
   "text": "你和一个老师闹了很大矛盾，心态爆炸。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "teacher-conflict"
+  ],
   "source": "remake",
   "sourceRef": "11023"
  },
  {
   "eventId": "rmk-11024",
   "text": "你脑力有限，跟不上课程。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "academic-struggle"
+  ],
   "source": "remake",
   "sourceRef": "11024"
  },
  {
   "eventId": "rmk-11025",
   "text": "你身体不好，经常请假去医院。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "illness"
+  ],
   "source": "remake",
   "sourceRef": "11025"
  },
@@ -7107,7 +7679,9 @@
  {
   "eventId": "rmk-11067",
   "text": "你考上了少年班，提前步入大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11067"
  },
@@ -7121,56 +7695,72 @@
  {
   "eventId": "rmk-11069",
   "text": "你出国留学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11069"
  },
  {
   "eventId": "rmk-11070",
   "text": "你前往哈佛大学留学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11070"
  },
  {
   "eventId": "rmk-11071",
   "text": "你考上了清华大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11071"
  },
  {
   "eventId": "rmk-11072",
   "text": "你考上了北京大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11072"
  },
  {
   "eventId": "rmk-11073",
   "text": "你被保送清华大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11073"
  },
  {
   "eventId": "rmk-11074",
   "text": "你被保送北京大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11074"
  },
  {
   "eventId": "rmk-11075",
   "text": "你考上一所985大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11075"
  },
  {
   "eventId": "rmk-11076",
   "text": "你考上一所211大学。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "university-admission"
+  ],
   "source": "remake",
   "sourceRef": "11076"
  },
@@ -7184,63 +7774,81 @@
  {
   "eventId": "rmk-11078",
   "text": "高考结束，你们班一本率100%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-first-tier-rate"
+  ],
   "source": "remake",
   "sourceRef": "11078"
  },
  {
   "eventId": "rmk-11079",
   "text": "高考结束，你们班一本率74%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-first-tier-rate"
+  ],
   "source": "remake",
   "sourceRef": "11079"
  },
  {
   "eventId": "rmk-11080",
   "text": "高考结束，你们班一本率67%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-first-tier-rate"
+  ],
   "source": "remake",
   "sourceRef": "11080"
  },
  {
   "eventId": "rmk-11081",
   "text": "高考结束，你们班一本率50%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-first-tier-rate"
+  ],
   "source": "remake",
   "sourceRef": "11081"
  },
  {
   "eventId": "rmk-11082",
   "text": "高考结束，你们班一本率92%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-first-tier-rate"
+  ],
   "source": "remake",
   "sourceRef": "11082"
  },
  {
   "eventId": "rmk-11083",
   "text": "高考结束，你们班一本率80%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-first-tier-rate"
+  ],
   "source": "remake",
   "sourceRef": "11083"
  },
  {
   "eventId": "rmk-11084",
   "text": "高考结束，你们班一本率35%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "class-first-tier-rate"
+  ],
   "source": "remake",
   "sourceRef": "11084"
  },
  {
   "eventId": "rmk-11085",
   "text": "高考结束，你们班一本率40%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "gaokao-result"
+  ],
   "source": "remake",
   "sourceRef": "11085"
  },
  {
   "eventId": "rmk-11086",
   "text": "高考结束，你们班一本率25%。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "gaokao-result"
+  ],
   "source": "remake",
   "sourceRef": "11086"
  },
@@ -7254,14 +7862,18 @@
  {
   "eventId": "rmk-11088",
   "text": "你和一个粉丝开始谈恋爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "11088"
  },
  {
   "eventId": "rmk-11089",
   "text": "你和多个粉丝谈恋爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "11089"
  },
@@ -7289,21 +7901,27 @@
  {
   "eventId": "rmk-11093",
   "text": "你结婚了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "11093"
  },
  {
   "eventId": "rmk-11094",
   "text": "普通的大学生活。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "11094"
  },
  {
   "eventId": "rmk-11095",
   "text": "你的生活和高中一样卷，抓紧各种时间看书。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "11095"
  },
@@ -7324,42 +7942,54 @@
  {
   "eventId": "rmk-11098",
   "text": "你加入了好几个社团，但参加社团活动的时间并不多。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "club-joining"
+  ],
   "source": "remake",
   "sourceRef": "11098"
  },
  {
   "eventId": "rmk-11099",
   "text": "你加入了不少社团，课余生活很丰富。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "club-joining"
+  ],
   "source": "remake",
   "sourceRef": "11099"
  },
  {
   "eventId": "rmk-11100",
   "text": "你的绩点不错。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "good-grades"
+  ],
   "source": "remake",
   "sourceRef": "11100"
  },
  {
   "eventId": "rmk-11101",
   "text": "你的绩点不好。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "good-grades"
+  ],
   "source": "remake",
   "sourceRef": "11101"
  },
  {
   "eventId": "rmk-11102",
   "text": "你的绩点很棒。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "good-grades"
+  ],
   "source": "remake",
   "sourceRef": "11102"
  },
  {
   "eventId": "rmk-11103",
   "text": "你保研了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "good-grades"
+  ],
   "source": "remake",
   "sourceRef": "11103"
  },
@@ -7401,35 +8031,45 @@
  {
   "eventId": "rmk-11109",
   "text": "你挂了好几科。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "academic-failure"
+  ],
   "source": "remake",
   "sourceRef": "11109"
  },
  {
   "eventId": "rmk-11110",
   "text": "你通过了英语和计算机等级考试。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "academic-achievement"
+  ],
   "source": "remake",
   "sourceRef": "11110"
  },
  {
   "eventId": "rmk-11111",
   "text": "你一年内谈了三次恋爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "11111"
  },
  {
   "eventId": "rmk-11112",
   "text": "你和一个同班同学谈恋爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "11112"
  },
  {
   "eventId": "rmk-11113",
   "text": "你一直没谈恋爱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "11113"
  },
@@ -7457,70 +8097,110 @@
  {
   "eventId": "rmk-11117",
   "text": "学校里总是有各种名企来招人。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11117"
  },
  {
   "eventId": "rmk-11118",
   "text": "你的同学少有出生寒门，多是富二代、官二代、学二代。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11118"
  },
  {
   "eventId": "rmk-11119",
   "text": "大佬云集，你感到自己仿佛不再那么出众。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11119"
  },
  {
   "eventId": "rmk-11120",
   "text": "你的视野开阔了许多，很多想法都和在国内时不同。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11120"
  },
  {
   "eventId": "rmk-11121",
   "text": "你很早就开始寻找和联系导师。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11121"
  },
  {
   "eventId": "rmk-11122",
   "text": "你开始读研。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "employment",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11122"
  },
  {
   "eventId": "rmk-11123",
   "text": "你成为了打工人。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "graduate-school",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11123"
  },
  {
   "eventId": "rmk-11124",
   "text": "你开始创业。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "graduate-school",
+   "employment",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11124"
  },
  {
   "eventId": "rmk-11125",
   "text": "你开始考公务员。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "graduate-school",
+   "employment",
+   "entrepreneurship"
+  ],
   "source": "remake",
   "sourceRef": "11125"
  },
  {
   "eventId": "rmk-11126",
   "text": "你没有考上公务员。\n你成为了打工人。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "graduate-school",
+   "entrepreneurship",
+   "civil-service-exam"
+  ],
   "source": "remake",
   "sourceRef": "11126"
  },
@@ -7541,28 +8221,36 @@
  {
   "eventId": "rmk-11129",
   "text": "你看上了对方，但对方看不上你。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "blind-date-outcome"
+  ],
   "source": "remake",
   "sourceRef": "11129"
  },
  {
   "eventId": "rmk-11130",
   "text": "对方看上了你，但你看不上对方。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "blind-date-outcome"
+  ],
   "source": "remake",
   "sourceRef": "11130"
  },
  {
   "eventId": "rmk-11131",
   "text": "你开始处对象。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "blind-date-outcome"
+  ],
   "source": "remake",
   "sourceRef": "11131"
  },
  {
   "eventId": "rmk-11132",
   "text": "你找不到对象，至今单身。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "blind-date-outcome"
+  ],
   "source": "remake",
   "sourceRef": "11132"
  },
@@ -7639,21 +8327,27 @@
  {
   "eventId": "rmk-11143",
   "text": "年会上，你抽奖抽到一台iphoneZ。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "lottery-prize"
+  ],
   "source": "remake",
   "sourceRef": "11143"
  },
  {
   "eventId": "rmk-11144",
   "text": "年会上，你抽到一张玛莎拉蒂5元代金券。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "lottery-prize"
+  ],
   "source": "remake",
   "sourceRef": "11144"
  },
  {
   "eventId": "rmk-11145",
   "text": "年会上，你抽到少量现金。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "lottery-prize"
+  ],
   "source": "remake",
   "sourceRef": "11145"
  },
@@ -7674,14 +8368,18 @@
  {
   "eventId": "rmk-11148",
   "text": "公司的一位领导因为涉嫌性侵被捕了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "leader-arrested"
+  ],
   "source": "remake",
   "sourceRef": "11148"
  },
  {
   "eventId": "rmk-11149",
   "text": "公司的一位领导因为涉嫌经济犯罪被捕了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "leader-arrested"
+  ],
   "source": "remake",
   "sourceRef": "11149"
  },
@@ -7702,35 +8400,45 @@
  {
   "eventId": "rmk-11152",
   "text": "paper日常。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-life"
+  ],
   "source": "remake",
   "sourceRef": "11152"
  },
  {
   "eventId": "rmk-11153",
   "text": "给导师打杂日常。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-life"
+  ],
   "source": "remake",
   "sourceRef": "11153"
  },
  {
   "eventId": "rmk-11154",
   "text": "你一天到晚泡在实验室里。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-life"
+  ],
   "source": "remake",
   "sourceRef": "11154"
  },
  {
   "eventId": "rmk-11155",
   "text": "你正式步入科研。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-life"
+  ],
   "source": "remake",
   "sourceRef": "11155"
  },
  {
   "eventId": "rmk-11156",
   "text": "paper日常。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "research-life"
+  ],
   "source": "remake",
   "sourceRef": "11156"
  },
@@ -7772,14 +8480,18 @@
  {
   "eventId": "rmk-11162",
   "text": "你留校担任讲师。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "teaching-career"
+  ],
   "source": "remake",
   "sourceRef": "11162"
  },
  {
   "eventId": "rmk-11163",
   "text": "你前往一所普通高校当老师。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "teaching-career"
+  ],
   "source": "remake",
   "sourceRef": "11163"
  },
@@ -7835,14 +8547,18 @@
  {
   "eventId": "rmk-11171",
   "text": "你结婚了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "romance"
+  ],
   "source": "remake",
   "sourceRef": "11171"
  },
  {
   "eventId": "rmk-11172",
   "text": "你创业失败。\n家人支持你继续创业。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "entrepreneurship"
+  ],
   "source": "remake",
   "sourceRef": "11172"
  },
@@ -7856,35 +8572,45 @@
  {
   "eventId": "rmk-11174",
   "text": "你开了一家互联网公司。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "entrepreneurship"
+  ],
   "source": "remake",
   "sourceRef": "11174"
  },
  {
   "eventId": "rmk-11175",
   "text": "你开了一家金融公司。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "entrepreneurship"
+  ],
   "source": "remake",
   "sourceRef": "11175"
  },
  {
   "eventId": "rmk-11176",
   "text": "你开了一家二次元公司。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "entrepreneurship"
+  ],
   "source": "remake",
   "sourceRef": "11176"
  },
  {
   "eventId": "rmk-11177",
   "text": "你开了一家实业公司。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "company-founding"
+  ],
   "source": "remake",
   "sourceRef": "11177"
  },
  {
   "eventId": "rmk-11178",
   "text": "你开了一家新技术产业公司。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "company-founding"
+  ],
   "source": "remake",
   "sourceRef": "11178"
  },
@@ -7961,49 +8687,66 @@
  {
   "eventId": "rmk-11189",
   "text": "你养了一条鱼。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-bird",
+   "pet-cat"
+  ],
   "source": "remake",
   "sourceRef": "11189"
  },
  {
   "eventId": "rmk-11190",
   "text": "你养了一只鸟。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-bird"
+  ],
   "source": "remake",
   "sourceRef": "11190"
  },
  {
   "eventId": "rmk-11191",
   "text": "你养了一只乌龟。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-bird"
+  ],
   "source": "remake",
   "sourceRef": "11191"
  },
  {
   "eventId": "rmk-11192",
   "text": "你养了一只仓鼠。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-bird"
+  ],
   "source": "remake",
   "sourceRef": "11192"
  },
  {
   "eventId": "rmk-11193",
   "text": "你养了一只猫。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-bird",
+   "pet-cat"
+  ],
   "source": "remake",
   "sourceRef": "11193"
  },
  {
   "eventId": "rmk-11194",
   "text": "你养了一只狗。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-bird",
+   "pet-cat"
+  ],
   "source": "remake",
   "sourceRef": "11194"
  },
  {
   "eventId": "rmk-11195",
   "text": "你养了一只守宫。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pet-bird"
+  ],
   "source": "remake",
   "sourceRef": "11195"
  },
@@ -8052,7 +8795,9 @@
  {
   "eventId": "rmk-11202",
   "text": "你没有时间上课，时间表安排得很满。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "education"
+  ],
   "source": "remake",
   "sourceRef": "11202"
  },
@@ -8066,14 +8811,18 @@
  {
   "eventId": "rmk-11204",
   "text": "你在一次拍戏过程中意外身故。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11204"
  },
  {
   "eventId": "rmk-11205",
   "text": "你在一次拍戏过程中划破了手指，上了微博热搜。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "filming-injury"
+  ],
   "source": "remake",
   "sourceRef": "11205"
  },
@@ -8157,42 +8906,58 @@
  {
   "eventId": "rmk-11217",
   "text": "父亲因车祸去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death",
+   "car-accident"
+  ],
   "source": "remake",
   "sourceRef": "11217"
  },
  {
   "eventId": "rmk-11218",
   "text": "母亲突发心脏病去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death",
+   "heart-attack"
+  ],
   "source": "remake",
   "sourceRef": "11218"
  },
  {
   "eventId": "rmk-11219",
   "text": "你遭遇车祸去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death",
+   "car-accident"
+  ],
   "source": "remake",
   "sourceRef": "11219"
  },
  {
   "eventId": "rmk-11220",
   "text": "你突发心脏病去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death",
+   "heart-attack"
+  ],
   "source": "remake",
   "sourceRef": "11220"
  },
  {
   "eventId": "rmk-11221",
   "text": "你位列年度艺人排行第3。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "annual-ranking"
+  ],
   "source": "remake",
   "sourceRef": "11221"
  },
  {
   "eventId": "rmk-11222",
   "text": "你名列年度福布斯十大中国名人。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "annual-ranking"
+  ],
   "source": "remake",
   "sourceRef": "11222"
  },
@@ -8206,7 +8971,9 @@
  {
   "eventId": "rmk-11224",
   "text": "很多名牌都来找你拍广告。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "entertainment-crackdown"
+  ],
   "source": "remake",
   "sourceRef": "11224"
  },
@@ -8234,7 +9001,9 @@
  {
   "eventId": "rmk-11228",
   "text": "国家开始打击娱乐圈。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "entertainment-crackdown"
+  ],
   "source": "remake",
   "sourceRef": "11228"
  },
@@ -8248,35 +9017,45 @@
  {
   "eventId": "rmk-11230",
   "text": "你因涉嫌性侵被捕。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11230"
  },
  {
   "eventId": "rmk-11231",
   "text": "你被判十年监禁，正式入狱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11231"
  },
  {
   "eventId": "rmk-11232",
   "text": "枯燥的监狱生活。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11232"
  },
  {
   "eventId": "rmk-11233",
   "text": "你出狱了。\n但过往的一切都飘散如烟。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11233"
  },
  {
   "eventId": "rmk-11234",
   "text": "你减刑提前出狱。\n但过往的一切都飘散如烟。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11234"
  },
@@ -8311,42 +9090,54 @@
  {
   "eventId": "rmk-11239",
   "text": "你怀孕了，公司找借口把你辞退了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "pregnancy"
+  ],
   "source": "remake",
   "sourceRef": "11239"
  },
  {
   "eventId": "rmk-11240",
   "text": "你们的孩子出生了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "childbirth"
+  ],
   "source": "remake",
   "sourceRef": "11240"
  },
  {
   "eventId": "rmk-11241",
   "text": "你们的二胎出生了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "childbirth"
+  ],
   "source": "remake",
   "sourceRef": "11241"
  },
  {
   "eventId": "rmk-11242",
   "text": "你们的二胎出生了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "childbirth"
+  ],
   "source": "remake",
   "sourceRef": "11242"
  },
  {
   "eventId": "rmk-11243",
   "text": "你们的三胎出生了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "childbirth"
+  ],
   "source": "remake",
   "sourceRef": "11243"
  },
  {
   "eventId": "rmk-11244",
   "text": "你们的三胎出生了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "childbirth"
+  ],
   "source": "remake",
   "sourceRef": "11244"
  },
@@ -8374,14 +9165,18 @@
  {
   "eventId": "rmk-11248",
   "text": "工作很忙，你很难有时间照顾孩子。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "work-family-balance"
+  ],
   "source": "remake",
   "sourceRef": "11248"
  },
  {
   "eventId": "rmk-11249",
   "text": "公司占据了你的私人家庭时间，但你无能为力。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "work-family-balance"
+  ],
   "source": "remake",
   "sourceRef": "11249"
  },
@@ -8416,7 +9211,9 @@
  {
   "eventId": "rmk-11254",
   "text": "你经常陪孩子玩。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "work-family-balance"
+  ],
   "source": "remake",
   "sourceRef": "11254"
  },
@@ -8430,35 +9227,45 @@
  {
   "eventId": "rmk-11256",
   "text": "你财务自由，退居幕后。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "active-work"
+  ],
   "source": "remake",
   "sourceRef": "11256"
  },
  {
   "eventId": "rmk-11257",
   "text": "你的父亲去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "parents-death"
+  ],
   "source": "remake",
   "sourceRef": "11257"
  },
  {
   "eventId": "rmk-11258",
   "text": "你的母亲去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "parents-death"
+  ],
   "source": "remake",
   "sourceRef": "11258"
  },
  {
   "eventId": "rmk-11259",
   "text": "你当上了副教授。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "academic-rank"
+  ],
   "source": "remake",
   "sourceRef": "11259"
  },
  {
   "eventId": "rmk-11260",
   "text": "你当上了正教授。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "academic-rank"
+  ],
   "source": "remake",
   "sourceRef": "11260"
  },
@@ -8493,28 +9300,36 @@
  {
   "eventId": "rmk-11265",
   "text": "你前往太空旅行。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-travel"
+  ],
   "source": "remake",
   "sourceRef": "11265"
  },
  {
   "eventId": "rmk-11266",
   "text": "你前往月球旅行。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-travel"
+  ],
   "source": "remake",
   "sourceRef": "11266"
  },
  {
   "eventId": "rmk-11267",
   "text": "你前往火星旅行。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-travel-death"
+  ],
   "source": "remake",
   "sourceRef": "11267"
  },
  {
   "eventId": "rmk-11268",
   "text": "你在太空旅行中意外身亡。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-travel-death"
+  ],
   "source": "remake",
   "sourceRef": "11268"
  },
@@ -8577,28 +9392,36 @@
  {
   "eventId": "rmk-11277",
   "text": "因为你颜值过高，有个嫉妒的人突然从天而降把你杀了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11277"
  },
  {
   "eventId": "rmk-11278",
   "text": "你被一个骗子骗得倾家荡产。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11278"
  },
  {
   "eventId": "rmk-11279",
   "text": "你升官了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11279"
  },
  {
   "eventId": "rmk-11280",
   "text": "你经常在网上晒生活。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11280"
  },
@@ -8640,7 +9463,9 @@
  {
   "eventId": "rmk-11286",
   "text": "你的生活日新月异，感觉时代飞速前进着。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11286"
  },
@@ -8696,14 +9521,18 @@
  {
   "eventId": "rmk-11294",
   "text": "你离婚了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "marriage-status"
+  ],
   "source": "remake",
   "sourceRef": "11294"
  },
  {
   "eventId": "rmk-11295",
   "text": "你的爱人去世了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "marriage-status"
+  ],
   "source": "remake",
   "sourceRef": "11295"
  },
@@ -8731,7 +9560,9 @@
  {
   "eventId": "rmk-11299",
   "text": "超级核战争，世界毁灭了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "world-war"
+  ],
   "source": "remake",
   "sourceRef": "11299"
  },
@@ -8773,14 +9604,18 @@
  {
   "eventId": "rmk-11305",
   "text": "癌症被攻克了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cancer-cure"
+  ],
   "source": "remake",
   "sourceRef": "11305"
  },
  {
   "eventId": "rmk-11306",
   "text": "你因为癌症去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cancer-cure"
+  ],
   "source": "remake",
   "sourceRef": "11306"
  },
@@ -8794,49 +9629,63 @@
  {
   "eventId": "rmk-11308",
   "text": "你的身体状况越来越差。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11308"
  },
  {
   "eventId": "rmk-11309",
   "text": "你得了不治之症去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11309"
  },
  {
   "eventId": "rmk-11310",
   "text": "你在睡梦中安然离世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11310"
  },
  {
   "eventId": "rmk-11311",
   "text": "你的孩子去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11311"
  },
  {
   "eventId": "rmk-11312",
   "text": "你被人谋杀了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11312"
  },
  {
   "eventId": "rmk-11313",
   "text": "你因抑郁症去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11313"
  },
  {
   "eventId": "rmk-11314",
   "text": "你意外落水身亡。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11314"
  },
@@ -8864,49 +9713,64 @@
  {
   "eventId": "rmk-11318",
   "text": "你因为受贿被逮捕。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "bribery-arrest"
+  ],
   "source": "remake",
   "sourceRef": "11318"
  },
  {
   "eventId": "rmk-11319",
   "text": "因数额巨大，你被判处终身监禁。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11319"
  },
  {
   "eventId": "rmk-11320",
   "text": "监狱生活。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11320"
  },
  {
   "eventId": "rmk-11321",
   "text": "你获得了减刑，提前出狱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11321"
  },
  {
   "eventId": "rmk-11322",
   "text": "你获得了减刑，提前出狱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment"
+  ],
   "source": "remake",
   "sourceRef": "11322"
  },
  {
   "eventId": "rmk-11323",
   "text": "你在狱中被人打死。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "imprisonment",
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11323"
  },
  {
   "eventId": "rmk-11324",
   "text": "你因病去世。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "11324"
  },
@@ -8941,7 +9805,9 @@
  {
   "eventId": "rmk-11329",
   "text": "你一天有半数时间泡在虚拟世界中。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "virtual-world-addiction"
+  ],
   "source": "remake",
   "sourceRef": "11329"
  },
@@ -8955,28 +9821,36 @@
  {
   "eventId": "rmk-11331",
   "text": "你去世界各地旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-settlement"
+  ],
   "source": "remake",
   "sourceRef": "11331"
  },
  {
   "eventId": "rmk-11332",
   "text": "你定居空间站。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-settlement"
+  ],
   "source": "remake",
   "sourceRef": "11332"
  },
  {
   "eventId": "rmk-11333",
   "text": "你定居月球。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-settlement"
+  ],
   "source": "remake",
   "sourceRef": "11333"
  },
  {
   "eventId": "rmk-11334",
   "text": "你定居火星。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "space-settlement"
+  ],
   "source": "remake",
   "sourceRef": "11334"
  },
@@ -9137,70 +10011,92 @@
  {
   "eventId": "rmk-11357",
   "text": "你的丈夫对你始终如一。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11357"
  },
  {
   "eventId": "rmk-11358",
   "text": "结婚周年纪念日，你们一家出去旅游。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage",
+   "family-time"
+  ],
   "source": "remake",
   "sourceRef": "11358"
  },
  {
   "eventId": "rmk-11359",
   "text": "丈夫的父母通情达理，和你关系如同朋友。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11359"
  },
  {
   "eventId": "rmk-11360",
   "text": "闺蜜向你吐槽她的丈夫多么不好。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11360"
  },
  {
   "eventId": "rmk-11361",
   "text": "丈夫做了大多数家务，做菜还特别好吃。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11361"
  },
  {
   "eventId": "rmk-11362",
   "text": "丈夫特别尊重你的意见，大多数家事都请你做决定。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11362"
  },
  {
   "eventId": "rmk-11363",
   "text": "每天睡前你们都会聊很长时间的天。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11363"
  },
  {
   "eventId": "rmk-11364",
   "text": "很少有时间陪伴家人，你有些愧疚。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "husband-marriage",
+   "family-time"
+  ],
   "source": "remake",
   "sourceRef": "11364"
  },
  {
   "eventId": "rmk-11365",
   "text": "你的妻子把行动不便的父母接到你们家里住。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "wife-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11365"
  },
  {
   "eventId": "rmk-11366",
   "text": "你每月都上缴工资给妻子。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "wife-marriage"
+  ],
   "source": "remake",
   "sourceRef": "11366"
  },
@@ -9284,42 +10180,54 @@
  {
   "eventId": "rmk-11378",
   "text": "可能是遗传你，孩子不大聪明的样子。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-intelligence"
+  ],
   "source": "remake",
   "sourceRef": "11378"
  },
  {
   "eventId": "rmk-11379",
   "text": "可能是遗传你，孩子非常聪明。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-intelligence"
+  ],
   "source": "remake",
   "sourceRef": "11379"
  },
  {
   "eventId": "rmk-11380",
   "text": "可能是遗传你，孩子不大好看。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-appearance"
+  ],
   "source": "remake",
   "sourceRef": "11380"
  },
  {
   "eventId": "rmk-11381",
   "text": "可能是遗传你，孩子非常好看。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-appearance"
+  ],
   "source": "remake",
   "sourceRef": "11381"
  },
  {
   "eventId": "rmk-11382",
   "text": "孩子不小心烫伤了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-illness"
+  ],
   "source": "remake",
   "sourceRef": "11382"
  },
  {
   "eventId": "rmk-11383",
   "text": "孩子得了重病，家里花了很多钱。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-illness"
+  ],
   "source": "remake",
   "sourceRef": "11383"
  },
@@ -9354,7 +10262,9 @@
  {
   "eventId": "rmk-11388",
   "text": "孩子成绩退步了，你决定切断孩子的一切娱乐活动。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-academic-performance"
+  ],
   "source": "remake",
   "sourceRef": "11388"
  },
@@ -9389,7 +10299,9 @@
  {
   "eventId": "rmk-11393",
   "text": "孩子的成绩进步了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "child-academic-performance"
+  ],
   "source": "remake",
   "sourceRef": "11393"
  },
@@ -9466,14 +10378,18 @@
  {
   "eventId": "rmk-11404",
   "text": "你感觉自己的知识有些跟不上时代。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "keeping-up-with-times"
+  ],
   "source": "remake",
   "sourceRef": "11404"
  },
  {
   "eventId": "rmk-11405",
   "text": "你总是能跟上时代的潮流。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "keeping-up-with-times"
+  ],
   "source": "remake",
   "sourceRef": "11405"
  },
@@ -9487,21 +10403,27 @@
  {
   "eventId": "rmk-11407",
   "text": "你的精神状况非常不好。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "mental-health"
+  ],
   "source": "remake",
   "sourceRef": "11407"
  },
  {
   "eventId": "rmk-11408",
   "text": "你依然和年轻时一样强壮。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "physical-decline"
+  ],
   "source": "remake",
   "sourceRef": "11408"
  },
  {
   "eventId": "rmk-11409",
   "text": "有健美杂志找你做模特。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "fitness-model"
+  ],
   "source": "remake",
   "sourceRef": "11409"
  },
@@ -9529,14 +10451,18 @@
  {
   "eventId": "rmk-11413",
   "text": "因为相貌不佳，生活中平添了不少麻烦。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "bad-looks"
+  ],
   "source": "remake",
   "sourceRef": "11413"
  },
  {
   "eventId": "rmk-11414",
   "text": "今年考研人数突破1千万。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "postgraduate-exam"
+  ],
   "source": "remake",
   "sourceRef": "11414"
  },
@@ -9795,7 +10721,9 @@
  {
   "eventId": "rmk-11451",
   "text": "你使用魔法棒，变身成了魔法少女。\n你变强了，但从此你要履行身为魔法少女的使命……",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "magical-girl"
+  ],
   "source": "remake",
   "sourceRef": "11451"
  },
@@ -9816,7 +10744,9 @@
  {
   "eventId": "rmk-11454",
   "text": "你不再是少女，魔法棒离开了你寻找下一个主人。\n你的魔法少女生涯结束了，魔力也都消散了，你变回了普通人。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "magical-girl"
+  ],
   "source": "remake",
   "sourceRef": "11454"
  },
@@ -9914,14 +10844,18 @@
  {
   "eventId": "rmk-11468",
   "text": "时光突然倒流了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "time-reversal"
+  ],
   "source": "remake",
   "sourceRef": "11468"
  },
  {
   "eventId": "rmk-11469",
   "text": "你突然回到了年轻的时候。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "time-reversal"
+  ],
   "source": "remake",
   "sourceRef": "11469"
  },
@@ -10138,14 +11072,18 @@
  {
   "eventId": "rmk-11500",
   "text": "你感觉世界日新月异，各种大事不断发生，但好像又都与你的生活无关。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "world-outlook"
+  ],
   "source": "remake",
   "sourceRef": "11500"
  },
  {
   "eventId": "rmk-11501",
   "text": "你感觉世界日新月异，对未来无限可能的那份好奇支持着你继续活下去。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "world-outlook"
+  ],
   "source": "remake",
   "sourceRef": "11501"
  },
@@ -10243,28 +11181,36 @@
  {
   "eventId": "rmk-20340",
   "text": "你喜欢的小师妹在一次外出执行任务中，被一个筑基修士斩杀了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "junior-sister-death"
+  ],
   "source": "remake",
   "sourceRef": "20340"
  },
  {
   "eventId": "rmk-20342",
   "text": "你找到了那个杀害小师妹的修士，并与之战斗。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "junior-sister-death"
+  ],
   "source": "remake",
   "sourceRef": "20342"
  },
  {
   "eventId": "rmk-20344",
   "text": "你参加宗门内部大比。\n在过程中被淘汰。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "sect-tournament"
+  ],
   "source": "remake",
   "sourceRef": "20344"
  },
  {
   "eventId": "rmk-20346",
   "text": "你参加内门弟子大比。\n在过程中被淘汰。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "sect-tournament"
+  ],
   "source": "remake",
   "sourceRef": "20346"
  },
@@ -10278,7 +11224,9 @@
  {
   "eventId": "rmk-20369",
   "text": "你截杀一个金丹修士，不料被其越级反杀。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "death"
+  ],
   "source": "remake",
   "sourceRef": "20369"
  },
@@ -10334,7 +11282,9 @@
  {
   "eventId": "rmk-20567",
   "text": "你遭到了枪击。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "health-crisis"
+  ],
   "source": "remake",
   "sourceRef": "20567"
  },
@@ -10390,14 +11340,18 @@
  {
   "eventId": "rmk-30001",
   "text": "你工作过于劳累，突然晕倒了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "health-crisis"
+  ],
   "source": "remake",
   "sourceRef": "30001"
  },
  {
   "eventId": "rmk-40001",
   "text": "你打开小盒子，获得练气法门，但你发现乞丐给你的《仙脉图录》更加高明，是传说中的太古修行法门。\n你修炼太古法门，突破到净息前期。寿元提升到500年。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40001"
  },
@@ -10411,21 +11365,27 @@
  {
   "eventId": "rmk-40003",
   "text": "你突破到净息中期。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40003"
  },
  {
   "eventId": "rmk-40004",
   "text": "你突破到净息后期。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40004"
  },
  {
   "eventId": "rmk-40005",
   "text": "你突破到净息巅峰。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40005"
  },
@@ -10460,7 +11420,9 @@
  {
   "eventId": "rmk-40010",
   "text": "你进行无垢筑基，实力远胜于寻常筑基。\n你突破到筑基前期。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40010"
  },
@@ -10474,21 +11436,27 @@
  {
   "eventId": "rmk-40012",
   "text": "你突破到筑基中期。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "realm-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40012"
  },
  {
   "eventId": "rmk-40013",
   "text": "你突破到筑基后期。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "realm-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40013"
  },
  {
   "eventId": "rmk-40014",
   "text": "你突破到筑基巅峰。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "realm-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40014"
  },
@@ -10551,7 +11519,9 @@
  {
   "eventId": "rmk-40023",
   "text": "你体内灵息汇聚成丹海，又复归流转周身经脉，形成灵脉。\n你突破到灵脉前期。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40023"
  },
@@ -10572,21 +11542,27 @@
  {
   "eventId": "rmk-40026",
   "text": "你突破到灵脉中期。\n丹海中凝聚出两颗金丹。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40026"
  },
  {
   "eventId": "rmk-40027",
   "text": "你突破到灵脉后期。\n丹海中凝聚出四颗金丹。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40027"
  },
  {
   "eventId": "rmk-40028",
   "text": "你突破到灵脉巅峰。\n丹海中凝聚出八颗金丹。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "cultivation-breakthrough"
+  ],
   "source": "remake",
   "sourceRef": "40028"
  },
@@ -10614,49 +11590,63 @@
  {
   "eventId": "rmk-40032",
   "text": "你遇到一位伪仙境的魂修，他想夺舍你，被你反杀。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "possession"
+  ],
   "source": "remake",
   "sourceRef": "40032"
  },
  {
   "eventId": "rmk-40033",
   "text": "你遇到一位神游境魂修大能，你被夺舍了。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "possession"
+  ],
   "source": "remake",
   "sourceRef": "40033"
  },
  {
   "eventId": "rmk-40034",
   "text": "你悟出了空间大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "40034"
  },
  {
   "eventId": "rmk-40035",
   "text": "你悟出了时间大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "40035"
  },
  {
   "eventId": "rmk-40036",
   "text": "你悟出了混沌大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "40036"
  },
  {
   "eventId": "rmk-40037",
   "text": "你悟出了生命大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "40037"
  },
  {
   "eventId": "rmk-40038",
   "text": "你悟出了毁灭大道。",
-  "conflictKeys": [],
+  "conflictKeys": [
+   "dao-comprehension"
+  ],
   "source": "remake",
   "sourceRef": "40038"
  },

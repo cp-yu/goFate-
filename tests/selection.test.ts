@@ -5,11 +5,14 @@ import {
   excludeConflictingWithKeys,
   excludeEventId,
   filterEligible,
+  recallByPool,
   resolveConflicts,
   sampleAutonomous,
-  sampleCount
+  sampleCount,
+  selectEventPool
 } from '../src/game/events.ts'
-import type { EventDescriptor, EventCountOption } from '../src/shared/types.ts'
+
+import type { EventCountOption, EventDescriptor, EventPools } from '../src/shared/types.ts'
 
 function candidate(eventId: string, probability: number, conflictKeys: string[] = []) {
   return { event: { eventId, text: `事件 ${eventId}`, conflictKeys, source: 'sample' } as EventDescriptor, probability }
@@ -116,5 +119,39 @@ describe('发生前提过滤', () => {
     const scored = [candidate('e-a', 0.5, ['x']), candidate('e-b', 0.9, ['x']), candidate('e-c', 0.2)]
     const kept = resolveConflicts(filterEligible(scored, eligibility, 0.5))
     expect(kept.map((item) => item.event.eventId)).toEqual(['e-a', 'e-c'])
+  })
+})
+
+function event(id: string): EventDescriptor {
+  return { eventId: id, text: `事件 ${id}`, conflictKeys: [], source: 'remake', sourceRef: '1' }
+}
+
+const pools: EventPools = {
+  'child-observation': ['evt-child', 'evt-sample'],
+  intervention: ['evt-adult', 'evt-shared', 'evt-sample']
+}
+
+describe('年龄粗召回池', () => {
+  it('按请求起始年龄选池：观察期选儿童池，9 岁起选 9 岁以上池', () => {
+    expect(selectEventPool(pools, 0)).toBe('child-observation')
+    expect(selectEventPool(pools, 8)).toBe('child-observation')
+    expect(selectEventPool(pools, 9)).toBe('intervention')
+    expect(selectEventPool(pools, 40)).toBe('intervention')
+  })
+
+  it('池召回只保留候选目录与所选池的交集', () => {
+    const catalog = [event('evt-child'), event('evt-adult'), event('evt-shared'), event('evt-sample')]
+    const candidateIds = ['evt-child', 'evt-adult', 'evt-shared', 'evt-sample']
+    expect(recallByPool(catalog, candidateIds, pools, 'child-observation').map((item) => item.eventId)).toEqual([
+      'evt-child',
+      'evt-sample'
+    ])
+    expect(recallByPool(catalog, candidateIds, pools, 'intervention').map((item) => item.eventId)).toEqual([
+      'evt-adult',
+      'evt-shared',
+      'evt-sample'
+    ])
+    // 未提供池时退回全量候选（兼容无池环境）
+    expect(recallByPool(catalog, candidateIds, undefined, undefined)).toHaveLength(4)
   })
 })

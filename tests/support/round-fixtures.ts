@@ -1,7 +1,7 @@
 import { createLifeDocument } from '../../src/game/creation.ts'
 import type { RandomSource } from '../../src/game/random.ts'
 import type { JevPort, LlmPort } from '../../src/ai/ports.ts'
-import type { EventDescriptor, RuleConfig, SaveDocument } from '../../src/shared/types.ts'
+import type { EventDescriptor, EventPools, RuleConfig, SaveDocument } from '../../src/shared/types.ts'
 import type { RoundEnvironment } from '../../src/game/round.ts'
 import { sampleRules, sampleSeed } from './samples.ts'
 import { deterministicIdGen } from './fixtures.ts'
@@ -32,6 +32,7 @@ export interface RoundEnvOptions {
   llm?: LlmPort
   random: RandomSource
   rules?: RuleConfig
+  eventPools?: EventPools
 }
 
 export function makeRoundEnvironment(
@@ -41,6 +42,7 @@ export function makeRoundEnvironment(
   let current = initial
   const env: RoundEnvironment = {
     rules: options.rules ?? sampleRules,
+    eventPools: options.eventPools,
     jev: options.jev,
     llm:
       options.llm ??
