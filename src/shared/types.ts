@@ -36,6 +36,7 @@ export interface RuleConfig {
   contributionDeltas: number[]
   timespans: TimespanOption[]
   eventCountOptions: EventCountOption[]
+  eventEligibilityThreshold: number
   startWorld: { id: string; text: string }
 }
 

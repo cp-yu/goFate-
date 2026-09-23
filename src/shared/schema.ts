@@ -102,6 +102,9 @@ export function validateRuleConfig(value: unknown): RuleConfig {
     requireInt(option.min, '事件数量下限', 0, 255)
     requireInt(option.max, '事件数量上限', 0, 255)
   }
+  if (typeof value.eventEligibilityThreshold !== 'number' || !Number.isFinite(value.eventEligibilityThreshold) || value.eventEligibilityThreshold < 0 || value.eventEligibilityThreshold > 1) {
+    throw new ValidationError('invalid_field', '事件发生前提阈值必须是 0 到 1 之间的数值')
+  }
   if (!isRecord(value.startWorld)) throw new ValidationError('invalid_field', '起始世界必须是对象')
   assertSafeId(value.startWorld.id, '起始世界 id')
   requireString(value.startWorld.text, '起始世界描述')

@@ -18,7 +18,7 @@ function jevWithWorld(worldChoice: string) {
       if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
       else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
       else if (question.id === 'success') result.success = noulAnswer(0.8)
-      else if (question.id === 'weights') result.weights = choiceAnswer('', {})
+      else if (question.id === 'weights') result.weights = choiceAnswer('', { 'evt-bazaar': 1 })
       else if (question.id === 'world') {
         const criteria = (question.criteria ?? {}) as Record<string, unknown>
         const probabilities: Record<string, number> = { [worldChoice]: 1 }
@@ -133,7 +133,9 @@ describe('世界 ready 与采用分离', () => {
   })
 
   it('采用世界后的当轮叙事使用新世界文本', async () => {
-    const document = roundDocument([])
+    const document = roundDocument([
+      { eventId: 'evt-bazaar', text: '商栈集市开市', conflictKeys: [], source: 'sample' }
+    ])
     document.worldVersions.push(readyVersion('w-b', '边境荒漠中的商栈', document))
     const env = makeEnv(document, 'w-b')
     const llm = narrationLlm()

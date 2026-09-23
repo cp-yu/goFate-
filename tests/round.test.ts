@@ -283,3 +283,88 @@ describe('新分支只为新尝试投骰', () => {
     await expect(retryRound(roundDocument([]), makeRoundEnvironment(roundDocument([]), { jev: new FakeJev(answersFor({})), random: sequenceRandom([0.5]) }).env)).rejects.toBeInstanceOf(RoundError)
   })
 })
+
+describe('发生前提过滤与平淡记录', () => {
+  function scriptedJev(script: { eligibility: Record<string, number>; weights: Record<string, number>[] }): {
+    jev: FakeJev
+  } {
+    let weightsCall = 0
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, JevAnswerLike> = {}
+      for (const question of questions) {
+        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
+        else if (question.id === 'weights') {
+          const distribution = script.weights[Math.min(weightsCall, script.weights.length - 1)]!
+          weightsCall += 1
+          result.weights = choiceAnswer('', distribution)
+        } else if (question.id.startsWith('elig.')) {
+          const eventId = question.id.slice('elig.'.length)
+          result[question.id] = noulAnswer(script.eligibility[eventId] ?? 0)
+        } else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
+      }
+      return result
+    })
+    return { jev }
+  }
+
+  it('前提不足的高权重事件不能进入抽样池', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-job', text: '公司裁员风声', conflictKeys: [], source: 'remake', sourceRef: '900' },
+      { eventId: 'evt-cat', text: '巷口流浪猫', conflictKeys: [], source: 'remake', sourceRef: '901' }
+    ])
+    const { jev } = scriptedJev({
+      eligibility: { 'evt-job': 0.1, 'evt-cat': 0.9 },
+      weights: [{ 'evt-job': 0.99, 'evt-cat': 0.01 }]
+    })
+    const llm = new FakeLlm(() => ({ narrative: '生活继续', effects: [], derivedEvents: [], newNpcs: [] }))
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.6, 0.3, 0.5]) })
+    const committed = await startRound(document, { timespanId: 'y1' }, env.env)
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['evt-cat'])
+  })
+
+  it('合格候选总权重为零时只对合格候选补问 Choice', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-bad', text: '不可能事件', conflictKeys: [], source: 'remake', sourceRef: '910' },
+      { eventId: 'evt-ok', text: '平淡小事', conflictKeys: [], source: 'remake', sourceRef: '911' }
+    ])
+    const { jev } = scriptedJev({
+      eligibility: { 'evt-bad': 0.1, 'evt-ok': 0.9 },
+      weights: [
+        { 'evt-bad': 1, 'evt-ok': 0 },
+        { 'evt-ok': 1 }
+      ]
+    })
+    const llm = new FakeLlm(() => ({ narrative: '小事发生', effects: [], derivedEvents: [], newNpcs: [] }))
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.2, 0.4, 0.5]) })
+    const committed = await startRound(document, { timespanId: 'y1' }, env.env)
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['evt-ok'])
+
+    const weightsCalls = jev.requests.filter((request) => request.questions.some((question) => question.id === 'weights'))
+    expect(weightsCalls.length).toBe(2)
+    const reaskQuestion = weightsCalls[1]!.questions[0]!
+    expect(reaskQuestion.id).toBe('weights')
+    expect(Object.keys((reaskQuestion.criteria ?? {}) as Record<string, unknown>)).toEqual(['evt-ok'])
+  })
+
+  it('无合格事件且无生成路由时记录平淡模板且不调用 LLM', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-impossible', text: '完全不可能的事', conflictKeys: [], source: 'remake', sourceRef: '920' }
+    ])
+    const { jev } = scriptedJev({
+      eligibility: { 'evt-impossible': 0.01 },
+      weights: [{ 'evt-impossible': 1 }]
+    })
+    const llm = new FakeLlm(() => {
+      throw new Error('平淡轮不应调用 LLM')
+    })
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.4, 0.6, 0.5]) })
+    const committed = await startRound(document, { timespanId: 'y1' }, env.env)
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
+    expect(record.kind === 'round' && record.narrative).toBe('这是平淡的 1 年，什么都没发生。')
+    expect(llm.requests.length).toBe(0)
+  })
+})

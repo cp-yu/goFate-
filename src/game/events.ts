@@ -53,6 +53,18 @@ export function excludeEventId(scored: ScoredCandidate[], eventId: string): Scor
   return scored.filter((item) => item.event.eventId !== eventId)
 }
 
+export function filterEligible(
+  scored: ScoredCandidate[],
+  eligibility: Record<string, number>,
+  threshold: number
+): ScoredCandidate[] {
+  return scored.filter((item) => (eligibility[item.event.eventId] ?? 0) >= threshold)
+}
+
+export function eligibleWeightTotal(scored: ScoredCandidate[]): number {
+  return scored.reduce((sum, item) => sum + Math.max(0, item.probability), 0)
+}
+
 export function sampleAutonomous(scored: ScoredCandidate[], slots: number, random: RandomSource): ScoredCandidate[] {
   if (slots <= 0 || scored.length === 0) return []
   if (scored.length <= slots) return [...scored]

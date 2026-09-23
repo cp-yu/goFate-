@@ -12,7 +12,7 @@ import {
 } from '../ai/questions.ts'
 import { historyTexts, immediateEventPrompt, knownConflictKeys, narrationPrompt, parseImmediateEvent, parseNarration } from '../ai/prompts.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
-import { sampleAutonomous, excludeConflictingWithKeys, excludeEventId, resolveConflicts, sampleCount } from './events.ts'
+import { eligibleWeightTotal, excludeConflictingWithKeys, excludeEventId, filterEligible, resolveConflicts, sampleAutonomous, sampleCount } from './events.ts'
 import type { RandomSource } from './random.ts'
 import { rollCheck } from './roll.ts'
 import { observationOver, resolveTimespanYears } from './time.ts'
@@ -222,11 +222,13 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
     askCandidateWeights(state, env.jev, candidates)
   ])
   const routing = routingFromAnswers(answers)
+  const promotedRequested =
+    !pending.input && requested === 0 && routing.needsCurrentEventGeneration ? 1 : requested
   const updated: PendingRound = {
     ...pending,
     adoptedWorldVersionId,
     countDistribution: distribution,
-    requestedEventCount: requested,
+    requestedEventCount: promotedRequested,
     eventEligibility,
     eventWeights,
     needsCurrentEventGeneration: routing.needsCurrentEventGeneration,
@@ -288,8 +290,17 @@ async function runSelection(document: SaveDocument, env: RoundEnvironment): Prom
   let scored = candidates.map((event) => ({ event, probability: weights[event.eventId] ?? 0 }))
   if (playerEventId !== null) scored = excludeEventId(scored, playerEventId)
   scored = excludeConflictingWithKeys(scored, playerConflictKeys)
+  scored = filterEligible(scored, pending.eventEligibility ?? {}, env.rules.eventEligibilityThreshold)
   scored = resolveConflicts(scored)
-  const slots = (pending.requestedEventCount ?? 0) - (playerEventId !== null || pending.immediateEvent !== null ? 1 : 0)
+  if (scored.length > 0 && eligibleWeightTotal(scored) <= 0) {
+    const reasked = await askCandidateWeights(state, env.jev, scored.map((item) => item.event))
+    scored = scored.map((item) => ({ event: item.event, probability: reasked[item.event.eventId] ?? 0 }))
+  }
+  const generatedSlot = pending.needsCurrentEventGeneration ? 1 : 0
+  const slots =
+    (pending.requestedEventCount ?? 0) -
+    (playerEventId !== null || pending.immediateEvent !== null ? 1 : 0) -
+    generatedSlot
   const picked = sampleAutonomous(scored, Math.max(0, slots), env.random)
   const updated: PendingRound = {
     ...pending,
@@ -318,6 +329,20 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
 
   let updated: PendingRound
   if (pending.narration === null) {
+    if (allEvents.length === 0 && !pending.input && !pending.needsCurrentEventGeneration && !pending.needsDerivedEvents) {
+      const plain = `这是平淡的 ${pending.timespanYears} 年，什么都没发生。`
+      updated = {
+        ...pending,
+        narration: plain,
+        llmEffects: [],
+        derivedEvents: [],
+        newNpcs: [],
+        contributions: [],
+        error: null,
+        phase: '合成'
+      }
+      return await persistPending(withPending(document, updated), env)
+    }
     const prompt = narrationPrompt({
       input: pending.input,
       success: pending.playerEvent?.success ?? null,

@@ -122,9 +122,14 @@ describe('人物、关系和衍生内容进入后续人生', () => {
     const contributionRequests = jev.requests.filter((request) =>
       request.questions.some((question) => question.id.startsWith('contrib.'))
     )
-    const lastContributions = contributionRequests.at(-1)!
-    expect(JSON.stringify(lastContributions.state)).toContain('开工坊')
-    expect(lastContributions.state.recentHistory.length).toBeGreaterThan(0)
+    // 平淡轮不调用贡献判断；旧意图的连续性改由第二轮判断请求的共享状态承载
+    const round2Judgment = jev.requests.filter((request) => request.questions.some((question) => question.id === 'count')).at(-1)!
+    expect(JSON.stringify(round2Judgment.state)).toContain('开工坊')
+    expect(JSON.stringify(round2Judgment.state)).toContain('不能借债')
+    if (contributionRequests.length > 0) {
+      const lastContributions = contributionRequests.at(-1)!
+      expect(lastContributions.state.recentHistory.length).toBeGreaterThan(0)
+    }
   })
 
   it('衍生事件进入候选但本轮不发生，后续轮可复用', async () => {

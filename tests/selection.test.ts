@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { sequenceRandom } from '../src/game/random.ts'
 import {
+  eligibleWeightTotal,
   excludeConflictingWithKeys,
   excludeEventId,
+  filterEligible,
   resolveConflicts,
   sampleAutonomous,
   sampleCount
@@ -92,5 +94,27 @@ describe('无放回加权抽取', () => {
 
   it('零名额直接返回空集', () => {
     expect(sampleAutonomous([candidate('e-a', 0.5)], 0, sequenceRandom([0.5]))).toEqual([])
+  })
+})
+
+describe('发生前提过滤', () => {
+  it('低于阈值的候选被排除，等于阈值保留', () => {
+    const eligibility = { 'e-low': 0.2, 'e-edge': 0.5, 'e-high': 0.9 }
+    const scored = [candidate('e-low', 0.9), candidate('e-edge', 0.05), candidate('e-high', 0.05)]
+    const kept = filterEligible(scored, eligibility, 0.5)
+    expect(kept.map((item) => item.event.eventId)).toEqual(['e-edge', 'e-high'])
+    expect(eligibleWeightTotal(kept)).toBeCloseTo(0.1, 8)
+  })
+
+  it('缺失前提判断的候选视为不可发生', () => {
+    const scored = [candidate('e-a', 0.9), candidate('e-b', 0.1)]
+    expect(filterEligible(scored, { 'e-b': 0.8 }, 0.5).map((item) => item.event.eventId)).toEqual(['e-b'])
+  })
+
+  it('过滤不改变同轮去重与冲突消解结果', () => {
+    const eligibility = { 'e-a': 0.9, 'e-b': 0.1, 'e-c': 0.9 }
+    const scored = [candidate('e-a', 0.5, ['x']), candidate('e-b', 0.9, ['x']), candidate('e-c', 0.2)]
+    const kept = resolveConflicts(filterEligible(scored, eligibility, 0.5))
+    expect(kept.map((item) => item.event.eventId)).toEqual(['e-a', 'e-c'])
   })
 })
