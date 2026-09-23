@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import { startRound, retryRound } from '../src/game/round.ts'
+import { SaveRepository } from '../src/storage/saves.ts'
+import { sequenceRandom } from '../src/game/random.ts'
+import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
+import { sampleRules } from './support/samples.ts'
+import { withTempDir } from './support/fixtures.ts'
+import type { RoundEnvironment } from './support/round-fixtures.ts'
+
+function jevAnswers(options: { noul?: number; failAt?: 'none' } = {}) {
+  return (_state: unknown, questions: { id: string }[]) => {
+    const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer> | ReturnType<typeof scoreAnswer>> = {}
+    for (const question of questions) {
+      if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
+      else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
+      else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.8)
+      else if (question.id === 'weights') result.weights = choiceAnswer('', {})
+      else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+    }
+    return result
+  }
+}
+
+function narrationLlm(options: { failNarrationTimes?: number } = {}) {
+  let narrationCalls = 0
+  let immediateCalls = 0
+  const llm = new FakeLlm((_request, index) => {
+    if (index === 0) {
+      immediateCalls += 1
+      return { text: '摆摊第一天', conflictKeys: [] }
+    }
+    narrationCalls += 1
+    if (narrationCalls <= (options.failNarrationTimes ?? 0)) {
+      throw new Error('LLM 叙事服务不可用')
+    }
+    return {
+      narrative: `第 ${narrationCalls} 次叙事`,
+      effects: [{ category: 'resource', description: '赚到一点钱' }],
+      derivedEvents: [],
+      newNpcs: []
+    }
+  })
+  return {
+    llm,
+    counts: () => ({ narrationCalls, immediateCalls })
+  }
+}
+
+describe('失败后从缺失阶段继续', () => {
+  it('即时补全失败后重试沿用原 P/R，恰好提交一次', async () => {
+    const document = roundDocument([])
+    let failImmediate = true
+    const llm = new FakeLlm((_request, index) => {
+      if (index === 0 && failImmediate) {
+        failImmediate = false
+        throw new Error('补全服务不可用')
+      }
+      if (index <= 1) return { text: '摆摊第一天', conflictKeys: [] }
+      return { narrative: '完成叙事', effects: [], derivedEvents: [], newNpcs: [] }
+    })
+    const jev = new FakeJev(jevAnswers({ noul: 0.8 }))
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.2]) })
+    await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
+      /补全服务/
+    )
+    const pendingAfterFail = env.current().pendingRound!
+    expect(pendingAfterFail.phase).toBe('补全')
+    expect(pendingAfterFail.playerEvent).toMatchObject({ p: 0.8 })
+    expect(env.current().nodes).toHaveLength(1)
+
+    const committed = await retryRound(env.current(), env.env)
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ p: 0.8, r: 0.2, success: true })
+    expect(committed.nodes).toHaveLength(2)
+    const successRequests = jev.requests.filter((request) => request.questions.some((question) => question.id === 'success'))
+    expect(successRequests).toHaveLength(1)
+  })
+
+  it('演绎失败后重试只补叙事，判断不重复执行', async () => {
+    const document = roundDocument([])
+    const llm = narrationLlm({ failNarrationTimes: 1 })
+    const jev = new FakeJev(jevAnswers())
+    const env = makeRoundEnvironment(document, { jev, llm: llm.llm, random: sequenceRandom([0.3, 0.5, 0.4]) })
+    await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
+      /叙事服务/
+    )
+    expect(env.current().pendingRound!.selectedAutonomousIds).toEqual([])
+    expect(env.current().pendingRound!.narration).toBeNull()
+    const jevCallsBeforeRetry = jev.requests.length
+    const committed = await retryRound(env.current(), env.env)
+    expect(committed.nodes).toHaveLength(2)
+    expect(jev.requests.length - jevCallsBeforeRetry).toBe(1)
+    expect(llm.counts().narrationCalls).toBe(2)
+  })
+
+  it('提交失败保留合成结果，重试恰好追加一个节点', async () => {
+    const document = roundDocument([])
+    let failCommit = true
+    const llm = narrationLlm()
+    const env = makeRoundEnvironment(document, {
+      jev: new FakeJev(jevAnswers()),
+      llm: llm.llm,
+      random: sequenceRandom([0.3, 0.5, 0.4])
+    })
+    const failingEnv: RoundEnvironment = {
+      ...env.env,
+      persist: async (mutator) => {
+        if (env.current().pendingRound?.phase === '提交' && failCommit) {
+          failCommit = false
+          throw new Error('底层文件替换失败')
+        }
+        return env.env.persist(mutator)
+      }
+    }
+    await expect(
+      startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, failingEnv)
+    ).rejects.toThrow(/底层文件/)
+    const pending = env.current().pendingRound!
+    expect(pending.phase).toBe('提交')
+    expect(pending.snapshotB).not.toBeNull()
+    const before = env.current().nodes.length
+    const committed = await retryRound(env.current(), env.env)
+    expect(committed.nodes.length).toBe(before + 1)
+    expect(env.current().pendingRound).toBeNull()
+  })
+
+  it('重新打开已落盘 pending 后仍能继续且不重复', async () => {
+    await withTempDir(async (dir) => {
+      const repository = new SaveRepository(dir)
+      const document = roundDocument([])
+      await repository.create(document)
+      const llm = narrationLlm({ failNarrationTimes: 1 })
+      const env = makeRoundEnvironment(document, {
+        jev: new FakeJev(jevAnswers()),
+        llm: llm.llm,
+        random: sequenceRandom([0.3, 0.5, 0.4])
+      })
+      const persistRoundEnv: RoundEnvironment = {
+        ...env.env,
+        persist: (mutator) => repository.update(document.saveId, mutator)
+      }
+      await expect(
+        startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, persistRoundEnv)
+      ).rejects.toThrow()
+      const reopened = await repository.read(document.saveId)
+      expect(reopened.pendingRound).not.toBeNull()
+      const committed = await retryRound(reopened, { ...env.env, persist: (mutator) => repository.update(document.saveId, mutator) })
+      expect(committed.pendingRound).toBeNull()
+      expect(committed.nodes).toHaveLength(2)
+    })
+  })
+})

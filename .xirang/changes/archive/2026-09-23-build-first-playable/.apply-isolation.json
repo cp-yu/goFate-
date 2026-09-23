@@ -1,0 +1,7 @@
+{
+  "method": "branch",
+  "branchName": "build-first-playable",
+  "originalBranch": "master",
+  "baseCommit": "6bb68a57f8c83aaec1dd5f9121f02a94316b0985",
+  "optimizationBaselineCommit": "bf56fc2f0dca782a838f0e1ba4557de6e15f4905"
+}

@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-09-22T14:08:15.036Z",
+  "providers": {
+    "typeSafe": {
+      "model": "jev-latest"
+    },
+    "llm": {
+      "model": "glm-5.3-flash"
+    }
+  },
+  "checks": [
+    {
+      "id": "jev_smoke",
+      "passed": true,
+      "detail": "常识判断 noul=0.950",
+      "latencyMs": 1134
+    },
+    {
+      "id": "jev_batch",
+      "passed": true,
+      "detail": "同批 4 个类型化答案",
+      "latencyMs": 686
+    },
+    {
+      "id": "jev_timespans",
+      "passed": true,
+      "detail": "不同时间跨度的 P：1 年=0.210，5 年=0.350（仅记录，不宣称校准）"
+    },
+    {
+      "id": "jev_tree",
+      "passed": true,
+      "detail": "300 个候选全覆盖，权重总和=1.0000",
+      "latencyMs": 929
+    },
+    {
+      "id": "llm_immediate",
+      "passed": true,
+      "detail": "补全文本（失败语境未被改写=true）：雨点敲打着码头区的铁皮棚顶，你攥着攒了多年的积蓄沿街看铺面——不借债，每一枚铜板…",
+      "latencyMs": 24332
+    },
+    {
+      "id": "llm_narration",
+      "passed": true,
+      "detail": "叙事 299 字，效果 4 条，衍生事件 4 个"
+    },
+    {
+      "id": "llm_world",
+      "passed": true,
+      "detail": "世界文本 690 字"
+    }
+  ],
+  "allPassed": true
+}

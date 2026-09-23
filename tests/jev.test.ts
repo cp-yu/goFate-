@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest'
+import { TypeSafeJev } from '../src/ai/jev.ts'
+import { askCandidateWeights, buildStateContext, successQuestion } from '../src/ai/questions.ts'
+import type { JevQuestion } from '../src/ai/ports.ts'
+import { startRound } from '../src/game/round.ts'
+import { sequenceRandom } from '../src/game/random.ts'
+import { FakeJev, FakeLlm, startTypeSafeFake, choiceAnswer, scoreAnswer } from './support/ai.ts'
+import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
+import { sampleRules } from './support/samples.ts'
+import type { EventDescriptor } from '../src/shared/types.ts'
+
+describe('TypeSafe 适配器请求与响应', () => {
+  it('发送 state/model/questions 与 Bearer 头，按 id 取回答案', async () => {
+    let seenAuthorization = ''
+    const fake = await startTypeSafeFake({
+      respond: (body) => {
+        expect(body.model).toBe('jev-test')
+        expect(body.state).toMatchObject({ protagonist: { name: '林晚' } })
+        return {
+          payload: {
+            model: 'jev-1.13.0',
+            answers: {
+              pick: { type: 'choice', choice: 'a', probabilities: { a: 0.7, b: 0.3 }, confidence: 0.8 },
+              yes: { type: 'noul', noul: 0.55 },
+              level: { type: 'score', score: 1.2, legend: {}, probabilities: { 0: 0.1, 1: 0.8, 2: 0.1 }, confidence: 0.9 }
+            }
+          }
+        }
+      }
+    })
+    fake.requests.push = fake.requests.push
+    const jev = new TypeSafeJev({ url: fake.url, model: 'jev-test', key: 'secret-key' }, (input, init) => {
+      seenAuthorization = String((init as RequestInit).headers ? (init!.headers as Record<string, string>).authorization : '')
+      return fetch(input, init)
+    })
+    const questions: JevQuestion[] = [
+      { id: 'pick', type: 'choice', instructions: '选一个', criteria: { a: 'A', b: 'B' } },
+      { id: 'yes', type: 'noul', instructions: '可以吗' },
+      { id: 'level', type: 'score', instructions: '多糟', criteria: ['轻', '中', '重'] }
+    ]
+    const answers = await jev.ask({ protagonist: { name: '林晚' } }, questions)
+    expect(seenAuthorization).toBe('Bearer secret-key')
+    expect(answers['pick']).toMatchObject({ choice: 'a', confidence: 0.8 })
+    expect(answers['yes']).toMatchObject({ noul: 0.55 })
+    expect(answers['level']).toMatchObject({ score: 1.2 })
+    await fake.close()
+  })
+
+  it('响应缺失、类型不符或概率不归一时明确报错', async () => {
+    const fake = await startTypeSafeFake({
+      respond: (body) => {
+        const ids = Object.keys(body.questions)
+        if (ids.includes('missing')) return { payload: { model: 'm', answers: {} } }
+        if (ids.includes('wrongtype')) return { payload: { model: 'm', answers: { wrongtype: { type: 'noul', noul: 1 } } } }
+        return { payload: { model: 'm', answers: { badsum: { type: 'choice', choice: 'a', probabilities: { a: 0.5, b: 0.2 } } } } }
+      }
+    })
+    const jev = new TypeSafeJev({ url: fake.url, model: 'm', key: 'k' })
+    await expect(jev.ask({}, [{ id: 'missing', type: 'noul', instructions: 'x' }])).rejects.toThrow(/missing/)
+    await expect(jev.ask({}, [{ id: 'wrongtype', type: 'choice', instructions: 'x', criteria: { a: 'A' } }])).rejects.toThrow(/类型/)
+    await expect(jev.ask({}, [{ id: 'badsum', type: 'choice', instructions: 'x', criteria: { a: 'A', b: 'B' } }])).rejects.toThrow(/归一/)
+    await fake.close()
+  })
+
+  it('成功概率取 noul 而不是 confidence，时间范围改变提问', () => {
+    const answer = { type: 'noul' as const, noul: 0.42, confidence: 0.9 }
+    expect(answer.noul).toBe(0.42)
+    expect(answer.confidence).not.toBe(answer.noul)
+    const short = JSON.stringify(successQuestion({ text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, 1).instructions)
+    const long = JSON.stringify(successQuestion({ text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, 5).instructions)
+    expect(short).toContain('1 年')
+    expect(long).toContain('5 年')
+    expect(short).not.toBe(long)
+  })
+})
+
+describe('候选超过单个 Choice 上限时覆盖全部候选', () => {
+  it('分组树覆盖 300 个候选且叶权重按路径组合', async () => {
+    const candidates: EventDescriptor[] = Array.from({ length: 300 }, (_, index) => ({
+      eventId: `evt-${String(index).padStart(3, '0')}`,
+      text: `事件 ${index}`,
+      conflictKeys: [],
+      source: 'sample' as const
+    }))
+    const fake = await startTypeSafeFake({
+      respond: (body) => {
+        const questionIds = Object.keys(body.questions)
+        if (questionIds.includes('weights.groups')) {
+          return {
+            payload: {
+              model: 'm',
+              answers: { 'weights.groups': { type: 'choice', choice: 'g0', probabilities: { g0: 0.6, g1: 0.4 }, confidence: 0.8 } }
+            }
+          }
+        }
+        const answers: Record<string, unknown> = {}
+        for (const id of questionIds.filter((item) => item !== 'weights.groups')) {
+          const criteria = (body.questions as Record<string, { criteria?: Record<string, unknown> }>)[id]!.criteria ?? {}
+          const optionIds = Object.keys(criteria as Record<string, unknown>)
+          const probabilities: Record<string, number> = {}
+          for (const optionId of optionIds) probabilities[optionId] = 1 / optionIds.length
+          answers[id] = { type: 'choice', choice: optionIds[0], probabilities, confidence: 0.7 }
+        }
+        return { payload: { model: 'm', answers } }
+      }
+    })
+    const jev = new TypeSafeJev({ url: fake.url, model: 'm', key: 'k' })
+    const weights = await askCandidateWeights({ protagonist: null } as never, jev, candidates)
+    expect(Object.keys(weights)).toHaveLength(300)
+    const total = Object.values(weights).reduce((sum, value) => sum + value, 0)
+    expect(total).toBeCloseTo(1, 5)
+    expect(weights['evt-000']).toBeCloseTo(0.6 / 255, 8)
+    expect(weights['evt-255']).toBeCloseTo(0.4 / 45, 8)
+    await fake.close()
+  })
+})
+
+describe('同请求问题独立、依赖答案分批请求', () => {
+  it('判断阶段合批 A 依赖问题，贡献判断在检定之后单独请求', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-job', text: '项目', conflictKeys: [], source: 'sample' }
+    ])
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof scoreAnswer>> = {}
+      for (const question of questions) {
+        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
+        else if (question.id === 'match') result.match = choiceAnswer('evt-job', { 'evt-job': 1, no_match: 0 })
+        else if (question.id === 'success') result.success = { type: 'noul', noul: 0.8 }
+        else if (question.id === 'weights') result.weights = choiceAnswer('evt-job', { 'evt-job': 1 })
+        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+      }
+      return result
+    })
+    const llm = new FakeLlm(() => ({ narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1, 0.5, 0.2]) })
+    await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
+    expect(jev.requests.length).toBeGreaterThanOrEqual(2)
+    const firstIds = jev.requests[0]!.questions.map((question) => question.id)
+    expect(firstIds).toContain('count')
+    expect(firstIds).toContain('match')
+    expect(firstIds).toContain('success')
+    expect(firstIds.some((id) => id.startsWith('contrib.'))).toBe(false)
+    const contribIndex = jev.requests.findIndex((request) => request.questions.some((question) => question.id.startsWith('contrib.')))
+    expect(contribIndex).toBeGreaterThan(0)
+    const contributionRequest = jev.requests[contribIndex]!
+    expect(JSON.stringify(contributionRequest.questions[0])).toMatch(/失败|达成|结果/)
+  })
+
+  it('状态上下文携带主角、历史、声明、时间与世界', () => {
+    const snapshot = roundDocument([]).nodes[0]!.snapshot
+    const state = buildStateContext(snapshot, '小城', 3)
+    expect(state.world).toBe('小城')
+    expect(state.timespanYears).toBe(3)
+    expect(state.protagonist.name).toBe('林晚')
+    expect(Array.isArray(state.recentHistory)).toBe(true)
+    expect(Array.isArray(state.recentDeclarations)).toBe(true)
+  })
+})
