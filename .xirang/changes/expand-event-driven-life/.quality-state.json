@@ -1,6 +1,6 @@
 {
   "kind": "optimize",
-  "timestamp": "2026-09-23T12:10:50.887Z",
+  "timestamp": "2026-09-23T12:29:06.723Z",
   "result": "PASS",
   "issues": [],
   "tasksFileHash": "5b13e7539037d6e8346d366618cf8ae16956d52e3662ec6bee8534786e200a5f",
@@ -117,7 +117,7 @@
         "dependencies": [],
         "priorityReason": "唯一用户可感墙钟收益的方向，串行 await 是静态可证事实。",
         "id": "OPT-20260923T121050887Z-01",
-        "status": "selected",
+        "status": "verified",
         "failureCount": 0
       },
       {
@@ -165,7 +165,7 @@
         "dependencies": [],
         "priorityReason": "静态可证零风险，但单轮改善为毫秒级，居第二。",
         "id": "OPT-20260923T121050887Z-02",
-        "status": "pending",
+        "status": "selected",
         "failureCount": 0
       },
       {
@@ -228,9 +228,17 @@
         "selected": "OPT-20260923T121050887Z-01",
         "outcome": "none",
         "reason": "首轮优化评审发现 3 个可行动方向：前提分块串行请求的有界并发化（用户可感延迟）、选择路径 O(n·m)/O(k²) 扫描的 Set 化（零风险 CPU）、状态体量断言的记忆化（微收益），均不触碰元素契约与既定设计边界。"
+      },
+      {
+        "round": 2,
+        "timestamp": "2026-09-23T12:29:06.723Z",
+        "directions": [],
+        "selected": "OPT-20260923T121050887Z-02",
+        "outcome": "verified",
+        "reason": "OPT-01（前提分块请求有界并发化）已实现：runChunkTasks 并发上限 3、结果按块序号归位、失败数组取最低块序号抛原错误、失败后停止派发。验证评审经历一次 FAIL（TS2339/失败用例弱/死代码 3 项 CRITICAL）后修正（288b40f）并强化停止派发断言（e71eec0），复核 PASS_WITH_WARNINGS（仅存已补强的测试空洞建议）。证据：128+8 Vitest、typecheck/build exit 0。"
       }
     ],
-    "directionsUsed": 1,
-    "selected": "OPT-20260923T121050887Z-01"
+    "directionsUsed": 2,
+    "selected": "OPT-20260923T121050887Z-02"
   }
 }

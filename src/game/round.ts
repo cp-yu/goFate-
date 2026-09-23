@@ -361,7 +361,8 @@ async function runSelection(document: SaveDocument, env: RoundEnvironment): Prom
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
   const state = buildStateContext(snapshot, currentWorldText(document), pending.timespanYears)
-  const candidates = document.eventCatalog.filter((event) => snapshot.candidateEventIds.includes(event.eventId))
+  const candidateSet = new Set(snapshot.candidateEventIds)
+  const candidates = document.eventCatalog.filter((event) => candidateSet.has(event.eventId))
   const weights = pending.eventWeights ?? (await askCandidateWeights(state, env.jev, candidates))
 
   const playerEventId = pending.playerEvent?.eventId ?? null
