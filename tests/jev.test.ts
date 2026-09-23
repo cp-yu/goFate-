@@ -52,13 +52,16 @@ describe('TypeSafe 适配器请求与响应', () => {
         const ids = Object.keys(body.questions)
         if (ids.includes('missing')) return { payload: { model: 'm', answers: {} } }
         if (ids.includes('wrongtype')) return { payload: { model: 'm', answers: { wrongtype: { type: 'noul', noul: 1 } } } }
-        return { payload: { model: 'm', answers: { badsum: { type: 'choice', choice: 'a', probabilities: { a: 0.5, b: 0.2 } } } } }
+        return { payload: { model: 'm', answers: { badsum: { type: 'choice', choice: 'a', probabilities: { a: 0.5, b: 0.2 } }, rounded: { type: 'choice', choice: 'a', probabilities: { a: 0.503, b: 0.503 } } } } }
       }
     })
     const jev = new TypeSafeJev({ url: fake.url, model: 'm', key: 'k' })
     await expect(jev.ask({}, [{ id: 'missing', type: 'noul', instructions: 'x' }])).rejects.toThrow(/missing/)
     await expect(jev.ask({}, [{ id: 'wrongtype', type: 'choice', instructions: 'x', criteria: { a: 'A' } }])).rejects.toThrow(/类型/)
     await expect(jev.ask({}, [{ id: 'badsum', type: 'choice', instructions: 'x', criteria: { a: 'A', b: 'B' } }])).rejects.toThrow(/归一/)
+    // 取整漂移在容差内：接受（大量选项取整的常态）
+    const rounded = await jev.ask({}, [{ id: 'rounded', type: 'choice', instructions: 'x', criteria: { a: 'A', b: 'B' } }])
+    expect(rounded['rounded']).toMatchObject({ choice: 'a' })
     await fake.close()
   })
 

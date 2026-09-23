@@ -4,6 +4,10 @@ import { JevError } from './ports.ts'
 
 const MAX_OPTIONS_PER_CHOICE = 255
 
+// choice 分布允许的归一误差：模型对大量选项（上限 255）取整必然产生漂移，
+// 0.001 会把正常取整误判为垃圾；下游抽样按相对权重归一，此门仅拦截整体失真的分布。
+const PROBABILITY_TOLERANCE = 0.05
+
 interface RawResponse {
   model?: unknown
   answers?: unknown
@@ -89,7 +93,7 @@ function validateAnswers(raw: RawResponse, questions: JevQuestion[]): Record<str
         }
       }
       const total = Object.values(typed.probabilities).reduce((sum, value) => sum + value, 0)
-      if (Math.abs(total - 1) > 0.001) {
+      if (Math.abs(total - 1) > PROBABILITY_TOLERANCE) {
         throw new JevError(`问题 ${question.id} 的概率分布不归一`)
       }
     }
