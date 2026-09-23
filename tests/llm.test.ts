@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { ChatCompletionsLlm } from '../src/ai/llm.ts'
-import { parseNarration } from '../src/ai/prompts.ts'
+import { parseGenerationResult } from '../src/ai/prompts.ts'
 import { FakeLlm } from './support/ai.ts'
 
 interface JsonServer {
@@ -78,27 +78,39 @@ describe('LLM 适配器', () => {
   })
 })
 
-describe('结构化演绎解析', () => {
+describe('结构化生成解析', () => {
   it('能力数值效果被拒绝，能力只由贡献判断驱动', () => {
     expect(() =>
-      parseNarration({
-        narrative: 'n',
-        effects: [{ category: 'ability', target: 'intellect', description: '+2 智力' }],
-        derivedEvents: [],
-        newNpcs: []
-      })
+      parseGenerationResult(
+        {
+          currentEvent: null,
+          narrative: 'n',
+          effects: [{ category: 'ability', target: 'intellect', description: '+2 智力' }],
+          derivedEvents: [],
+          newNpcs: []
+        },
+        [],
+        false
+      )
     ).toThrow(/能力数值/)
   })
 
   it('缺少叙事、衍生事件冲突标记不合法都报错', () => {
-    expect(() => parseNarration({ effects: [], derivedEvents: [], newNpcs: [] })).toThrow(/叙事/)
     expect(() =>
-      parseNarration({
-        narrative: 'n',
-        effects: [],
-        derivedEvents: [{ text: 'x', conflictKeys: '不是数组' }],
-        newNpcs: []
-      })
+      parseGenerationResult({ currentEvent: null, effects: [], derivedEvents: [], newNpcs: [] }, [], false)
+    ).toThrow(/叙事/)
+    expect(() =>
+      parseGenerationResult(
+        {
+          currentEvent: null,
+          narrative: 'n',
+          effects: [],
+          derivedEvents: [{ text: 'x', conflictKeys: '不是数组' }],
+          newNpcs: []
+        },
+        [],
+        false
+      )
     ).toThrow(/冲突标记/)
   })
 
