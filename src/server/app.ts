@@ -289,7 +289,9 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       }
       let result: SaveDocument
       try {
-        result = await runAdvanceRequest(document, { text, constraints, timespanId, totalTimespanId }, roundEnvironment(branchId))
+        const env = roundEnvironment(branchId)
+        env.onCommit = (committed) => afterCommit(branchId, committed, session.sessionId)
+        result = await runAdvanceRequest(document, { text, constraints, timespanId, totalTimespanId }, env)
       } catch (error) {
         if ((error as { code?: unknown }).code === 'invalid_field') {
           sendJson(response, 400, { error: { code: 'invalid_field', message: (error as Error).message } })
@@ -305,7 +307,6 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         }
         throw error
       }
-      afterCommit(branchId, result, session.sessionId)
       sendJson(response, 200, {
         branchId,
         currentNodeId: result.currentNodeId,
@@ -500,6 +501,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     const persist = (mutator: (document: SaveDocument) => SaveDocument) => deps.repository.update(branchId, mutator)
     return {
       rules: deps.rules,
+      progress: (progress) => hub.emit(branchId, 'round-progress', { ...progress }),
       jev: deps.config.typeSafeApi ? new TypeSafeJev(deps.config.typeSafeApi) : unconfiguredJev,
       llm: deps.config.llm ? new ChatCompletionsLlm(deps.config.llm) : unconfiguredLlm,
       random: cryptoRandomSource(),

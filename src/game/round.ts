@@ -17,7 +17,7 @@ import type { RandomSource } from './random.ts'
 import { rollCheck } from './roll.ts'
 import { observationOver, resolveTimespanYears } from './time.ts'
 import { getSnapshot, synthesizeSnapshot } from './state.ts'
-import type { CompletedNode, ContributionAnswer, PendingRound, RuleConfig, RoundInput, RoundRecord, SaveDocument, Snapshot } from '../shared/types.ts'
+import type { CompletedNode, ContributionAnswer, PendingPhase, PendingRound, RuleConfig, RoundInput, RoundRecord, SaveDocument, Snapshot } from '../shared/types.ts'
 
 export type PendingPhaseName = PendingRound['phase']
 
@@ -30,6 +30,13 @@ export class RoundError extends Error {
   }
 }
 
+export interface RoundProgress {
+  requestId: string
+  step: number
+  totalSteps: number
+  phase: PendingPhase
+}
+
 export interface RoundEnvironment {
   rules: RuleConfig
   jev: JevPort
@@ -38,6 +45,10 @@ export interface RoundEnvironment {
   idGen: () => string
   now: () => Date
   persist: (mutator: (document: SaveDocument) => SaveDocument) => Promise<SaveDocument>
+  progress?: (progress: RoundProgress) => void
+  progressStep?: number
+  progressTotal?: number
+  onCommit?: (result: SaveDocument) => void
 }
 
 export interface AdvanceRequest {
@@ -138,6 +149,8 @@ export async function runAdvanceRequest(document: SaveDocument, request: Advance
   let current = document
   for (let step = 1; step <= steps; step += 1) {
     if (current.pendingRound) break
+    env.progressStep = step
+    env.progressTotal = steps
     current = await startRound(
       current,
       {
@@ -147,17 +160,28 @@ export async function runAdvanceRequest(document: SaveDocument, request: Advance
       },
       env
     )
+    env.onCommit?.(current)
   }
   return current
 }
 
 async function persistPending(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
-  return env.persist((current) => {
+  const saved = await env.persist((current) => {
     if (current.pendingRound && current.pendingRound.roundId !== document.pendingRound?.roundId) {
       throw new RoundError(document.pendingRound!.phase, '存档的进行中轮次已被其他操作改变')
     }
     return withPending(current, document.pendingRound!)
   })
+  const pending = document.pendingRound
+  if (pending && env.progress) {
+    env.progress({
+      requestId: pending.roundId,
+      step: env.progressStep ?? 1,
+      totalSteps: env.progressTotal ?? 1,
+      phase: pending.phase
+    })
+  }
+  return saved
 }
 
 async function advanceRound(input: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
