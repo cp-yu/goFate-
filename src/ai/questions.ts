@@ -120,9 +120,9 @@ export const ELIGIBILITY_CONCURRENCY = 3
 
 async function runChunkTasks<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
   const results = new Array<T>(tasks.length)
+  const failures: { index: number; error: unknown }[] = []
   let cursor = 0
   let stopped = false
-  let firstFailure: { index: number; error: unknown } | null = null
   async function worker(): Promise<void> {
     while (!stopped) {
       const index = cursor
@@ -131,13 +131,16 @@ async function runChunkTasks<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
       try {
         results[index] = await tasks[index]()
       } catch (error) {
-        if (!firstFailure || index < firstFailure.index) firstFailure = { index, error }
+        failures.push({ index, error })
         stopped = true
       }
     }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(ELIGIBILITY_CONCURRENCY, tasks.length)) }, worker))
-  if (firstFailure) throw firstFailure.error
+  if (failures.length > 0) {
+    const lowest = failures.reduce((left, right) => (right.index < left.index ? right : left))
+    throw lowest.error
+  }
   return results
 }
 

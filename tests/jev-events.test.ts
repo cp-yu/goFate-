@@ -174,23 +174,23 @@ describe('前提分块的并发调度', () => {
     const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 + 10 }, (_, index) =>
       candidate(`evt-${index}`, `事件 ${index}`)
     )
+    const askedChunks: number[] = []
     const jev = new FakeJev((_state, questions) => {
+      const firstIndex = Number((questions[0]?.id ?? '').replace('elig.evt-', ''))
+      const chunkIndex = Math.floor(firstIndex / ELIGIBILITY_CHUNK_SIZE)
+      askedChunks.push(chunkIndex)
+      // 第二块与第三块同时失败（不同文案）：最低块序号的错误必须胜出
+      if (chunkIndex === 1) throw new Error('第二块供应商失败')
+      if (chunkIndex === 2) throw new Error('第三块供应商失败')
       const result: Record<string, JevAnswerLike> = {}
-      for (const question of questions) {
-        const chunkIndex = Number(question.id.replace('elig.evt-', '').split('') === null ? 0 : 0) || 0
-        void chunkIndex
-      }
-      const firstId = questions[0]?.id ?? ''
-      const firstIndex = Number(firstId.replace('elig.evt-', ''))
-      if (firstIndex >= ELIGIBILITY_CHUNK_SIZE && firstIndex < ELIGIBILITY_CHUNK_SIZE * 2) {
-        throw new Error('中间块供应商失败')
-      }
       for (const question of questions) {
         if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.7)
       }
       return result
     })
-    await expect(askEventEligibility(state, jev, candidates)).rejects.toThrow('中间块供应商失败')
+    await expect(askEventEligibility(state, jev, candidates)).rejects.toThrow('第二块供应商失败')
+    // 失败后停止派发：第三块在第二块失败时已被 worker 领取过的前提下，不会再有第四块
+    expect(Math.max(...askedChunks)).toBeLessThan(3)
   })
 
   it('并发上限不改变分块划分与逐候选覆盖', async () => {
