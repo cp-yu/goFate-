@@ -237,21 +237,20 @@ describe('状态体量断言记忆化', () => {
 
     const oversized = { bulk: 'x'.repeat(MAX_STATE_CHARS + 1) }
     const { JevError } = await import('../src/ai/ports.ts')
-    let message = ''
-    try {
-      const { assertStateSize } = await import('../src/ai/questions.ts')
-      ;(assertStateSize as (value: unknown) => void)(oversized)
-    } catch (error) {
-      message = error instanceof JevError ? error.message : ''
+    const { assertStateSize } = await import('../src/ai/questions.ts')
+    const capture = async (): Promise<string> => {
+      try {
+        await Promise.resolve(assertStateSize(oversized))
+        return '<no-throw>'
+      } catch (error) {
+        return error instanceof JevError ? error.message : `<wrong-type: ${String(error)}>`
+      }
     }
-    expect(message).toMatch(/不进行截断/)
-    // 第二次断言同一超限引用（记忆化命中路径）仍以相同文案抛出
-    try {
-      const { assertStateSize } = await import('../src/ai/questions.ts')
-      ;(assertStateSize as (value: unknown) => void)(oversized)
-    } catch (error) {
-      message = error instanceof JevError ? error.message : ''
-    }
-    expect(message).toMatch(/不进行截断/)
+    const expectedMessage = `本轮状态约 ${JSON.stringify(oversized).length} 字符，超出服务能力，不进行截断`
+    const first = await capture()
+    expect(first).toBe(expectedMessage)
+    // 第二次走记忆化命中路径：仍必须以逐字相同的文案抛出
+    const secondCall = await capture()
+    expect(secondCall).toBe(expectedMessage)
   })
 })
