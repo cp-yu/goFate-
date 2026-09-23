@@ -169,9 +169,10 @@ describe('候选超限仍保持覆盖', () => {
 })
 
 describe('前提分块的并发调度', () => {
-  it('中间块失败时以最低失败块的原错误拒绝，不产出部分结果', async () => {
+  it('中间块失败时以最低失败块的原错误拒绝、停止派发且不产出部分结果', async () => {
     const state = buildStateContext(childSnapshot(), '小城', 1)
-    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 + 10 }, (_, index) =>
+    // 5 块且并发上限 3：初始领取窗口确定性为块 {0,1,2}；第 0 块先失败后不得派发块 3/4
+    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 5 }, (_, index) =>
       candidate(`evt-${index}`, `事件 ${index}`)
     )
     const askedChunks: number[] = []
@@ -179,18 +180,18 @@ describe('前提分块的并发调度', () => {
       const firstIndex = Number((questions[0]?.id ?? '').replace('elig.evt-', ''))
       const chunkIndex = Math.floor(firstIndex / ELIGIBILITY_CHUNK_SIZE)
       askedChunks.push(chunkIndex)
-      // 第二块与第三块同时失败（不同文案）：最低块序号的错误必须胜出
-      if (chunkIndex === 1) throw new Error('第二块供应商失败')
-      if (chunkIndex === 2) throw new Error('第三块供应商失败')
+      // 第 0 块与第 1 块同时失败（不同文案）：最低块序号的错误必须胜出
+      if (chunkIndex === 0) throw new Error('第零块供应商失败')
+      if (chunkIndex === 1) throw new Error('第一块供应商失败')
       const result: Record<string, JevAnswerLike> = {}
       for (const question of questions) {
         if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.7)
       }
       return result
     })
-    await expect(askEventEligibility(state, jev, candidates)).rejects.toThrow('第二块供应商失败')
-    // 失败后停止派发：第三块在第二块失败时已被 worker 领取过的前提下，不会再有第四块
-    expect(Math.max(...askedChunks)).toBeLessThan(3)
+    await expect(askEventEligibility(state, jev, candidates)).rejects.toThrow('第零块供应商失败')
+    // 停止派发：失败后不会领取窗口之外的块 3/4
+    expect(Math.max(...askedChunks)).toBe(2)
   })
 
   it('并发上限不改变分块划分与逐候选覆盖', async () => {
