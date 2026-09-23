@@ -8,6 +8,19 @@ const MAX_OPTIONS_PER_CHOICE = 255
 // 0.001 会把正常取整误判为垃圾；下游抽样按相对权重归一，此门仅拦截整体失真的分布。
 const PROBABILITY_TOLERANCE = 0.05
 
+// 瞬态失败（网络抖动/429/5xx）重试：供应商连接不稳定不应直接杀死整轮模拟。
+// 非瞬态 4xx 与答案校验错误不重试（确定性失败，重试无意义）。
+const JEV_REQUEST_ATTEMPTS = 2
+const JEV_RETRY_BACKOFF_MS = 500
+
+function isTransientStatus(status: number): boolean {
+  return status === 429 || status >= 500
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 interface RawResponse {
   model?: unknown
   answers?: unknown
@@ -36,29 +49,38 @@ export class TypeSafeJev implements JevPort {
 
   async ask(state: unknown, questions: JevQuestion[]): Promise<Record<string, JevAnswer>> {
     if (questions.length === 0) return {}
-    let raw: RawResponse
-    try {
-      const response = await this.fetchFn(resolveEndpoint(this.config.url, '/v1/systemone'), {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${this.config.key}`
-        },
-        body: JSON.stringify({ state, model: this.config.model, questions: Object.fromEntries(questions.map((question) => [question.id, {
-          type: question.type,
-          instructions: question.instructions,
-          criteria: question.criteria
-        }])) })
-      })
-      if (!response.ok) {
-        throw new JevError(`TypeSafe 请求失败（${response.status}）`)
+    const payload = JSON.stringify({ state, model: this.config.model, questions: Object.fromEntries(questions.map((question) => [question.id, {
+      type: question.type,
+      instructions: question.instructions,
+      criteria: question.criteria
+    }])) })
+    let lastFailure = new JevError('TypeSafe 请求未发出')
+    for (let attempt = 0; attempt <= JEV_REQUEST_ATTEMPTS; attempt += 1) {
+      if (attempt > 0) await sleep(JEV_RETRY_BACKOFF_MS * attempt)
+      try {
+        const response = await this.fetchFn(resolveEndpoint(this.config.url, '/v1/systemone'), {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${this.config.key}`
+          },
+          body: payload
+        })
+        if (!response.ok) {
+          if (!isTransientStatus(response.status)) {
+            throw new JevError(`TypeSafe 请求失败（${response.status}）`)
+          }
+          lastFailure = new JevError(`TypeSafe 请求失败（${response.status}）`)
+          continue
+        }
+        const raw = (await response.json()) as RawResponse
+        return validateAnswers(raw, questions)
+      } catch (error) {
+        if (error instanceof JevError) throw error
+        lastFailure = new JevError(`TypeSafe 请求异常：${String(error)}`)
       }
-      raw = (await response.json()) as RawResponse
-    } catch (error) {
-      if (error instanceof JevError) throw error
-      throw new JevError(`TypeSafe 请求异常：${String(error)}`)
     }
-    return validateAnswers(raw, questions)
+    throw lastFailure
   }
 }
 

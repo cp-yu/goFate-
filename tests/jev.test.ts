@@ -65,6 +65,30 @@ describe('TypeSafe 适配器请求与响应', () => {
     await fake.close()
   })
 
+  it('瞬态失败（503/网络错误）自动重试后成功，非瞬态 4xx 不重试', async () => {
+    let transientCalls = 0
+    const flaky = await startTypeSafeFake({
+      respond: () => {
+        transientCalls += 1
+        if (transientCalls <= 2) return { status: 503, payload: { message: 'overloaded' } }
+        return { payload: { model: 'm', answers: { q: { type: 'noul', noul: 0.4 } } } }
+      }
+    })
+    const flakyJev = new TypeSafeJev({ url: flaky.url, model: 'm', key: 'k' })
+    const answers = await flakyJev.ask({}, [{ id: 'q', type: 'noul', instructions: 'x' }])
+    expect(answers['q']).toMatchObject({ noul: 0.4 })
+    expect(transientCalls).toBe(3)
+    await flaky.close()
+
+    const strict = await startTypeSafeFake({
+      respond: () => ({ status: 400, payload: { message: 'bad request' } })
+    })
+    const strictJev = new TypeSafeJev({ url: strict.url, model: 'm', key: 'k' })
+    await expect(strictJev.ask({}, [{ id: 'q', type: 'noul', instructions: 'x' }])).rejects.toThrow(/请求失败（400）/)
+    expect(strict.requests.length).toBe(1)
+    await strict.close()
+  })
+
   it('成功概率取 noul 而不是 confidence，时间范围改变提问', () => {
     const answer = { type: 'noul' as const, noul: 0.42, confidence: 0.9 }
     expect(answer.noul).toBe(0.42)
