@@ -206,19 +206,28 @@ export interface GenerationRouting {
   needsWorldGeneration: boolean
 }
 
-export function generationRoutingQuestions(): JevQuestion[] {
+export interface RoutingEvidence {
+  candidateCount?: number
+  candidateSamples?: string[]
+}
+
+export function generationRoutingQuestions(evidence: RoutingEvidence = {}): JevQuestion[] {
+  const count = evidence.candidateCount ?? 0
+  const samples = (evidence.candidateSamples ?? []).slice(0, 6).map((text) => text.slice(0, 60))
+  const evidenceText =
+    count > 0
+      ? `候选证据：本轮共有 ${count} 个候选事件，样例：${samples.join('；')}。仅当这些候选明显都无法承载时才需要生成；只要存在合适候选，就不应生成。`
+      : '候选证据：本轮没有任何候选事件。'
   return [
     {
       id: 'needsCurrentEventGeneration',
       type: 'noul',
-      instructions:
-        '结合主角状态、人物关系、历史、当前世界、候选事件与玩家期待（如有），现有候选是否不足以承接本轮生活，需要生成模型创建一个本轮发生的新事件？'
+      instructions: `${evidenceText} 结合主角状态、人物关系、历史、当前世界与玩家期待（如有），现有候选是否不足以承接本轮生活，需要生成模型创建一个本轮发生的新事件？`
     },
     {
       id: 'needsDerivedEvents',
       type: 'noul',
-      instructions:
-        '基于本轮已确定的事件与玩家期待（如有），是否需要生成模型创建未来才可能发生的衍生事件候选？'
+      instructions: `${evidenceText} 基于现有候选与玩家期待（如有），是否需要生成模型创建未来才可能发生的衍生事件候选？`
     },
     {
       id: 'needsWorldGeneration',

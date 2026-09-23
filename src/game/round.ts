@@ -260,7 +260,13 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
     basicQuestions.push(matchQuestion(pending.input, candidates))
     basicQuestions.push(successQuestion(pending.input, pending.timespanYears))
   }
-  const answers = await env.jev.ask(state, [...basicQuestions, ...generationRoutingQuestions()])
+  const answers = await env.jev.ask(state, [
+    ...basicQuestions,
+    ...generationRoutingQuestions({
+      candidateCount: candidates.length,
+      candidateSamples: candidates.slice(0, 6).map((candidate) => candidate.text)
+    })
+  ])
   const countAnswer = answers['count']!
   const distribution = countAnswer.probabilities ?? {}
   const requested = sampleCount(distribution, env.rules.eventCountOptions, env.random)

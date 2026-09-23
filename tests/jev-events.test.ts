@@ -83,7 +83,10 @@ describe('候选事件问题覆盖完整上下文', () => {
 
 describe('三类生成路由独立可消费', () => {
   it('路由问题为三个独立 Noul 且程序分别消费', () => {
-    const questions = generationRoutingQuestions()
+    const questions = generationRoutingQuestions({
+      candidateCount: 327,
+      candidateSamples: ['你在摇篮里咿呀学语', '家人轮流抱着你看窗外的雪']
+    })
     expect(questions.map((question) => question.id)).toEqual([
       'needsCurrentEventGeneration',
       'needsDerivedEvents',
@@ -252,5 +255,20 @@ describe('状态体量断言记忆化', () => {
     // 第二次走记忆化命中路径：仍必须以逐字相同的文案抛出
     const secondCall = await capture()
     expect(secondCall).toBe(expectedMessage)
+  })
+})
+
+describe('生成路由题携带候选证据', () => {
+  it('指令包含候选数量、样例与保守默认措辞', () => {
+    const questions = generationRoutingQuestions({ candidateCount: 327, candidateSamples: ['你在摇篮里咿呀学语'] })
+    const current = questions.find((question) => question.id === 'needsCurrentEventGeneration')!
+    expect(String(current.instructions)).toContain('327 个候选事件')
+    expect(String(current.instructions)).toContain('摇篮里咿呀学语')
+    expect(String(current.instructions)).toContain('不应生成')
+    const derived = questions.find((question) => question.id === 'needsDerivedEvents')!
+    expect(String(derived.instructions)).toContain('候选证据')
+    // 无候选时仍能构造
+    const empty = generationRoutingQuestions()
+    expect(String(empty[0]!.instructions)).toContain('没有任何候选事件')
   })
 })
