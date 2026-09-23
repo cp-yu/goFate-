@@ -469,6 +469,7 @@ async function runCommit(document: SaveDocument, env: RoundEnvironment): Promise
         (pending.selectedAutonomousIds?.length ?? 0),
       playerEvent: pending.playerEvent,
       generatedEvent: pending.generatedEvent ? { ...pending.generatedEvent } : null,
+      needsWorldGeneration: pending.needsWorldGeneration === true,
       autonomousEventIds: [...(pending.selectedAutonomousIds ?? [])],
       contributions: [...(pending.contributions ?? [])],
       narrative: pending.narration ?? '',

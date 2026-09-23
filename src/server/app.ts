@@ -467,6 +467,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       hub.emit(branchId, 'round-committed', { nodeId: node.nodeId })
     }
     if (!deps.config.llm) return
+    const committedRecord = node?.record
+    if (committedRecord?.kind !== 'round' || committedRecord.needsWorldGeneration !== true) return
     const taskId = globalThis.crypto.randomUUID()
     hub.emit(branchId, 'world-generating', { taskId })
     const sourceSummary = node ? recordTitle(node.record).summary : ''

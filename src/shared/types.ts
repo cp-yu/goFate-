@@ -186,6 +186,7 @@ export interface RoundRecord {
   actualEventCount: number
   playerEvent: PlayerEventRecord | null
   generatedEvent: { text: string; conflictKeys: string[] } | null
+  needsWorldGeneration: boolean
   autonomousEventIds: string[]
   contributions: ContributionAnswer[]
   narrative: string
