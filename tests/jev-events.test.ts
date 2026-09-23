@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ELIGIBILITY_CHUNK_SIZE,
-  ELIGIBILITY_CONCURRENCY,
   askCandidateWeights,
   askEventEligibility,
   buildStateContext,
@@ -147,10 +145,10 @@ describe('三类生成路由独立可消费', () => {
   })
 })
 
-describe('候选超限仍保持覆盖', () => {
-  it('超过分块大小的候选分多次询问且全部覆盖', async () => {
+describe('大量候选单请求全覆盖', () => {
+  it('全部候选一次性提问、逐候选覆盖、缺失答案报原错误', async () => {
     const state = buildStateContext(childSnapshot(), '小城', 1)
-    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 + 50 }, (_, index) =>
+    const candidates = Array.from({ length: 250 }, (_, index) =>
       candidate(`evt-${index}`, `事件 ${index}`)
     )
     const jev = new FakeJev((_state, questions) => {
@@ -161,61 +159,30 @@ describe('候选超限仍保持覆盖', () => {
       return result
     })
     const eligibility = await askEventEligibility(state, jev, candidates)
-    expect(jev.requests.length).toBe(3)
-    const askedIds = jev.requests.flatMap((request) => request.questions.map((question) => question.id)).sort()
+    // SystemOne 同一上下文支持多问题单次提问：不分块、单请求
+    expect(jev.requests.length).toBe(1)
+    const askedIds = jev.requests[0]!.questions.map((question) => question.id)
     expect(askedIds.length).toBe(candidates.length)
     expect(new Set(askedIds).size).toBe(candidates.length)
     for (const candidateEvent of candidates) {
       expect(eligibility[candidateEvent.eventId]).toBe(0.5)
     }
   })
-})
 
-describe('前提分块的并发调度', () => {
-  it('中间块失败时以最低失败块的原错误拒绝、停止派发且不产出部分结果', async () => {
+  it('任一候选缺失答案时以 JevError 拒绝且文案不变', async () => {
     const state = buildStateContext(childSnapshot(), '小城', 1)
-    // 5 块且并发上限 3：初始领取窗口确定性为块 {0,1,2}；第 0 块先失败后不得派发块 3/4
-    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 5 }, (_, index) =>
+    const candidates = Array.from({ length: 30 }, (_, index) =>
       candidate(`evt-${index}`, `事件 ${index}`)
     )
-    const askedChunks: number[] = []
     const jev = new FakeJev((_state, questions) => {
-      const firstIndex = Number((questions[0]?.id ?? '').replace('elig.evt-', ''))
-      const chunkIndex = Math.floor(firstIndex / ELIGIBILITY_CHUNK_SIZE)
-      askedChunks.push(chunkIndex)
-      // 第 0 块与第 1 块同时失败（不同文案）：最低块序号的错误必须胜出
-      if (chunkIndex === 0) throw new Error('第零块供应商失败')
-      if (chunkIndex === 1) throw new Error('第一块供应商失败')
       const result: Record<string, JevAnswerLike> = {}
       for (const question of questions) {
-        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.7)
+        if (question.id === 'elig.evt-7') continue
+        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.5)
       }
       return result
     })
-    await expect(askEventEligibility(state, jev, candidates)).rejects.toThrow('第零块供应商失败')
-    // 停止派发：失败后不会领取窗口之外的块 3/4
-    expect(Math.max(...askedChunks)).toBe(2)
-  })
-
-  it('并发上限不改变分块划分与逐候选覆盖', async () => {
-    const state = buildStateContext(childSnapshot(), '小城', 1)
-    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 }, (_, index) =>
-      candidate(`evt-${index}`, `事件 ${index}`)
-    )
-    const seen: string[][] = []
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, JevAnswerLike> = {}
-      seen.push(questions.map((question) => question.id))
-      for (const question of questions) {
-        if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.6)
-      }
-      return result
-    })
-    const eligibility = await askEventEligibility(state, jev, candidates)
-    // 分块大小不变；每块请求数与串行基线一致（上限 3 不产生额外请求）
-    expect(seen.length).toBe(Math.ceil(candidates.length / ELIGIBILITY_CHUNK_SIZE))
-    expect(Object.keys(eligibility).length).toBe(candidates.length)
-    expect(ELIGIBILITY_CONCURRENCY).toBe(3)
+    await expect(askEventEligibility(state, jev, candidates)).rejects.toThrow('缺少 evt-7 的发生前提判断')
   })
 })
 
@@ -230,7 +197,7 @@ describe('状态体量断言记忆化', () => {
       }
       return result
     })
-    const candidates = Array.from({ length: ELIGIBILITY_CHUNK_SIZE * 2 }, (_, index) =>
+    const candidates = Array.from({ length: 200 }, (_, index) =>
       candidate(`evt-${index}`, `事件 ${index}`)
     )
     // 同一引用跨多次请求复用：结果稳定

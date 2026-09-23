@@ -131,35 +131,6 @@ export function worldQuestion(readyWorlds: { worldVersionId: string; text: strin
   }
 }
 
-export const ELIGIBILITY_CHUNK_SIZE = 100
-export const ELIGIBILITY_CONCURRENCY = 3
-
-async function runChunkTasks<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
-  const results = new Array<T>(tasks.length)
-  const failures: { index: number; error: unknown }[] = []
-  let cursor = 0
-  let stopped = false
-  async function worker(): Promise<void> {
-    while (!stopped) {
-      const index = cursor
-      cursor += 1
-      if (index >= tasks.length) return
-      try {
-        results[index] = await tasks[index]()
-      } catch (error) {
-        failures.push({ index, error })
-        stopped = true
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(ELIGIBILITY_CONCURRENCY, tasks.length)) }, worker))
-  if (failures.length > 0) {
-    const lowest = failures.reduce((left, right) => (right.index < left.index ? right : left))
-    throw lowest.error
-  }
-  return results
-}
-
 export function eventEligibilityQuestion(candidate: EventDescriptor): JevQuestion {
   return {
     id: `elig.${candidate.eventId}`,
@@ -179,24 +150,16 @@ export async function askEventEligibility(
 ): Promise<Record<string, number>> {
   if (candidates.length === 0) return {}
   assertStateSize(state)
-  const chunks: EventDescriptor[][] = []
-  for (let index = 0; index < candidates.length; index += ELIGIBILITY_CHUNK_SIZE) {
-    chunks.push(candidates.slice(index, index + ELIGIBILITY_CHUNK_SIZE))
-  }
-  const answersPerChunk = await runChunkTasks(
-    chunks.map((chunk) => () => jev.ask(state, chunk.map(eventEligibilityQuestion)))
-  )
+  // SystemOne 同一上下文支持单次请求携带多个问题：全部候选一次提问，无需分块并发
+  const answers = await jev.ask(state, candidates.map(eventEligibilityQuestion))
   const result: Record<string, number> = {}
-  chunks.forEach((chunk, chunkIndex) => {
-    const answers = answersPerChunk[chunkIndex]!
-    for (const candidate of chunk) {
-      const answer = answers[`elig.${candidate.eventId}`]
-      if (!answer || typeof answer.noul !== 'number') {
-        throw new JevError(`缺少 ${candidate.eventId} 的发生前提判断`)
-      }
-      result[candidate.eventId] = answer.noul
+  for (const candidate of candidates) {
+    const answer = answers[`elig.${candidate.eventId}`]
+    if (!answer || typeof answer.noul !== 'number') {
+      throw new JevError(`缺少 ${candidate.eventId} 的发生前提判断`)
     }
-  })
+    result[candidate.eventId] = answer.noul
+  }
   return result
 }
 
