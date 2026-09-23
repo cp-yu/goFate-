@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { WorldTaskManager } from '../src/game/world.ts'
 import { startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import { sampleRules } from './support/samples.ts'
 import { deterministicIdGen, withTempDir } from './support/fixtures.ts'
@@ -11,7 +11,7 @@ import type { RoundEnvironment } from '../src/game/round.ts'
 import type { JevQuestion } from '../src/ai/ports.ts'
 import type { SaveDocument, WorldVersion } from '../src/shared/types.ts'
 
-function jevWithWorld(worldChoice: string) {
+function jevWithWorld(worldChoice: string, needsCurrent = false) {
   return (_state: unknown, questions: JevQuestion[]) => {
     const result: Record<string, unknown> = {}
     for (const question of questions) {
@@ -26,6 +26,7 @@ function jevWithWorld(worldChoice: string) {
         result.world = choiceAnswer(worldChoice, probabilities)
       } else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
       else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(needsCurrent ? 1 : 0)
       else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
@@ -33,16 +34,14 @@ function jevWithWorld(worldChoice: string) {
 }
 
 function narrationLlm() {
-  return new FakeLlm((request) => {
-    const user = JSON.stringify(request.user)
-    if (user.includes('knownConflictKeys')) return { text: '即兴', conflictKeys: [] }
-    return { narrative: '按你的想法展开', effects: [], derivedEvents: [], newNpcs: [] }
+  return new FakeLlm(() => {
+    return generationResult({ currentEvent: { text: '即兴', conflictKeys: [] }, narrative: '按你的想法展开' })
   })
 }
 
-function makeEnv(document: SaveDocument, worldChoice = 'stay') {
+function makeEnv(document: SaveDocument, worldChoice = 'stay', needsCurrent = false) {
   return makeRoundEnvironment(document, {
-    jev: new FakeJev(jevWithWorld(worldChoice)),
+    jev: new FakeJev(jevWithWorld(worldChoice, needsCurrent)),
     llm: narrationLlm(),
     random: sequenceRandom([0.1, 0.5, 0.2, 0.3, 0.5, 0.2])
   })
@@ -132,17 +131,19 @@ describe('世界 ready 与采用分离', () => {
     void repository
   })
 
-  it('采用世界后的当轮叙事使用新世界文本', async () => {
+  it('采用世界后的当轮生成使用新世界文本', async () => {
     const document = roundDocument([
       { eventId: 'evt-bazaar', text: '商栈集市开市', conflictKeys: [], source: 'sample' }
     ])
     document.worldVersions.push(readyVersion('w-b', '边境荒漠中的商栈', document))
-    const env = makeEnv(document, 'w-b')
+    const env = makeEnv(document, 'w-b', true)
     const llm = narrationLlm()
     const env2: RoundEnvironment = { ...env.env, llm }
     await startRound(document, { timespanId: 'y1' }, env2)
-    const narrationUser = llm.requests.find((request) => !JSON.stringify(request.user).includes('knownConflictKeys'))!
-    expect(JSON.stringify(narrationUser.user)).toContain('边境荒漠中的商栈')
+    expect(llm.requests.length).toBeGreaterThan(0)
+    const generationUser = llm.requests[0]!.user as Record<string, unknown>
+    expect(JSON.stringify(generationUser)).toContain('边境荒漠中的商栈')
+    expect(generationUser.worldVersionUsed === undefined).toBe(true)
   })
 
   it('主动等待不消耗游戏时间也不跳过判断', async () => {

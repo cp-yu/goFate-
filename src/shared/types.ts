@@ -185,6 +185,7 @@ export interface RoundRecord {
   requestedEventCount: number
   actualEventCount: number
   playerEvent: PlayerEventRecord | null
+  generatedEvent: { text: string; conflictKeys: string[] } | null
   autonomousEventIds: string[]
   contributions: ContributionAnswer[]
   narrative: string
@@ -215,6 +216,7 @@ export interface PendingRound {
   autonomousEventIds: string[] | null
   playerEvent: PlayerEventRecord | null
   immediateEvent: { text: string; conflictKeys: string[] } | null
+  generatedEvent: { text: string; conflictKeys: string[] } | null
   selectedAutonomousIds: string[] | null
   narration: string | null
   llmEffects: LlmEffect[] | null

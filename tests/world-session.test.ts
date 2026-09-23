@@ -156,7 +156,13 @@ describe('服务级装配：显式载入取消本人旧上下文任务', () => {
           }, 400)
           return
         } else if (user.includes('knownConflictKeys')) {
-          content = JSON.stringify({ text: '即兴', conflictKeys: [] })
+          content = JSON.stringify({
+            currentEvent: { text: '即兴', conflictKeys: [] },
+            narrative: '推进',
+            effects: [],
+            derivedEvents: [],
+            newNpcs: []
+          })
         } else {
           content = JSON.stringify({ narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] })
         }

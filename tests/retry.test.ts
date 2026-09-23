@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { startRound, retryRound } from '../src/game/round.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import { sampleRules } from './support/samples.ts'
 import { withTempDir } from './support/fixtures.ts'
@@ -18,6 +18,7 @@ function jevAnswers(options: { noul?: number; failAt?: 'none' } = {}) {
       else if (question.id === 'weights') result.weights = choiceAnswer('', {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
       else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(1)
       else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
@@ -26,40 +27,37 @@ function jevAnswers(options: { noul?: number; failAt?: 'none' } = {}) {
 
 function narrationLlm(options: { failNarrationTimes?: number } = {}) {
   let narrationCalls = 0
-  let immediateCalls = 0
-  const llm = new FakeLlm((_request, index) => {
-    if (index === 0) {
-      immediateCalls += 1
-      return { text: '摆摊第一天', conflictKeys: [] }
-    }
+  let immediateDone = false
+  const llm = new FakeLlm(() => {
     narrationCalls += 1
     if (narrationCalls <= (options.failNarrationTimes ?? 0)) {
       throw new Error('LLM 叙事服务不可用')
     }
-    return {
-      narrative: `第 ${narrationCalls} 次叙事`,
-      effects: [{ category: 'resource', description: '赚到一点钱' }],
-      derivedEvents: [],
-      newNpcs: []
+    if (!immediateDone) {
+      immediateDone = true
+      return generationResult({ currentEvent: { text: '摆摊第一天', conflictKeys: [] }, narrative: '摆摊开始了' })
     }
+    return generationResult({
+      narrative: `第 ${narrationCalls} 次叙事`,
+      effects: [{ category: 'resource', description: '赚到一点钱' }]
+    })
   })
   return {
     llm,
-    counts: () => ({ narrationCalls, immediateCalls })
+    counts: () => ({ narrationCalls, immediateCalls: immediateDone ? 1 : 0 })
   }
 }
 
 describe('失败后从缺失阶段继续', () => {
   it('即时补全失败后重试沿用原 P/R，恰好提交一次', async () => {
     const document = roundDocument([])
-    let failImmediate = true
-    const llm = new FakeLlm((_request, index) => {
-      if (index === 0 && failImmediate) {
-        failImmediate = false
+    let failGeneration = true
+    const llm = new FakeLlm(() => {
+      if (failGeneration) {
+        failGeneration = false
         throw new Error('补全服务不可用')
       }
-      if (index <= 1) return { text: '摆摊第一天', conflictKeys: [] }
-      return { narrative: '完成叙事', effects: [], derivedEvents: [], newNpcs: [] }
+      return generationResult({ currentEvent: { text: '摆摊第一天', conflictKeys: [] }, narrative: '完成叙事' })
     })
     const jev = new FakeJev(jevAnswers({ noul: 0.8 }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.2]) })
@@ -87,7 +85,8 @@ describe('失败后从缺失阶段继续', () => {
     await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
       /叙事服务/
     )
-    expect(env.current().pendingRound!.selectedAutonomousIds).toEqual([])
+    expect(env.current().pendingRound!.phase).toBe('补全')
+    expect(env.current().pendingRound!.selectedAutonomousIds).toBeNull()
     expect(env.current().pendingRound!.narration).toBeNull()
     const jevCallsBeforeRetry = jev.requests.length
     const committed = await retryRound(env.current(), env.env)

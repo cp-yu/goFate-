@@ -3,7 +3,7 @@ import { createLifeDocument } from '../src/game/creation.ts'
 import { startRound, retryRound, RoundError } from '../src/game/round.ts'
 import { copyLife } from '../src/game/branches.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
 import { deterministicIdGen } from './support/fixtures.ts'
 import { sampleRules, sampleSeed } from './support/samples.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
@@ -27,6 +27,10 @@ function answersFor(config: {
       else if (question.id === 'weights') result.weights = choiceAnswer(Object.keys(config.weights ?? {})[0] ?? '', config.weights ?? {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(score, sampleRules.contributionDeltas.length)
       else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id === 'needsCurrentEventGeneration')
+        result[question.id] = noulAnswer(
+          questions.some((item) => item.id === 'match') && config.match?.choice === 'no_match' ? 1 : 0
+        )
       else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
@@ -49,7 +53,7 @@ describe('玩家事件优先与冲突排除', () => {
         weights: { 'evt-layoff': 0.9, 'evt-cat': 0.1, 'evt-job': 0 }
       })
     )
-    const llm = new FakeLlm(() => ({ narrative: '项目推进', effects: [], derivedEvents: [], newNpcs: [] }))
+    const llm = new FakeLlm(() => generationResult({ narrative: '项目推进' }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.95, 0.6, 0.95]) })
     const committed = await startRound(document, { text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
@@ -71,7 +75,7 @@ describe('玩家事件优先与冲突排除', () => {
         weights: { 'e-a': 0.9, 'e-b': 0.6, 'e-c': 0.1 }
       })
     )
-    const llm = new FakeLlm(() => ({ narrative: '生活继续', effects: [], derivedEvents: [], newNpcs: [] }))
+    const llm = new FakeLlm(() => generationResult({ narrative: '生活继续' }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1, 0.5]) })
     const committed = await startRound(document, { timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
@@ -93,12 +97,12 @@ describe('玩家事件优先与冲突排除', () => {
         weights: { 'evt-layoff': 0.9, 'evt-cat': 0.1 }
       })
     )
-    const llm = new FakeLlm((request, index) => {
-      if (index === 0) {
-        return { text: '你在夜市摆开工坊摊位', conflictKeys: ['career-crisis'] }
-      }
-      return { narrative: '摊位开张了', effects: [], derivedEvents: [], newNpcs: [] }
-    })
+    const llm = new FakeLlm(() =>
+      generationResult({
+        currentEvent: { text: '你在夜市摆开工坊摊位', conflictKeys: ['career-crisis'] },
+        narrative: '摊位开张了'
+      })
+    )
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.2]) })
     const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
@@ -128,8 +132,8 @@ describe('介入检定保持原目标', () => {
     const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
     expect(record.kind === 'round' && record.playerEvent).toMatchObject({ p: 0.7, r: 0.7, success: true })
-    const llmUser = llm.requests[0]!.user as { determinedOutcome: boolean }
-    expect(llmUser.determinedOutcome).toBe(true)
+    // 无生成路由：叙事即事件原文，不得借叙事改写检定结果
+    expect(record.kind === 'round' && record.narrative).toBe('项目')
 
     const document2 = roundDocument([
       { eventId: 'evt-job', text: '项目', conflictKeys: ['career'], source: 'sample' }
@@ -140,17 +144,12 @@ describe('介入检定保持原目标', () => {
         noul: 0.7
       })
     )
-    const llm2 = new FakeLlm(() => ({
-      narrative: '叙事声称成功',
-      effects: [],
-      derivedEvents: [],
-      newNpcs: []
-    }))
+    const llm2 = new FakeLlm(() => generationResult({ narrative: '叙事声称成功' }))
     const env2 = makeRoundEnvironment(document2, { jev: jev2, llm: llm2, random: sequenceRandom([0.7, 0.5, 0.71]) })
     const committed2 = await startRound(document2, { text: '开工坊', constraints: [], timespanId: 'y1' }, env2.env)
     const record2 = committed2.nodes.at(-1)!.record
     expect(record2.kind === 'round' && record2.playerEvent).toMatchObject({ p: 0.7, r: 0.71, success: false })
-    expect(record2.kind === 'round' && record2.narrative).toContain('声称成功')
+    expect(record2.kind === 'round' && record2.narrative).toBe('项目')
   })
 
   it('no_match 即时补全沿用同一次 P，不重新裁定', async () => {
@@ -161,10 +160,7 @@ describe('介入检定保持原目标', () => {
         noul: 0.6
       })
     )
-    const llm = new FakeLlm((_request, index) => {
-      if (index === 0) return { text: '摆摊的第一天', conflictKeys: [] }
-      return { narrative: '第一天结束了', effects: [], derivedEvents: [], newNpcs: [] }
-    })
+    const llm = new FakeLlm(() => generationResult({ currentEvent: { text: '摆摊的第一天', conflictKeys: [] }, narrative: '第一天结束了' }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.6]) })
     const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
@@ -317,7 +313,7 @@ describe('发生前提过滤与平淡记录', () => {
       eligibility: { 'evt-job': 0.1, 'evt-cat': 0.9 },
       weights: [{ 'evt-job': 0.99, 'evt-cat': 0.01 }]
     })
-    const llm = new FakeLlm(() => ({ narrative: '生活继续', effects: [], derivedEvents: [], newNpcs: [] }))
+    const llm = new FakeLlm(() => generationResult({ narrative: '生活继续' }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.6, 0.3, 0.5]) })
     const committed = await startRound(document, { timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record

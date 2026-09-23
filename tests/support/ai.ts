@@ -93,3 +93,21 @@ export function scoreAnswer(score: number, levelCount: number): JevAnswer {
   }
   return { type: 'score', score, probabilities, confidence: 0.9, legend: {} }
 }
+
+export function generationResult(
+  overrides: Partial<{
+    currentEvent: { text: string; conflictKeys: string[] } | null
+    narrative: string
+    effects: { category: 'resource' | 'relationship' | 'fact'; target?: string; description: string }[]
+    derivedEvents: { text: string; conflictKeys: string[] }[]
+    newNpcs: { name: string; age: number }[]
+  }> = {}
+): Record<string, unknown> {
+  return {
+    currentEvent: overrides.currentEvent ?? null,
+    narrative: overrides.narrative ?? '这段时间的生活继续着。',
+    effects: overrides.effects ?? [],
+    derivedEvents: overrides.derivedEvents ?? [],
+    newNpcs: overrides.newNpcs ?? []
+  }
+}

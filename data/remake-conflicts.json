@@ -1658,5 +1658,412 @@
  ],
  "rmk-40038": [
   "dao-comprehension"
- ]
+ ],
+ "rmk-10058": [
+  "crop-failure"
+ ],
+ "rmk-10059": [
+  "crop-failure"
+ ],
+ "rmk-10060": [
+  "crop-failure"
+ ],
+ "rmk-10038": [],
+ "rmk-10039": [],
+ "rmk-10041": [],
+ "rmk-10043": [],
+ "rmk-10044": [],
+ "rmk-10045": [],
+ "rmk-10047": [],
+ "rmk-10048": [],
+ "rmk-10049": [],
+ "rmk-10050": [],
+ "rmk-10140": [
+  "pet-poisoned"
+ ],
+ "rmk-10141": [
+  "pet-poisoned"
+ ],
+ "rmk-10274": [
+  "life-satisfaction"
+ ],
+ "rmk-10275": [],
+ "rmk-10276": [],
+ "rmk-10277": [],
+ "rmk-10288": [
+  "life-satisfaction"
+ ],
+ "rmk-10289": [],
+ "rmk-10290": [
+  "severe-illness"
+ ],
+ "rmk-10291": [],
+ "rmk-10292": [
+  "health-decline"
+ ],
+ "rmk-10293": [
+  "severe-illness",
+  "health-decline"
+ ],
+ "rmk-10318": [
+  "tech-literacy"
+ ],
+ "rmk-10321": [
+  "tech-literacy"
+ ],
+ "rmk-10489": [],
+ "rmk-10490": [],
+ "rmk-10491": [
+  "retirement"
+ ],
+ "rmk-10492": [
+  "retirement"
+ ],
+ "rmk-10493": [
+  "retirement"
+ ],
+ "rmk-10494": [
+  "pregnancy"
+ ],
+ "rmk-10495": [],
+ "rmk-10496": [],
+ "rmk-10498": [],
+ "rmk-10499": [],
+ "rmk-10543": [
+  "academic-workload"
+ ],
+ "rmk-10544": [
+  "academic-workload"
+ ],
+ "rmk-10500": [],
+ "rmk-10501": [],
+ "rmk-10502": [
+  "family-wealth"
+ ],
+ "rmk-10503": [
+  "family-wealth"
+ ],
+ "rmk-10514": [],
+ "rmk-10515": [],
+ "rmk-10517": [],
+ "rmk-10518": [],
+ "rmk-10520": [],
+ "rmk-10521": [],
+ "rmk-10580": [
+  "college-admission"
+ ],
+ "rmk-10581": [
+  "college-admission"
+ ],
+ "rmk-10582": [
+  "college-admission"
+ ],
+ "rmk-10583": [
+  "college-admission"
+ ],
+ "rmk-10585": [],
+ "rmk-10588": [],
+ "rmk-10589": [],
+ "rmk-10590": [],
+ "rmk-10591": [],
+ "rmk-10592": [],
+ "rmk-10548": [
+  "famous-classmates"
+ ],
+ "rmk-10549": [
+  "famous-classmates"
+ ],
+ "rmk-10550": [
+  "famous-classmates"
+ ],
+ "rmk-10546": [],
+ "rmk-10547": [],
+ "rmk-10551": [],
+ "rmk-10552": [],
+ "rmk-10553": [],
+ "rmk-10554": [],
+ "rmk-10555": [],
+ "rmk-10674": [
+  "research-breakthrough"
+ ],
+ "rmk-10675": [
+  "research-breakthrough"
+ ],
+ "rmk-10676": [
+  "research-breakthrough"
+ ],
+ "rmk-10679": [
+  "nobel-prize"
+ ],
+ "rmk-10680": [
+  "nobel-prize"
+ ],
+ "rmk-10693": [],
+ "rmk-10734": [],
+ "rmk-10735": [],
+ "rmk-10736": [],
+ "rmk-10737": [],
+ "rmk-10739": [],
+ "rmk-10740": [],
+ "rmk-10742": [],
+ "rmk-10743": [],
+ "rmk-10754": [],
+ "rmk-10775": [],
+ "rmk-10776": [],
+ "rmk-10777": [],
+ "rmk-10778": [],
+ "rmk-10779": [],
+ "rmk-10780": [],
+ "rmk-10781": [],
+ "rmk-10782": [],
+ "rmk-10783": [],
+ "rmk-10815": [],
+ "rmk-10757": [
+  "travel"
+ ],
+ "rmk-10758": [
+  "travel"
+ ],
+ "rmk-10759": [
+  "travel"
+ ],
+ "rmk-10755": [],
+ "rmk-10756": [],
+ "rmk-10760": [],
+ "rmk-10761": [],
+ "rmk-10762": [],
+ "rmk-10763": [],
+ "rmk-10774": [],
+ "rmk-10902": [],
+ "rmk-10903": [],
+ "rmk-10904": [],
+ "rmk-10905": [],
+ "rmk-10906": [],
+ "rmk-10937": [],
+ "rmk-10938": [],
+ "rmk-10939": [
+  "education"
+ ],
+ "rmk-10940": [
+  "education"
+ ],
+ "rmk-10941": [
+  "education"
+ ],
+ "rmk-10952": [
+  "career-change"
+ ],
+ "rmk-10953": [
+  "career-change"
+ ],
+ "rmk-10954": [
+  "career-change"
+ ],
+ "rmk-10955": [
+  "career-change"
+ ],
+ "rmk-10956": [
+  "career-change"
+ ],
+ "rmk-10977": [],
+ "rmk-10978": [],
+ "rmk-10979": [],
+ "rmk-10980": [],
+ "rmk-10981": [],
+ "rmk-10984": [],
+ "rmk-10985": [],
+ "rmk-10986": [],
+ "rmk-10987": [],
+ "rmk-10988": [],
+ "rmk-10989": [
+  "school-shop-lottery"
+ ],
+ "rmk-10990": [
+  "school-shop-lottery"
+ ],
+ "rmk-10991": [],
+ "rmk-10992": [],
+ "rmk-11009": [],
+ "rmk-11010": [],
+ "rmk-11011": [],
+ "rmk-11012": [],
+ "rmk-11013": [],
+ "rmk-11014": [],
+ "rmk-11015": [
+  "cafeteria-new-dish"
+ ],
+ "rmk-11016": [
+  "cafeteria-new-dish"
+ ],
+ "rmk-11017": [
+  "cafeteria-new-dish"
+ ],
+ "rmk-11018": [
+  "cafeteria-new-dish"
+ ],
+ "rmk-11019": [
+  "cafeteria-new-dish"
+ ],
+ "rmk-11020": [],
+ "rmk-11021": [],
+ "rmk-11022": [],
+ "rmk-11026": [],
+ "rmk-11027": [],
+ "rmk-11028": [],
+ "rmk-11029": [],
+ "rmk-11030": [],
+ "rmk-11031": [],
+ "rmk-11032": [],
+ "rmk-10942": [],
+ "rmk-10943": [
+  "high-school-admission"
+ ],
+ "rmk-10944": [
+  "high-school-admission"
+ ],
+ "rmk-10945": [
+  "high-school-admission"
+ ],
+ "rmk-10946": [
+  "high-school-admission"
+ ],
+ "rmk-10947": [],
+ "rmk-10948": [],
+ "rmk-10949": [
+  "idol-debut"
+ ],
+ "rmk-10950": [
+  "idol-debut"
+ ],
+ "rmk-10951": [],
+ "rmk-11065": [],
+ "rmk-11066": [],
+ "rmk-11077": [],
+ "rmk-11078": [
+  "class-first-tier-rate"
+ ],
+ "rmk-11079": [
+  "class-first-tier-rate"
+ ],
+ "rmk-11080": [
+  "class-first-tier-rate"
+ ],
+ "rmk-11081": [
+  "class-first-tier-rate"
+ ],
+ "rmk-11082": [
+  "class-first-tier-rate"
+ ],
+ "rmk-11083": [
+  "class-first-tier-rate"
+ ],
+ "rmk-11084": [
+  "class-first-tier-rate"
+ ],
+ "rmk-11085": [
+  "gaokao-result"
+ ],
+ "rmk-11086": [
+  "gaokao-result"
+ ],
+ "rmk-11135": [],
+ "rmk-11136": [],
+ "rmk-11137": [],
+ "rmk-11138": [],
+ "rmk-11139": [],
+ "rmk-11140": [],
+ "rmk-11141": [],
+ "rmk-11142": [],
+ "rmk-11146": [],
+ "rmk-11147": [],
+ "rmk-11043": [],
+ "rmk-11044": [],
+ "rmk-11045": [],
+ "rmk-11046": [],
+ "rmk-11057": [],
+ "rmk-11059": [],
+ "rmk-11061": [],
+ "rmk-11062": [],
+ "rmk-11063": [],
+ "rmk-11064": [],
+ "rmk-11184": [],
+ "rmk-11185": [],
+ "rmk-11186": [],
+ "rmk-11187": [],
+ "rmk-11188": [],
+ "rmk-11196": [],
+ "rmk-11197": [],
+ "rmk-11198": [],
+ "rmk-11199": [],
+ "rmk-11200": [],
+ "rmk-11214": [],
+ "rmk-11215": [],
+ "rmk-11216": [],
+ "rmk-11223": [],
+ "rmk-11224": [
+  "entertainment-crackdown"
+ ],
+ "rmk-11225": [],
+ "rmk-11226": [],
+ "rmk-11227": [],
+ "rmk-11228": [
+  "entertainment-crackdown"
+ ],
+ "rmk-11229": [],
+ "rmk-11293": [],
+ "rmk-11296": [],
+ "rmk-11297": [],
+ "rmk-11298": [],
+ "rmk-11300": [],
+ "rmk-11301": [],
+ "rmk-11302": [],
+ "rmk-11303": [],
+ "rmk-11304": [],
+ "rmk-11307": [],
+ "rmk-11340": [],
+ "rmk-11341": [],
+ "rmk-11342": [],
+ "rmk-11343": [],
+ "rmk-11344": [],
+ "rmk-11345": [],
+ "rmk-11346": [],
+ "rmk-11347": [],
+ "rmk-11348": [],
+ "rmk-11349": [],
+ "rmk-11378": [
+  "child-intelligence"
+ ],
+ "rmk-11379": [
+  "child-intelligence"
+ ],
+ "rmk-11380": [
+  "child-appearance"
+ ],
+ "rmk-11381": [
+  "child-appearance"
+ ],
+ "rmk-11315": [],
+ "rmk-11316": [],
+ "rmk-11327": [],
+ "rmk-11328": [],
+ "rmk-11330": [],
+ "rmk-11335": [],
+ "rmk-11336": [],
+ "rmk-11337": [],
+ "rmk-11338": [],
+ "rmk-11339": [],
+ "rmk-11404": [
+  "keeping-up-with-times"
+ ],
+ "rmk-11405": [
+  "keeping-up-with-times"
+ ],
+ "rmk-11406": [],
+ "rmk-11410": [],
+ "rmk-11411": [],
+ "rmk-11412": [],
+ "rmk-11415": [],
+ "rmk-11416": [],
+ "rmk-11427": [],
+ "rmk-11428": []
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import { sampleRules } from './support/samples.ts'
 import type { EventDescriptor } from '../src/shared/types.ts'
@@ -17,6 +17,8 @@ function jevFor(options: { noul?: number; matchChoice?: string; stateCapture?: u
       else if (question.id === 'weights') result.weights = choiceAnswer('', {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
       else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
+      else if (question.id === 'needsCurrentEventGeneration')
+        result[question.id] = noulAnswer(questions.some((item) => item.id === 'match') ? 1 : 0)
       else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
@@ -28,14 +30,13 @@ const npcEvents: EventDescriptor[] = []
 describe('人物、关系和衍生内容进入后续人生', () => {
   it('失败的一轮仍可创建人物并留下未兑现事实', async () => {
     const document = roundDocument(npcEvents)
-    const llm = new FakeLlm((_request, index) => {
-      if (index === 0) return { text: '摆摊遇挫', conflictKeys: [] }
-      return {
+    const llm = new FakeLlm(() => {
+      return generationResult({
+        currentEvent: { text: '摆摊遇挫', conflictKeys: [] },
         narrative: '摆摊失败，但摊位旁的赵青帮忙收拾了东西',
         effects: [{ category: 'fact', description: '答应以后帮忙搬家' }],
-        derivedEvents: [],
         newNpcs: [{ name: '赵青', age: 30 }]
-      }
+      })
     })
     const jev = new FakeJev(jevFor({ noul: 0.2 }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.9]) })
@@ -51,14 +52,12 @@ describe('人物、关系和衍生内容进入后续人生', () => {
 
   it('同姓名是引用不是另建一人，与主角重名被拒绝', async () => {
     const document = roundDocument(npcEvents)
-    const llm = new FakeLlm((_request, index) => {
-      if (index === 0) return { text: '遇见', conflictKeys: [] }
-      return {
+    const llm = new FakeLlm(() => {
+      return generationResult({
+        currentEvent: { text: '遇见', conflictKeys: [] },
         narrative: '再次遇见陈舟',
-        effects: [],
-        derivedEvents: [],
         newNpcs: [{ name: '陈舟', age: 27 }]
-      }
+      })
     })
     const jev = new FakeJev(jevFor())
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4]) })
@@ -68,9 +67,12 @@ describe('人物、关系和衍生内容进入后续人生', () => {
     expect(snapshot.npcs[0]!.age).toBe(27)
 
     const document2 = roundDocument(npcEvents)
-    const llm2 = new FakeLlm((_request, index) => {
-      if (index === 0) return { text: '镜子里', conflictKeys: [] }
-      return { narrative: 'n', effects: [], derivedEvents: [], newNpcs: [{ name: '林晚', age: 20 }] }
+    const llm2 = new FakeLlm(() => {
+      return generationResult({
+        currentEvent: { text: '镜子里', conflictKeys: [] },
+        narrative: 'n',
+        newNpcs: [{ name: '林晚', age: 20 }]
+      })
     })
     const env2 = makeRoundEnvironment(document2, { jev: new FakeJev(jevFor()), llm: llm2, random: sequenceRandom([0.3, 0.5, 0.4]) })
     await expect(startRound(document2, { text: '自我审视', constraints: [], timespanId: 'y1' }, env2.env)).rejects.toThrow(
@@ -82,16 +84,14 @@ describe('人物、关系和衍生内容进入后续人生', () => {
     const document = roundDocument(npcEvents)
     const llm = new FakeLlm((request) => {
       const user = JSON.stringify(request.user)
-      if (user.includes('knownConflictKeys')) return { text: '相遇', conflictKeys: [] }
       if (user.includes('大吵一架')) {
-        return {
+        return generationResult({
+          currentEvent: { text: '相遇后争吵', conflictKeys: [] },
           narrative: '与陈舟决裂',
-          effects: [{ category: 'relationship', target: '陈舟', description: '决裂了' }],
-          derivedEvents: [],
-          newNpcs: []
-        }
+          effects: [{ category: 'relationship', target: '陈舟', description: '决裂了' }]
+        })
       }
-      return { narrative: '与陈舟相识', effects: [], derivedEvents: [], newNpcs: [] }
+      return generationResult({ currentEvent: { text: '相遇', conflictKeys: [] }, narrative: '与陈舟相识' })
     })
     const jev = new FakeJev(jevFor())
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4, 0.3, 0.5, 0.4]) })
@@ -108,10 +108,8 @@ describe('人物、关系和衍生内容进入后续人生', () => {
 
   it('停止插手后自主轮仍读取旧意图与未兑现影响', async () => {
     const document = roundDocument(npcEvents)
-    const llm = new FakeLlm((request) => {
-      const user = JSON.stringify(request.user)
-      if (user.includes('knownConflictKeys')) return { text: '相遇', conflictKeys: [] }
-      return { narrative: '继续生活', effects: [], derivedEvents: [], newNpcs: [] }
+    const llm = new FakeLlm(() => {
+      return generationResult({ currentEvent: { text: '相遇', conflictKeys: [] }, narrative: '继续生活' })
     })
     const jev = new FakeJev(jevFor())
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4, 0.1, 0.5]) })
@@ -134,14 +132,13 @@ describe('人物、关系和衍生内容进入后续人生', () => {
 
   it('衍生事件进入候选但本轮不发生，后续轮可复用', async () => {
     const document = roundDocument([])
-    const llm = new FakeLlm((_request, index) => {
-      if (index === 0) return { text: '摆摊', conflictKeys: [] }
-      return {
+    const llm = new FakeLlm(() => {
+      return generationResult({
+        currentEvent: { text: '摆摊', conflictKeys: [] },
         narrative: '摆摊那天认识了常来买东西的老顾客',
-        effects: [],
         derivedEvents: [{ text: '老顾客邀请你合作摆摊', conflictKeys: ['market'] }],
         newNpcs: []
-      }
+      })
     })
     const jev = new FakeJev(jevFor())
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4, 0.1, 0.5]) })
@@ -166,7 +163,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
       }
       return result
     })
-    const llm2 = new FakeLlm(() => ({ narrative: '合作开始', effects: [], derivedEvents: [], newNpcs: [] }))
+    const llm2 = new FakeLlm(() => generationResult({ currentEvent: { text: '一起出摊', conflictKeys: [] }, narrative: '合作开始' }))
     const env2 = makeRoundEnvironment(round1, { jev: jev2, llm: llm2, random: sequenceRandom([0.3, 0.5, 0.2]) })
     const round2 = await startRound(round1, { text: '接受合作邀请', constraints: [], timespanId: 'y1' }, env2.env)
     expect(round2.nodes.at(-1)!.record.kind === 'round' && round2.nodes.at(-1)!.record.playerEvent!.eventId).toBe(
@@ -176,9 +173,8 @@ describe('人物、关系和衍生内容进入后续人生', () => {
 
   it('即时事件留在轮记录中，不进入通用事件目录', async () => {
     const document = roundDocument([])
-    const llm = new FakeLlm((_request, index) => {
-      if (index === 0) return { text: '一次性的即兴事件', conflictKeys: [] }
-      return { narrative: '结束', effects: [], derivedEvents: [], newNpcs: [] }
+    const llm = new FakeLlm(() => {
+      return generationResult({ currentEvent: { text: '一次性的即兴事件', conflictKeys: [] }, narrative: '结束' })
     })
     const jev = new FakeJev(jevFor())
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4]) })

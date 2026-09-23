@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { runAdvanceRequest, retryRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import { sampleRules } from './support/samples.ts'
 import type { JevAnswerLike } from './support/round-fixtures.ts'
 import type { EventDescriptor } from '../src/shared/types.ts'
 
-function autoJev(options: { eligibility?: Record<string, number>; noul?: number } = {}) {
+function autoJev(
+  options: { eligibility?: Record<string, number>; noul?: number; needsCurrent?: boolean } = {}
+) {
   return (_state: unknown, questions: { id: string }[]) => {
     const result: Record<string, JevAnswerLike> = {}
     for (const question of questions) {
@@ -19,14 +21,16 @@ function autoJev(options: { eligibility?: Record<string, number>; noul?: number 
       else if (question.id.startsWith('elig.')) {
         const eventId = question.id.slice('elig.'.length)
         result[question.id] = noulAnswer(options.eligibility?.[eventId] ?? 0.9)
-      } else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
+      } else if (question.id === 'needsCurrentEventGeneration')
+        result[question.id] = noulAnswer(options.needsCurrent ? 1 : 0)
+      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
   }
 }
 
 function autoLlm() {
-  return new FakeLlm(() => ({ narrative: '平凡的一年', effects: [], derivedEvents: [], newNpcs: [] }))
+  return new FakeLlm(() => generationResult({ narrative: '平凡的一年' }))
 }
 
 function oneEvent(): EventDescriptor[] {
@@ -74,15 +78,14 @@ describe('非整除请求先于推进被拒绝', () => {
 describe('中途失败与重试边界', () => {
   it('第三子步失败时保留前两个节点与固定结果，重试只补齐该子步', async () => {
     const document = roundDocument(oneEvent())
-    let narrationCalls = 0
-    const llm = new FakeLlm((request) => {
-      if (JSON.stringify(request.user).includes('knownConflictKeys')) return { text: '小事的情境', conflictKeys: [] }
-      narrationCalls += 1
-      if (narrationCalls === 3) throw new Error('叙事生成失败')
-      return { narrative: `第 ${narrationCalls} 段经历`, effects: [], derivedEvents: [], newNpcs: [] }
+    let generationCalls = 0
+    const llm = new FakeLlm(() => {
+      generationCalls += 1
+      if (generationCalls === 3) throw new Error('叙事生成失败')
+      return generationResult({ currentEvent: { text: `第 ${generationCalls} 件小事`, conflictKeys: [] }, narrative: `第 ${generationCalls} 段经历` })
     })
     const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(autoJev({ noul: 0.8 })),
+      jev: new FakeJev(autoJev({ noul: 0.8, needsCurrent: true })),
       llm,
       random: sequenceRandom(Array.from({ length: 24 }, () => 0.4))
     })
@@ -107,15 +110,14 @@ describe('中途失败与重试边界', () => {
 
   it('重试沿用已固定的骰值，不重新投骰', async () => {
     const document = roundDocument(oneEvent())
-    let narrationCalls = 0
-    const llm = new FakeLlm((request) => {
-      if (JSON.stringify(request.user).includes('knownConflictKeys')) return { text: '小事的情境', conflictKeys: [] }
-      narrationCalls += 1
-      if (narrationCalls === 1) throw new Error('生成失败')
-      return { narrative: '补齐的经历', effects: [], derivedEvents: [], newNpcs: [] }
+    let generationCalls = 0
+    const llm = new FakeLlm(() => {
+      generationCalls += 1
+      if (generationCalls === 1) throw new Error('生成失败')
+      return generationResult({ currentEvent: { text: '补齐的小事', conflictKeys: [] }, narrative: '补齐的经历' })
     })
     const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(autoJev({ noul: 0.6 })),
+      jev: new FakeJev(autoJev({ noul: 0.6, needsCurrent: true })),
       llm,
       random: sequenceRandom([0.55, 0.55, 0.55, 0.55])
     })

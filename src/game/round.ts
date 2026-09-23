@@ -10,7 +10,7 @@ import {
   successQuestion,
   worldQuestion
 } from '../ai/questions.ts'
-import { historyTexts, immediateEventPrompt, knownConflictKeys, narrationPrompt, parseImmediateEvent, parseNarration } from '../ai/prompts.ts'
+import { generationPrompt, historyTexts, knownConflictKeys, parseGenerationResult } from '../ai/prompts.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
 import { eligibleWeightTotal, excludeConflictingWithKeys, excludeEventId, filterEligible, resolveConflicts, sampleAutonomous, sampleCount } from './events.ts'
 import type { RandomSource } from './random.ts'
@@ -106,6 +106,7 @@ export async function startRound(document: SaveDocument, request: AdvanceRequest
     autonomousEventIds: [],
     playerEvent: null,
     immediateEvent: null,
+    generatedEvent: null,
     selectedAutonomousIds: null,
     narration: null,
     llmEffects: null,
@@ -244,12 +245,16 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
       r: check.r
     }
   }
-  const phase: PendingRound['phase'] = playerEvent !== null && playerEvent.eventId === null ? '补全' : '选择'
+  const routing = routingFromAnswers(answers)
+  const needsGenerationPhase =
+    (playerEvent !== null && playerEvent.eventId === null) ||
+    routing.needsCurrentEventGeneration ||
+    routing.needsDerivedEvents
+  const phase: PendingRound['phase'] = needsGenerationPhase ? '补全' : '选择'
   const [eventEligibility, eventWeights] = await Promise.all([
     askEventEligibility(state, env.jev, candidates),
     askCandidateWeights(state, env.jev, candidates)
   ])
-  const routing = routingFromAnswers(answers)
   const promotedRequested =
     !pending.input && requested === 0 && routing.needsCurrentEventGeneration ? 1 : requested
   const updated: PendingRound = {
@@ -271,33 +276,44 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
 
 async function runCompletion(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
   const pending = document.pendingRound!
+  if (!pending.needsCurrentEventGeneration && !pending.needsDerivedEvents) {
+    const updated: PendingRound = { ...pending, error: null, phase: '选择' }
+    return await persistPending(withPending(document, updated), env)
+  }
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
-  const worldText = worldTextOf(document, pending.adoptedWorldVersionId ?? pending.worldVersionId)
-  const draft = parseImmediateEvent(
-    await env.llm.completeJson(
-      immediateEventPrompt({
-        input: pending.input,
-        success: pending.playerEvent?.success ?? null,
-        events: [],
-        world: worldText,
-        recentHistory: historyTexts(snapshot, 5),
-        knownConflictKeys: knownConflictKeys(document.eventCatalog),
-        dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
-      }).system,
-      immediateEventPrompt({
-        input: pending.input,
-        success: pending.playerEvent?.success ?? null,
-        events: [],
-        world: worldText,
-        recentHistory: historyTexts(snapshot, 5),
-        knownConflictKeys: knownConflictKeys(document.eventCatalog),
-        dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
-      }).user
-    ),
-    knownConflictKeys(document.eventCatalog).map((item) => item.key)
+  const prompt = generationPrompt({
+    input: pending.input,
+    success: pending.playerEvent?.success ?? null,
+    p: pending.playerEvent?.p ?? null,
+    r: pending.playerEvent?.r ?? null,
+    generateCurrentEvent: pending.needsCurrentEventGeneration === true,
+    generateDerivedEvents: pending.needsDerivedEvents === true,
+    gameTimeYears: startNode.gameTimeYears,
+    granularityYears: pending.timespanYears,
+    protagonist: snapshot.protagonist,
+    npcs: snapshot.npcs,
+    relationships: snapshot.relationships,
+    recentHistory: historyTexts(snapshot, 5),
+    world: worldTextOf(document, pending.adoptedWorldVersionId ?? pending.worldVersionId),
+    knownConflictKeys: knownConflictKeys(document.eventCatalog),
+    dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
+  })
+  const draft = parseGenerationResult(
+    await env.llm.completeJson(prompt.system, prompt.user),
+    knownConflictKeys(document.eventCatalog).map((item) => item.key),
+    pending.needsCurrentEventGeneration === true
   )
-  const updated: PendingRound = { ...pending, immediateEvent: draft, error: null, phase: '选择' }
+  const updated: PendingRound = {
+    ...pending,
+    generatedEvent: pending.needsCurrentEventGeneration ? draft.currentEvent : null,
+    narration: draft.narrative,
+    llmEffects: draft.effects,
+    derivedEvents: draft.derivedEvents,
+    newNpcs: draft.newNpcs,
+    error: null,
+    phase: '选择'
+  }
   return await persistPending(withPending(document, updated), env)
 }
 
@@ -313,7 +329,7 @@ async function runSelection(document: SaveDocument, env: RoundEnvironment): Prom
   const playerConflictKeys =
     playerEventId !== null
       ? document.eventCatalog.find((event) => event.eventId === playerEventId)?.conflictKeys ?? []
-      : pending.immediateEvent?.conflictKeys ?? []
+      : pending.immediateEvent?.conflictKeys ?? pending.generatedEvent?.conflictKeys ?? []
 
   let scored = candidates.map((event) => ({ event, probability: weights[event.eventId] ?? 0 }))
   if (playerEventId !== null) scored = excludeEventId(scored, playerEventId)
@@ -324,7 +340,7 @@ async function runSelection(document: SaveDocument, env: RoundEnvironment): Prom
     const reasked = await askCandidateWeights(state, env.jev, scored.map((item) => item.event))
     scored = scored.map((item) => ({ event: item.event, probability: reasked[item.event.eventId] ?? 0 }))
   }
-  const generatedSlot = pending.needsCurrentEventGeneration ? 1 : 0
+  const generatedSlot = pending.generatedEvent !== null || pending.needsCurrentEventGeneration ? 1 : 0
   const slots =
     (pending.requestedEventCount ?? 0) -
     (playerEventId !== null || pending.immediateEvent !== null ? 1 : 0) -
@@ -346,6 +362,8 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
   const allEvents: { eventId: string; text: string }[] = []
   if (pending.immediateEvent) {
     allEvents.push({ eventId: 'immediate', text: pending.immediateEvent.text })
+  } else if (pending.generatedEvent) {
+    allEvents.push({ eventId: 'generated', text: pending.generatedEvent.text })
   } else if (pending.playerEvent?.eventId) {
     const matched = document.eventCatalog.find((event) => event.eventId === pending.playerEvent!.eventId)
     if (matched) allEvents.push({ eventId: matched.eventId, text: matched.text })
@@ -357,31 +375,19 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
 
   let updated: PendingRound
   if (pending.narration === null) {
-    if (allEvents.length === 0 && !pending.input && !pending.needsCurrentEventGeneration && !pending.needsDerivedEvents) {
-      const plain = `这是平淡的 ${pending.timespanYears} 年，什么都没发生。`
-      updated = {
-        ...pending,
-        narration: plain,
-        llmEffects: [],
-        derivedEvents: [],
-        newNpcs: [],
-        contributions: [],
-        error: null,
-        phase: '合成'
-      }
-      return await persistPending(withPending(document, updated), env)
+    // 无生成路由：不调用 LLM，直接以事件原文或平淡模板记录
+    const narrative =
+      allEvents.length > 0
+        ? allEvents.map((event) => event.text).join('；')
+        : `这是平淡的 ${pending.timespanYears} 年，什么都没发生。`
+    updated = {
+      ...pending,
+      narration: narrative,
+      llmEffects: [],
+      derivedEvents: [],
+      newNpcs: [],
+      error: null
     }
-    const prompt = narrationPrompt({
-      input: pending.input,
-      success: pending.playerEvent?.success ?? null,
-      events: allEvents,
-      world: worldTextOf(document, pending.adoptedWorldVersionId ?? pending.worldVersionId),
-      recentHistory: historyTexts(snapshot, 5),
-      knownConflictKeys: knownConflictKeys(document.eventCatalog),
-      dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
-    })
-    const draft = parseNarration(await env.llm.completeJson(prompt.system, prompt.user))
-    updated = { ...pending, narration: draft.narrative, llmEffects: draft.effects, derivedEvents: draft.derivedEvents, newNpcs: draft.newNpcs, error: null }
     document = await persistPending(withPending(document, updated), env)
   }
 
@@ -459,9 +465,10 @@ async function runCommit(document: SaveDocument, env: RoundEnvironment): Promise
       worldVersionId: pending.worldVersionId,
       requestedEventCount: pending.requestedEventCount ?? 0,
       actualEventCount:
-        (pending.playerEvent !== null || pending.immediateEvent !== null ? 1 : 0) +
+        (pending.playerEvent !== null || pending.immediateEvent !== null || pending.generatedEvent !== null ? 1 : 0) +
         (pending.selectedAutonomousIds?.length ?? 0),
       playerEvent: pending.playerEvent,
+      generatedEvent: pending.generatedEvent ? { ...pending.generatedEvent } : null,
       autonomousEventIds: [...(pending.selectedAutonomousIds ?? [])],
       contributions: [...(pending.contributions ?? [])],
       narrative: pending.narration ?? '',

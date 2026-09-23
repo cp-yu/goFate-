@@ -91,7 +91,7 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
         })()
         return
       }
-      if (control.failNextNarration && !user.includes('knownConflictKeys')) {
+      if (control.failNextNarration) {
         control.failNextNarration = false
         response.writeHead(500, { 'content-type': 'application/json' })
         response.end(JSON.stringify({ error: { message: 'fake narration failure' } }))
@@ -99,9 +99,16 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
       }
       let content: string
       if (user.includes('knownConflictKeys')) {
-        content = JSON.stringify({ text: '即兴情境：你把想法付诸行动。', conflictKeys: [] })
+        content = JSON.stringify({
+          currentEvent: { text: '即兴情境：你把想法付诸行动。', conflictKeys: [] },
+          narrative: '这段时间的生活按你的想法展开了。',
+          effects: [{ category: 'fact', description: '有人注意到了你的行动' }],
+          derivedEvents: [{ text: '有人来打听你的计划', conflictKeys: ['social'] }],
+          newNpcs: []
+        })
       } else {
         content = JSON.stringify({
+          currentEvent: null,
           narrative: '这段时间的生活按你的想法展开了。',
           effects: [{ category: 'fact', description: '有人注意到了你的行动' }],
           derivedEvents: [{ text: '有人来打听你的计划', conflictKeys: ['social'] }],
