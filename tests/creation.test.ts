@@ -91,12 +91,9 @@ describe('保存后读取一致', () => {
 })
 
 describe('非法输入不产生损坏存档', () => {
-  it('未知性格、越界心想事成度、过低 Seed 年龄都被拒绝且不写文件', async () => {
+  it('越界心想事成度、过低 Seed 年龄、未知 Buff 都被拒绝且不写文件', async () => {
     await withTempDir(async (dir) => {
       const base = { rules: sampleRules, events: sampleEvents, idGen: deterministicIdGen('bad') }
-      expect(() =>
-        createLifeDocument({ ...base, config: { ...birthConfig, personality: '神秘' } })
-      ).toThrow(/性格/)
       expect(() =>
         createLifeDocument({ ...base, config: { ...birthConfig, desire: sampleRules.desireMax + 1 } })
       ).toThrow(/心想事成度/)
@@ -109,6 +106,17 @@ describe('非法输入不产生损坏存档', () => {
       expect(() => createLifeDocument({ ...base, config: { ...birthConfig, buffs: ['nope'] } })).toThrow(/Buff/)
       expect(await readdir(dir)).toEqual([])
     })
+  })
+
+  it('固定列表之外的自由文本性格被接受并原样进入快照', () => {
+    const document = createLifeDocument({
+      config: { ...birthConfig, personality: '神秘而反复无常' },
+      rules: sampleRules,
+      events: sampleEvents,
+      idGen: deterministicIdGen('b')
+    })
+    const snapshot = validateSaveDocument(document).nodes[0]!.snapshot
+    expect(snapshot.protagonist.personality).toBe('神秘而反复无常')
   })
 
   it('规则配置缺少维度定义时明确报错', () => {

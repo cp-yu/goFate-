@@ -1,0 +1,89 @@
+{
+  "kind": "review",
+  "timestamp": "2026-09-24T17:10:59.556Z",
+  "result": "PASS",
+  "issues": [],
+  "tasksFileHash": "d80ac399f88348d06f6ff57cb73b8a8f7c04657f2d6b9183bfb151ba788bed04",
+  "verificationContext": {
+    "contractVersion": "1.0",
+    "evidenceFiles": [
+      ".xirang/changes/free-text-personality/.apply-isolation.json",
+      ".xirang/changes/free-text-personality/design.md",
+      ".xirang/changes/free-text-personality/proposal.md",
+      ".xirang/changes/free-text-personality/tasks.md",
+      ".xirang/model/elements/project.root.md",
+      "data/sample-rules.json",
+      "docs/设计.md",
+      "scripts/verify-providers.ts",
+      "src/shared/schema.ts",
+      "src/shared/types.ts",
+      "src/web/Creation.tsx",
+      "tests/creation.test.ts",
+      "tests/e2e/play.spec.ts",
+      "tests/support/samples.ts"
+    ],
+    "evidenceFingerprint": "db3b8300f00199ac8d6fbf1a7dd3d9ab4aa442f1b166fb2ca4322fe90c5e3184",
+    "evidenceFingerprintEntries": [
+      {
+        "path": ".xirang/changes/free-text-personality/.apply-isolation.json",
+        "hash": "d723a1b34efa2223389c45d64ad7de607abe7fa1b48b8ac41b765a879ce69a2d"
+      },
+      {
+        "path": ".xirang/changes/free-text-personality/design.md",
+        "hash": "8b46514652409aa901cfd67fa7d27ed761475ba0d43f6d7ead750368c5f48c45"
+      },
+      {
+        "path": ".xirang/changes/free-text-personality/proposal.md",
+        "hash": "1f001337b83627c1357862e85a0e91c28da1063e852c4bb59cbcf04527997fef"
+      },
+      {
+        "path": ".xirang/changes/free-text-personality/tasks.md",
+        "hash": "d80ac399f88348d06f6ff57cb73b8a8f7c04657f2d6b9183bfb151ba788bed04"
+      },
+      {
+        "path": ".xirang/model/elements/project.root.md",
+        "hash": "da1733f3cdc23581f55e5390446c933c1de3290597179246b6c3363be5abfbd5"
+      },
+      {
+        "path": "data/sample-rules.json",
+        "hash": "4228790d7529d2e8d8fc287263b144e486685aae94ab00084dcd1452531552cb"
+      },
+      {
+        "path": "docs/设计.md",
+        "hash": "9f0b304fbe2e6695881f06782ed3db1c1b0fd8732f54fde0052fd4df82233f1e"
+      },
+      {
+        "path": "scripts/verify-providers.ts",
+        "hash": "0ab8fbccf86911cfd9c841a71550703492dd98cb5e740004c148fc126953b4d4"
+      },
+      {
+        "path": "src/shared/schema.ts",
+        "hash": "3837e20fc81c3c1022a9459a087b677f8a445ae55e90ae2ec9c409633abcb49f"
+      },
+      {
+        "path": "src/shared/types.ts",
+        "hash": "f287ec6912f3013eeaeb4c7d7212f6d71580ee253bc613160b8cf57fbb2068e3"
+      },
+      {
+        "path": "src/web/Creation.tsx",
+        "hash": "f090bc0fdfb0ab678260ee3953e271b7e51504b3cfc428dadcb83a7c1dada782"
+      },
+      {
+        "path": "tests/creation.test.ts",
+        "hash": "535b9f970737001d26e12757feb0f3b9268ab6ea6bc4c3b613b5477888bbd5c5"
+      },
+      {
+        "path": "tests/e2e/play.spec.ts",
+        "hash": "51a38d850b62b6d9b7f56f58acb0a96e79ede8a4c165e08816353bec4c5db6a7"
+      },
+      {
+        "path": "tests/support/samples.ts",
+        "hash": "ecd5b0c43c953c6065e92bac17c591c631483871cbbc674903da2259091aa29d"
+      }
+    ],
+    "skippedEvidenceFiles": [],
+    "gitHeadCommit": "9e2e7fea59df29dbca55d3ecad6a7e2c1a1e9821",
+    "gitDiffSummary": "baseCommit 9e2e7fe == HEAD (branch free-text-personality); scope = 8 modified files (src/shared/types.ts, src/shared/schema.ts, src/web/Creation.tsx, data/sample-rules.json, scripts/verify-providers.ts, tests/creation.test.ts, tests/e2e/play.spec.ts, tasks.md) + 3 untracked .xirang change artifacts; commands: git cat-file -t 9e2e7fe (commit), git diff 9e2e7fe...HEAD --name-only (empty), git diff 9e2e7fe --name-only, git status --short, per-file diffs, xirang arch outline --format json, grep -rn personalities (src/data/scripts/tests empty), npx vitest run (22 files/131 tests passed), npm run typecheck (exit 0), npx playwright test --grep 出生开局 (1 passed), stale-marker grep (none)",
+    "timestamp": "2026-09-24T17:10:59.556Z"
+  }
+}

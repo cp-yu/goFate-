@@ -213,7 +213,6 @@ function sampleRulesLike() {
     dimensions: [
       { id: 'joy', name: '快乐', min: 0, max: 10, start: 5 }
     ],
-    personalities: ['好奇'],
     buffs: [],
     desireMax: 100,
     contributionDeltas: [-2, -1, 0, 1, 2],

@@ -14,10 +14,7 @@ export function Creation({ onCreated }: { onCreated: (branchId: string) => void 
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    api.rules().then((config) => {
-      setRules(config)
-      setPersonality((current) => current || config.personalities[0] || '')
-    })
+    api.rules().then(setRules)
     api.seeds().then(setSeeds)
   }, [])
 
@@ -75,13 +72,12 @@ export function Creation({ onCreated }: { onCreated: (branchId: string) => void 
           </label>
           <label>
             性格
-            <select value={personality} onChange={(event) => setPersonality(event.target.value)}>
-              {rules.personalities.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+            <input
+              value={personality}
+              onChange={(event) => setPersonality(event.target.value)}
+              required
+              placeholder="自由描述角色的性格倾向"
+            />
           </label>
           <fieldset>
             <legend>Buff</legend>
