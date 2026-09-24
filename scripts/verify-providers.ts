@@ -62,11 +62,12 @@ async function main(): Promise<void> {
 
     try {
       const start = performance.now()
+      const rulesLike = sampleRulesLike()
       const questions: JevQuestion[] = [
-        countQuestion({ ...sampleRulesLike(), eventCountOptions: sampleRulesLike().eventCountOptions } as never, false),
+        countQuestion(rulesLike as never, false),
         matchQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, []),
         successQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, 1),
-        ...contributionQuestions(sampleRulesLike(), { success: false, events: ['摆摊失败'] })
+        ...contributionQuestions(rulesLike, { success: false, events: ['摆摊失败'] })
       ]
       const answers = await jev.ask(buildStateContext(prototypeSnapshot(), gameState.world, 1), questions)
       const ids = Object.keys(answers)
