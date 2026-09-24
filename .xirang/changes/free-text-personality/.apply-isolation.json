@@ -2,5 +2,6 @@
   "method": "branch",
   "branchName": "free-text-personality",
   "originalBranch": "master",
-  "baseCommit": "9e2e7fea59df29dbca55d3ecad6a7e2c1a1e9821"
+  "baseCommit": "9e2e7fea59df29dbca55d3ecad6a7e2c1a1e9821",
+  "optimizationBaselineCommit": "01fdd89905202b1ace4442a87d4a766d3fb6c6af"
 }
