@@ -37,7 +37,7 @@ test('出生开局经历观察期后介入并成功推进', async ({ browser }) 
   await expect(page.locator('.advance textarea')).toBeEnabled()
 
   await page.locator('.advance textarea').fill('开一家自己的小店')
-  await page.locator('.advance input').first().fill('不能借债')
+  await page.getByLabel('限制（可选）').fill('不能借债')
   const before = await historyCount(page)
   await page.getByRole('button', { name: '介入这段时间' }).click()
   await expect(page.locator('.history-point')).toHaveCount(before + 1, { timeout: 30_000 })

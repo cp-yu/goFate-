@@ -1,6 +1,6 @@
 {
   "kind": "review",
-  "timestamp": "2026-09-24T17:43:13.951Z",
+  "timestamp": "2026-09-24T17:58:15.767Z",
   "result": "PASS",
   "issues": [],
   "tasksFileHash": "d80ac399f88348d06f6ff57cb73b8a8f7c04657f2d6b9183bfb151ba788bed04",
@@ -22,7 +22,7 @@
       "tests/e2e/play.spec.ts",
       "tests/support/samples.ts"
     ],
-    "evidenceFingerprint": "36a08dc549cede6b32ba2a59d04c0b9d3766a72c09ca91a1da20d55490478ec8",
+    "evidenceFingerprint": "7878d1c14f2b9ae2b011d814f4928313a8b11aef54df7799714bce0b4b19a64d",
     "evidenceFingerprintEntries": [
       {
         "path": ".xirang/changes/free-text-personality/.apply-isolation.json",
@@ -74,7 +74,7 @@
       },
       {
         "path": "tests/e2e/play.spec.ts",
-        "hash": "22b700f26c12288b4ceb599f14faec7f41b8788fe579fe17ae8a74dfe3038a35"
+        "hash": "de0197d177ee8003d7f30c674001a3b2711cd9bae85c6f613a540bd75aabe1af"
       },
       {
         "path": "tests/support/samples.ts",
@@ -82,9 +82,9 @@
       }
     ],
     "skippedEvidenceFiles": [],
-    "gitHeadCommit": "db8facf4f8eea20a5910c18df655c1c6becc7b33",
-    "gitDiffSummary": "Round-2 direction OPT-20260924T172220465Z-03: uncommitted scripts/verify-providers.ts diff vs baseline 01fdd89 = 5 lines (3+/2-) exactly per direction: rulesLike hoist :65, countQuestion(rulesLike as never) :67 (self-overwrite spread removed), contributionQuestions(rulesLike) :70; re-submitted pending directions correctly deduped by CLI; reviewer independently re-ran esbuild transform + npm run typecheck (exit 0); no semantic delta (.delta-noop)",
-    "timestamp": "2026-09-24T17:43:13.951Z"
+    "gitHeadCommit": "2c50b396690beff6f8a2edf7171689c651a2ec4f",
+    "gitDiffSummary": "Round-3 direction OPT-20260924T175127263Z-02: uncommitted tests/e2e/play.spec.ts diff vs HEAD 2c50b39 = exactly 1 line (:40 .advance input first() -> getByLabel('限制（可选）'), same value) + 2 change artifacts; reviewer independently re-ran npx playwright test --grep 出生开局 -> 1 passed (1.2m); no semantic delta (.delta-noop)",
+    "timestamp": "2026-09-24T17:58:15.767Z"
   },
   "optimization": {
     "directions": [
@@ -133,8 +133,13 @@
         "dependencies": [],
         "priorityReason": "排名第一：它是唯一具有运行时收益的方向（消除每次出生模式挂载的重复 I/O，且位于本 change 的主文件），preservation 可完全闭合；代价为 medium 仅因需补一条当前缺失的 Seed 模式 e2e 用例来闭合验证，其余候选均为纯健壮性/可读性收益。",
         "id": "OPT-20260924T172220465Z-01",
-        "status": "pending",
-        "failureCount": 0
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "重复入队清理：本条是 seeds 惰性拉取的 round-1 原报，内容与在册 OPT-20260924T173728976Z-01 相同，后者本轮已按当前 HEAD 刷新证据重新提交；标记 rejected 仅为消除同一方向的重复 pending 登记，不代表方向失败或放弃。",
+        "revocationEvidence": [
+          "src/web/Creation.tsx:16-19 — 当前 HEAD 仍无条件挂载拉取 api.seeds()，方向本身经复核仍成立",
+          "本轮 directions[0] — 携带修正后行号（16-19/18/114/62）的刷新重报已提交"
+        ]
       },
       {
         "location": {
@@ -215,7 +220,7 @@
         "dependencies": [],
         "priorityReason": "排名第三：确属重复与误导形态的清理，但局限于手工运行的供应商验收脚本，无运行时或用户可见收益，且无自动化测试夹具可验证，仅以静态纯读论证闭合。",
         "id": "OPT-20260924T172220465Z-03",
-        "status": "implemented",
+        "status": "verified",
         "failureCount": 0
       },
       {
@@ -305,8 +310,13 @@
         "dependencies": [],
         "priorityReason": "排名第二：纯测试健壮性收益、代价极低且可被既有命令直接验证；排在 seeds 惰性拉取之后因无运行时收益，排在 verify-providers 清理之前因其保护的是主行为 e2e（静默填错导致困惑超时），而后者仅惠及手工运行的验收脚本。这是与已验证的 OPT-20260924T172220465Z-02 同类的独立新位置（不同行、不同字段），不构成失败方向重试。",
         "id": "OPT-20260924T173728976Z-02",
-        "status": "pending",
-        "failureCount": 0
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "重复入队清理：本条是 .advance 限制定位器方向的 round-2 原报，本轮已按当前 HEAD 刷新证据（行号 44 修正为 40）重新提交；标记 rejected 仅为消除重复 pending 登记，不代表方向失败或放弃。",
+        "revocationEvidence": [
+          "tests/e2e/play.spec.ts:40 — 当前 HEAD 该语句实际位于 :40，在册 :44 为行号漂移",
+          "本轮 directions[1] — 携带修正行号的刷新重报已提交"
+        ]
       },
       {
         "location": {
@@ -352,7 +362,104 @@
         "dependencies": [],
         "priorityReason": "排名第三：确属重复与误导形态的清理，但局限于手工运行的供应商验收脚本，无运行时或用户可见收益，且无自动化测试夹具可验证，仅以静态纯读论证闭合。本条为仍有效的在册方向 OPT-20260924T172220465Z-03（pending、0 次失败）的重新提交，证据与行号已对照当前 HEAD 复核。",
         "id": "OPT-20260924T173728976Z-03",
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "已无剩余工作：该方向（verify-providers sampleRulesLike 去重）在第 2 轮已被选中并以原 id OPT-20260924T172220465Z-03 实现于 checkpoint 2c50b39，fresh review PASS。当前 HEAD 的 jev_batch 已是目标形态，本重报条目作废，非方向失败。",
+        "revocationEvidence": [
+          "scripts/verify-providers.ts:65 — const rulesLike = sampleRulesLike() 已提升",
+          "scripts/verify-providers.ts:67 — countQuestion(rulesLike as never, false) 自覆盖展开已移除",
+          "scripts/verify-providers.ts:70 — ...contributionQuestions(rulesLike, { success: false, events: ['摆摊失败'] }) 共用同一实例",
+          ".quality-state.json round-2 history — selected OPT-20260924T172220465Z-03，outcome verified"
+        ]
+      },
+      {
+        "location": {
+          "files": [
+            "src/web/Creation.tsx"
+          ],
+          "symbols": [
+            "Creation"
+          ]
+        },
+        "opportunity": "挂载期 useEffect（src/web/Creation.tsx:16-19）无条件同时请求 api.rules() 与 api.seeds()（api.seeds 调用在 :18）；seeds 状态仅在 mode === 'seed' 分支被渲染（src/web/Creation.tsx:114-118，消费点全文件仅 :7/:18/:116），而 mode 初始值为 'birth'（Creation.tsx:8），因此每个只走出生开局的「新建人生」访问都为从未渲染的数据支付一次 GET /api/seeds 及其状态分配。",
+        "impact": "在主要出生路径上，每次创建页挂载消除一次多余 HTTP 请求与结果状态工作；/api/seeds 改为仅在首次进入 Seed 模式时请求恰好一次。",
+        "evidence": [
+          "src/web/Creation.tsx:16-19 — useEffect(() => { api.rules().then(setRules); api.seeds().then(setSeeds) }, []) 在挂载时双请求（已对照 HEAD 2c50b39 复核）",
+          "src/web/Creation.tsx:8 — mode 初始值为 'birth'；:114 — seeds 只在 {mode === 'seed' && ( 的 ul.seed-list 中读取；:62 — 「成年 Seed」按钮 onClick={() => setMode('seed')}",
+          "src/web/api.ts:62 — seeds: () => request<SeedOptionView[]>('GET', '/api/seeds') 是无前置条件的普通 GET",
+          "src/web/App.tsx:55（一跳展开，仅定位用）— Creation 唯一渲染点为 view.name === 'create'，App.tsx 不在 base scope，方向只动 Creation.tsx",
+          "grep tests/ 成年 Seed|seed-list|以此 Seed 开局 — e2e 层无 Seed 模式覆盖，仅服务端 tests/creation.test.ts:55 的『成年 Seed 开局』describe，证明补一条 Seed e2e 是验证闭环的必要代价",
+          "xirang arch query web.app --contract（本轮重跑）— 契约 SHALL 提供『Seed 选择』入口并展示列表，未约束拉取时机，方向与语义模型无冲突"
+        ],
+        "recommendation": "将 seeds 拉取惰性化：从挂载时拉取改为首次进入 Seed 模式时拉取一次。",
+        "keyDesign": "保留 mode/rules/seeds 现有 state 结构；新增 fetched-once 守卫（useRef(false)），在「成年 Seed」按钮 onClick 中、setMode('seed') 之前判断并执行 api.seeds().then(setSeeds)，每次组件生命周期至多一次；出生挂载只发 api.rules()。state 跨模式切换持续存在，与今天一致，不产生重复拉取。",
+        "preservationConstraints": [
+          "Seed 列表内容、顺序与 key 渲染与现状完全一致（同一端点、进入 Seed 模式时每组件生命周期恰好一次请求）；「成年 Seed」入口按钮及 active 样式逻辑保留（web.app 契约要求该入口存在）",
+          "submitSeed 流程不变：busy/error 处理、按钮 disabled={busy}、onCreated(result.branchId) 完全一致",
+          "不新增错误面：seeds 请求失败时列表保持为空，与现状相同，仅失败请求发生的时刻从挂载移到首次进入 Seed 模式",
+          "出生表单门控 {mode === 'birth' && rules && ...} 与全部出生输入（姓名、自由文本性格、Buff、心想事成度）不动",
+          "seeds 拉取不得依赖 rules 加载状态，两个请求保持互相独立"
+        ],
+        "implementationOutline": [
+          "从 react 导入 useRef，新增 const seedsRequested = useRef(false)",
+          "从挂载 useEffect 中移除 api.seeds().then(setSeeds)（保留 api.rules()）",
+          "在「成年 Seed」按钮 onClick 中、setMode('seed') 之前：if (!seedsRequested.current) { seedsRequested.current = true; api.seeds().then(setSeeds) }",
+          "运行 typecheck、vitest 全套与 playwright 全套；补充下述 Seed 模式 e2e 用例"
+        ],
+        "validation": [
+          "npm run typecheck — Creation.tsx 对 SeedOptionView/RuleConfig 契约仍然类型通过",
+          "npm test（vitest 全套）— 服务端/游戏套件不受影响，证明无共享代码回归",
+          "npx playwright test — 全量 e2e 保持绿色，既有出生开局用例证明 birth 路径在不依赖 seeds 数据时照常完成",
+          "新增 tests/e2e/play.spec.ts 用例：新建人生 → 成年 Seed → seed 列表渲染条目 → 以此 Seed 开局进入 .life-page — 证明拉取时机后移后 Seed 模式行为不变"
+        ],
+        "impactLevel": "low",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "medium",
+        "dependencies": [],
+        "priorityReason": "排名第一：本轮唯一具有运行时收益的方向（消除每次出生模式挂载的重复 I/O，且位于本 change 的主文件），preservation 可对 web.app 契约完全闭合；代价为 medium 仅因需补一条当前缺失的 Seed 模式 e2e 用例来闭合验证。本条为在册 pending 方向 OPT-20260924T173728976Z-01 的本轮刷新重报，证据与行号已对照当前 HEAD（2c50b39）复核，非失败方向重试（0 次失败）。",
+        "id": "OPT-20260924T175127263Z-01",
         "status": "pending",
+        "failureCount": 0
+      },
+      {
+        "location": {
+          "files": [
+            "tests/e2e/play.spec.ts"
+          ],
+          "symbols": [
+            "出生开局经历观察期后介入并成功推进"
+          ]
+        },
+        "opportunity": "play.spec.ts:40 以位置方式定位限制输入：page.locator('.advance input').first().fill('不能借债')。.advance 区块内当前唯一的 <input> 恰好是限制字段（其余为两个 select、一个 textarea 与按钮，src/web/Life.tsx:154-207），该定位器与『有且仅有一个 input 且居首』耦合——未来任何新增的 input 都会让主 e2e 静默填错字段，并以令人困惑的介入超时而非显式失败呈现。姓名定位器已改为 getByLabel 后，这是文件内最后一个位置式 input 填充，属同一健壮性收口。（在册记录行号 44 系提交时行数与当前 HEAD 的漂移，现修正为 :40。）",
+        "impact": "主创建-介入流程 e2e 对限制字段的失败模式变为显式且与字段顺序无关；文件内不再留有位置式 input 填充例外。",
+        "evidence": [
+          "tests/e2e/play.spec.ts:40 — page.locator('.advance input').first().fill('不能借债')（当前 HEAD 行号，已在 2c50b39 复核）",
+          "src/web/Life.tsx:200-207 — 限制输入包裹在 <label>限制（可选）<input placeholder=\"例如：不能借债\"/></label> 内，隐式 label 关联可被 getByLabel 解析",
+          "grep src/web/Life.tsx — 全文件仅一个 <input>（:201 即限制字段）；.advance 内其余控件为 select.granularity（:160）、select.total-timespan（:175）、textarea（:192）与 button",
+          "tests/e2e/play.spec.ts:21 — 姓名已用 page.getByLabel('姓名')，本方向沿用同一既定模式"
+        ],
+        "recommendation": "将位置定位器替换为 page.getByLabel('限制（可选）').fill('不能借债')。",
+        "keyDesign": "单行定位器替换；测试逻辑、数据与断言零改动——同一 input 元素在同一「介入这段时间」点击前接收同一值。",
+        "preservationConstraints": [
+          "同一元素被填充同一值 '不能借债'；后续所有步骤与断言（介入点击、history 计数 +1、.pending-hint 计数 0、伪造 advance 返回 400）不变",
+          "不引入新的等待或超时；文件内其他定位器（含 .advance textarea）不动"
+        ],
+        "implementationOutline": [
+          "将 play.spec.ts:40 改为 await page.getByLabel('限制（可选）').fill('不能借债')",
+          "运行 npx playwright test --grep 出生开局 至绿色"
+        ],
+        "validation": [
+          "npx playwright test --grep 出生开局 — 通过，证明基于 label 的定位器解析到同一限制输入且完整出生-介入流程照常完成"
+        ],
+        "impactLevel": "low",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "排名第二：纯测试健壮性收益、代价极低且可被既有命令直接验证；排在 seeds 惰性拉取之后因无运行时收益。这是独立新位置（play.spec.ts:40 限制字段），非已验证姓名方向（OPT-20260924T172220465Z-02）的重试。本条为在册 pending 方向 OPT-20260924T173728976Z-02 的本轮刷新重报，唯一实质修正是把漂移行号 44 修正为当前 HEAD 的 40。",
+        "id": "OPT-20260924T175127263Z-02",
+        "status": "implemented",
         "failureCount": 0
       }
     ],
@@ -380,9 +487,20 @@
         "selected": "OPT-20260924T172220465Z-03",
         "outcome": "verified",
         "reason": "上一轮 OPT-02 验证通过；两个在册 pending 方向（Creation.tsx seeds 惰性拉取、verify-providers sampleRulesLike 去重）经当前 HEAD 复核仍成立并按原设计重新提交，另按同一已验证模式新增第三方向 play.spec.ts:44 限制输入改 label 定位；无正确性、契约或语义模型冲突，循环继续。"
+      },
+      {
+        "round": 3,
+        "timestamp": "2026-09-24T17:51:27.264Z",
+        "directions": [
+          "OPT-20260924T175127263Z-01",
+          "OPT-20260924T175127263Z-02"
+        ],
+        "selected": "OPT-20260924T175127263Z-02",
+        "outcome": "verified",
+        "reason": "两在册 pending 方向经 HEAD（2c50b39）复核仍成立并以修正证据重报：seeds 惰性拉取居首（唯一运行时收益），play.spec.ts:40 限制定位器次之；已实现的 Z-03 重报与两条重复旧登记标记 rejected；无正确性、契约或语义模型冲突，循环以第 3 个选择名额继续。"
       }
     ],
-    "directionsUsed": 2,
-    "selected": "OPT-20260924T172220465Z-03"
+    "directionsUsed": 3,
+    "selected": "OPT-20260924T175127263Z-02"
   }
 }
