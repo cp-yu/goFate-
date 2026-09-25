@@ -1,18 +1,12 @@
-import type { BranchState, RuleConfig, SaveDocument, SaveSummary, SeedConfig } from '../shared/types.ts'
+import type { BranchState, RuleConfig, SaveDocument, SaveSummary } from '../shared/types.ts'
 
 export interface RestorePointView {
   nodeId: string
   gameTimeYears: number
   createdAt: string
   summary: string
-  origin: 'birth' | 'seed'
+  origin: 'birth'
   isCurrent: boolean
-}
-
-export interface SeedOptionView {
-  seedId: string
-  name: string
-  age: number
 }
 
 export interface CreateResult {
@@ -59,16 +53,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   ensureSession,
   rules: () => request<RuleConfig>('GET', '/api/rules'),
-  seeds: () => request<SeedOptionView[]>('GET', '/api/seeds'),
   saves: () => request<SaveSummary[]>('GET', '/api/saves'),
   restorePoints: (saveId: string) => request<RestorePointView[]>('GET', `/api/saves/${saveId}/restore-points`),
-  createBirth: async (config: unknown) => {
+  createBirth: async (config: unknown, worldText?: string) => {
     await ensureSession()
-    return request<CreateResult>('POST', '/api/lives', { mode: 'birth', config })
-  },
-  createSeed: async (seedId: string) => {
-    await ensureSession()
-    return request<CreateResult>('POST', '/api/lives', { mode: 'seed', seedId })
+    return request<CreateResult>('POST', '/api/lives', { mode: 'birth', config, worldText })
   },
   load: async (saveId: string, nodeId?: string) => {
     await ensureSession()
@@ -84,9 +73,9 @@ export const api = {
     await ensureSession()
     return request<{ branchId: string; currentNodeId: string }>('POST', `/api/branches/${branchId}/retry`, {})
   },
-  auto: async (branchId: string, enabled: boolean) => {
+  auto: async (branchId: string, enabled: boolean, timespanId?: string) => {
     await ensureSession()
-    return request<{ branchId: string; autoEnabled: boolean }>('POST', `/api/branches/${branchId}/auto`, { enabled })
+    return request<{ branchId: string; autoEnabled: boolean }>('POST', `/api/branches/${branchId}/auto`, { enabled, timespanId })
   },
   importEvents: async (branchId: string, file: unknown) => {
     await ensureSession()
@@ -98,4 +87,4 @@ export const api = {
   },
 }
 
-export type { SaveDocument, SeedConfig }
+export type { SaveDocument }

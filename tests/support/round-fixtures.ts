@@ -3,7 +3,7 @@ import type { RandomSource } from '../../src/game/random.ts'
 import type { JevPort, LlmPort } from '../../src/ai/ports.ts'
 import type { EventDescriptor, EventPools, RuleConfig, SaveDocument } from '../../src/shared/types.ts'
 import type { RoundEnvironment } from '../../src/game/round.ts'
-import { sampleRules, sampleSeed } from './samples.ts'
+import { sampleBirth, sampleRules } from './samples.ts'
 import { deterministicIdGen } from './fixtures.ts'
 
 export type { EventDescriptor }
@@ -19,12 +19,17 @@ export type JevAnswerLike = {
 }
 
 export function roundDocument(events: EventDescriptor[]): SaveDocument {
-  return createLifeDocument({
-    config: sampleSeed,
+  const document = createLifeDocument({
+    config: sampleBirth,
     rules: sampleRules,
     events,
     idGen: deterministicIdGen('doc')
   })
+  // 提升到介入期（与旧 Seed 开局等价的测试语境）：9 岁起可介入
+  const node = document.nodes[0]!
+  node.gameTimeYears = 24
+  node.snapshot.protagonist.age = 24
+  return document
 }
 
 export interface RoundEnvOptions {

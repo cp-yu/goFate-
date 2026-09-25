@@ -6,7 +6,7 @@ import { SessionStore } from '../src/server/session.ts'
 import { loadConfig } from '../src/server/config.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { startTypeSafeFake } from './support/ai.ts'
-import { sampleEvents, sampleRules, sampleSeed } from './support/samples.ts'
+import { sampleBirth, sampleEvents, sampleRules } from './support/samples.ts'
 import type { AddressInfo } from 'node:net'
 import type { IncomingMessage } from 'node:http'
 
@@ -42,11 +42,15 @@ function subscribeSse(base: string, branchId: string, onLine: (line: SseLine) =>
   return () => request.destroy()
 }
 
-async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: number }) {
+async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: number; failJudgment?: boolean }) {
   const typeSafe = await startTypeSafeFake({
     respond: (body) => {
       const answers: Record<string, unknown> = {}
       for (const [id, question] of Object.entries(body.questions as Record<string, { type: string; criteria?: unknown }>)) {
+        if (options.failJudgment && id === 'needsCurrentEventGeneration') {
+          answers[id] = { type: 'noul' }
+          continue
+        }
         if (question.type === 'score') {
           answers[id] = { type: 'score', score: 2, legend: {}, probabilities: { 0: 0, 1: 0, 2: 1, 3: 0, 4: 0 }, confidence: 0.9 }
         } else if (question.type === 'choice') {
@@ -83,7 +87,7 @@ async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: n
     await new Promise<void>((resolve) => llmServer.listen(0, '127.0.0.1', resolve))
     llmUrl = `http://127.0.0.1:${(llmServer.address() as AddressInfo).port}/chat/completions`
   }
-  const dir = await fs.mkdtemp('gofate-sse-progress-')
+  const dir = await fs.mkdtemp((await import('node:path')).join((await import('node:os')).tmpdir(), 'gofate-sse-progress-'))
   const repository = new SaveRepository(dir)
   await repository.init()
   const worldTasks = new WorldTaskManager(repository as never)
@@ -101,7 +105,6 @@ async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: n
     repository,
     sessions: new SessionStore(),
     rules: sampleRules,
-    seeds: [{ seedId: 'sample-seed', seed: sampleSeed }],
     events: sampleEvents,
     worldTasks
   })
@@ -114,7 +117,7 @@ async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: n
   const created = await (await fetch(`${base}/api/lives`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie },
-    body: JSON.stringify({ mode: 'seed', seedId: 'sample-seed' })
+    body: JSON.stringify({ mode: 'birth', config: { kind: 'birth', name: '林晚', gender: '女', personality: '好奇', buffs: ['lucky'], desire: 40 } })
   })).json() as { branchId: string }
 
   return {
@@ -199,7 +202,7 @@ describe('推进阶段 SSE 通知', () => {
       const auto = await fetch(`${app.base}/api/branches/${app.branchId}/auto`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie: app.cookie },
-        body: JSON.stringify({ enabled: true })
+        body: JSON.stringify({ enabled: true, timespanId: 'y1' })
       })
       expect(auto.status).toBe(200)
       await new Promise((resolve) => setTimeout(resolve, 100))
@@ -215,6 +218,43 @@ describe('推进阶段 SSE 通知', () => {
       // 世界任务不受普通断线影响（仍在 generating 或已完成，但不是 cancelled）
       const tasks = app.worldTasks.list(app.branchId)
       expect(tasks.every((task) => task.status !== 'cancelled')).toBe(true)
+    } finally {
+      await app.cleanup()
+    }
+  })
+})
+
+describe('自动推进状态与错误 SSE 通知', () => {
+  it('自动推进发送 auto-state，失败时发送 round-error 并停止', async () => {
+    const app = await boot({ noulFor: (id) => (id.startsWith('needs') ? 0 : 0.9), failJudgment: true })
+    try {
+      const lines: SseLine[] = []
+      const unsubscribe = subscribeSse(app.base, app.branchId, (line) => lines.push(line), () => undefined)
+
+      const missing = await fetch(`${app.base}/api/branches/${app.branchId}/auto`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie: app.cookie },
+        body: JSON.stringify({ enabled: true })
+      })
+      expect(missing.status).toBe(400)
+
+      const auto = await fetch(`${app.base}/api/branches/${app.branchId}/auto`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie: app.cookie },
+        body: JSON.stringify({ enabled: true, timespanId: 'y3' })
+      })
+      expect(auto.status).toBe(200)
+      for (let index = 0; index < 40 && !lines.some((line) => line.event === 'round-error'); index += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      unsubscribe()
+
+      const states = lines.filter((line) => line.event === 'auto-state')
+      expect(states[0]?.data).toMatchObject({ enabled: true, timespanId: 'y3' })
+      expect(states.at(-1)?.data).toMatchObject({ enabled: false })
+      const errors = lines.filter((line) => line.event === 'round-error')
+      expect(errors.length).toBeGreaterThanOrEqual(1)
+      expect(typeof errors[0]!.data.message).toBe('string')
     } finally {
       await app.cleanup()
     }

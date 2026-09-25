@@ -36,7 +36,7 @@ export function integrateNewNpcs(
       continue
     }
     knownNames.add(name)
-    npcs.push({ name, age: input.age })
+    npcs.push({ name, gender: input.gender, age: input.age, personality: input.personality, abilities: { ...input.abilities }, assets: [...input.assets] })
     relationships.push({ npcName: name, description: '初识', sinceGameTimeYears: gameTimeYears })
   }
   return { npcs, relationships }

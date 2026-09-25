@@ -11,7 +11,6 @@ import type {
   RoundInput,
   RuleConfig,
   SaveDocument,
-  SeedConfig,
   Snapshot
 } from '../shared/types.ts'
 import { ageAllCast, integrateNewNpcs } from './characters.ts'
@@ -24,7 +23,7 @@ export function getSnapshot(document: SaveDocument): Snapshot {
   return current.snapshot
 }
 
-export function recordTitle(record: NodeRecord): { summary: string; origin: 'birth' | 'seed' | 'round' } {
+export function recordTitle(record: NodeRecord): { summary: string; origin: 'birth' | 'round' } {
   if (record.kind === 'creation') {
     return { summary: record.summary, origin: record.origin }
   }
@@ -50,32 +49,16 @@ export function buildProtagonist(config: CreationConfig, rules: RuleConfig): Cha
       abilities[dimensionId] = Math.min(dimension.max, Math.max(dimension.min, current + adjustment))
     }
   }
-  if (config.kind === 'seed' && config.abilities) {
-    Object.assign(abilities, config.abilities)
-  }
   return {
     name: config.name,
-    age: config.kind === 'seed' ? config.age : 0,
+    gender: config.gender,
+    age: 0,
     personality: config.personality,
     buffs: [...config.buffs],
     desire: config.desire,
     abilities,
     assets: []
   }
-}
-
-export function buildInitialHistory(config: SeedConfig): HistoryEntry[] {
-  return config.history.map((entry) => ({ gameTimeYears: entry.gameTimeYears, text: entry.text }))
-}
-
-export function buildSeedCaste(config: SeedConfig, gameTimeYears: number): { npcs: Npc[]; relationships: Relationship[] } {
-  const npcs: Npc[] = (config.npcs ?? []).map((npc) => ({ name: npc.name, age: npc.age }))
-  const relationships: Relationship[] = (config.npcs ?? []).map((npc) => ({
-    npcName: npc.name,
-    description: npc.relationship,
-    sinceGameTimeYears: gameTimeYears
-  }))
-  return { npcs, relationships }
 }
 
 export function buildInitialSnapshot(options: {
@@ -86,13 +69,11 @@ export function buildInitialSnapshot(options: {
 }): Snapshot {
   const { config, rules, startWorldVersionId, candidateEventIds } = options
   const protagonist = buildProtagonist(config, rules)
-  const { npcs, relationships } =
-    config.kind === 'seed' ? buildSeedCaste(config, 0) : { npcs: [], relationships: [] }
   return {
     protagonist,
-    npcs,
-    relationships,
-    history: config.kind === 'seed' ? buildInitialHistory(config) : [],
+    npcs: [],
+    relationships: [],
+    history: [],
     declarations: [],
     pendingEffects: [],
     candidateEventIds,

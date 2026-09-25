@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WorldTaskManager } from '../src/game/world.ts'
+import { WorldTaskManager, previousWorldText } from '../src/game/world.ts'
 import { startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
 import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
@@ -162,6 +162,25 @@ describe('世界 ready 与采用分离', () => {
     expect(ready).toBe(true)
     expect(document.nodes[0]!.snapshot.protagonist.age).toBe(ageBefore)
     expect(document.nodes).toHaveLength(1)
+  })
+})
+
+describe('世界生成底稿', () => {
+  it('底稿取当前提交节点的世界文本，而非起始节点', () => {
+    const document = roundDocument([])
+    const firstWorldText = document.worldVersions.find((world) => world.worldVersionId === document.nodes[0]!.worldVersionId)!.text
+    document.worldVersions.push(readyVersion('w-b', '边境荒漠中的商栈', document))
+    document.nodes.push({ ...document.nodes[0]!, nodeId: 'node-2', parentNodeId: document.nodes[0]!.nodeId, worldVersionId: 'w-b' })
+    document.currentNodeId = 'node-2'
+    expect(previousWorldText(document, document.currentNodeId)).toBe('边境荒漠中的商栈')
+    expect(previousWorldText(document, document.currentNodeId)).not.toBe(firstWorldText)
+    expect(previousWorldText(document, undefined)).toBe('')
+  })
+
+  it('节点缺失世界版本时底稿为空串', () => {
+    const document = roundDocument([])
+    document.nodes[0]!.worldVersionId = 'w-missing'
+    expect(previousWorldText(document, document.currentNodeId)).toBe('')
   })
 })
 

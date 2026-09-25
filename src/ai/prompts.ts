@@ -1,10 +1,10 @@
-import type { EventDescriptor, LlmEffect, NewNpcInput, RoundInput, Snapshot } from '../shared/types.ts'
+import type { DerivedEventDraft, EventDescriptor, LlmEffect, NewNpcInput, RoundInput, Snapshot } from '../shared/types.ts'
 import { LlmError } from './ports.ts'
 
 export interface GenerationDraft {
   currentEvent: { text: string; conflictKeys: string[] } | null
   effects: LlmEffect[]
-  derivedEvents: { text: string; conflictKeys: string[] }[]
+  derivedEvents: DerivedEventDraft[]
   newNpcs: NewNpcInput[]
 }
 
@@ -18,7 +18,7 @@ const GENERATION_SYSTEM = [
   'effects 的数值类别只允许 resource / relationship / fact，能力数值由系统按贡献判断计算。',
   'relationship 的 target 必须是本轮实际登场、已建档或由 newNpcs 新建的人物姓名；未登场对象一律用 fact。',
   'conflictKeys 必须从提供的受控词表中选择（可为空数组），不得造新词。',
-  '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[]}], "newNpcs": [{"name": string, "age": number}]}。'
+  '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[], "relatedCharacters": string[], "cause": string, "conditions": string[]}], "newNpcs": [{"name": string, "gender": string, "age": number, "personality": string, "abilities": {"<维度id>": number}, "assets": string[]}]}。'
 ].join('\n')
 
 export interface GenerationPromptContext {
@@ -116,7 +116,22 @@ export function parseGenerationResult(
     if (!Array.isArray(derived.conflictKeys) || derived.conflictKeys.some((key) => typeof key !== 'string')) {
       throw new LlmError('衍生事件冲突标记不合法')
     }
-    return { text: derived.text, conflictKeys: derived.conflictKeys as string[] }
+    if (!Array.isArray(derived.relatedCharacters) || derived.relatedCharacters.some((key) => typeof key !== 'string')) {
+      throw new LlmError(`衍生事件「${derived.text}」缺少相关人物`)
+    }
+    if (typeof derived.cause !== 'string') {
+      throw new LlmError(`衍生事件「${derived.text}」缺少产生原因`)
+    }
+    if (!Array.isArray(derived.conditions) || derived.conditions.some((key) => typeof key !== 'string')) {
+      throw new LlmError(`衍生事件「${derived.text}」缺少适用条件`)
+    }
+    return {
+      text: derived.text,
+      conflictKeys: derived.conflictKeys as string[],
+      relatedCharacters: derived.relatedCharacters as string[],
+      cause: derived.cause,
+      conditions: derived.conditions as string[]
+    }
   })
   if (!Array.isArray(value.newNpcs)) throw new LlmError('生成结果缺少新人物数组')
   const newNpcs = value.newNpcs.map((item) => {
@@ -126,7 +141,20 @@ export function parseGenerationResult(
     if (typeof npc.age !== 'number' || !Number.isInteger(npc.age) || npc.age < 0 || npc.age > 500) {
       throw new LlmError(`新人物 ${String(npc.name)} 的年龄不合法`)
     }
-    return { name: npc.name, age: npc.age }
+    if (typeof npc.gender !== 'string' || npc.gender.trim() === '') throw new LlmError(`新人物 ${String(npc.name)} 缺少性别`)
+    if (typeof npc.personality !== 'string' || npc.personality.trim() === '') throw new LlmError(`新人物 ${String(npc.name)} 缺少性格`)
+    if (typeof npc.abilities !== 'object' || npc.abilities === null || Array.isArray(npc.abilities)) {
+      throw new LlmError(`新人物 ${String(npc.name)} 缺少能力资料`)
+    }
+    if (!Array.isArray(npc.assets)) throw new LlmError(`新人物 ${String(npc.name)} 缺少资产资料`)
+    return {
+      name: npc.name,
+      gender: npc.gender,
+      age: npc.age,
+      personality: npc.personality,
+      abilities: npc.abilities as Record<string, number>,
+      assets: npc.assets as string[]
+    }
   })
   return { currentEvent, effects, derivedEvents, newNpcs }
 }

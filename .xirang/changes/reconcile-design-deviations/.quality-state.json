@@ -1,0 +1,90 @@
+{
+  "kind": "review",
+  "timestamp": "2026-09-25T13:27:45.017Z",
+  "result": "PASS_WITH_WARNINGS",
+  "issues": [
+    {
+      "severity": "WARNING",
+      "message": "Unaccounted change: tests/saves.test.ts fixture phase 修改未申报 Task 3 Files",
+      "recommendation": "artifact_fix：Task 3 Files 增补 Test: tests/saves.test.ts"
+    },
+    {
+      "severity": "WARNING",
+      "message": "xirang validate 退出码 1：Required Corrections 复选框被解析为 Check（10 条 schema 错误）；语义 Delta 预览 Passed",
+      "recommendation": "artifact_fix：Required Corrections 改为非复选框列表项"
+    },
+    {
+      "severity": "SUGGESTION",
+      "message": "5 个 Element Delta 单元无 operation 字段：按 specs 作者契约合法且 CLI 接受，维持现状",
+      "recommendation": "维持无 operation"
+    }
+  ],
+  "tasksFileHash": "326aad22d44a5a79afaf575151c8f906a92a8adc211d7f34078c89ba6011fdbc",
+  "verificationContext": {
+    "contractVersion": "1.0",
+    "evidenceFiles": [
+      ".xirang/changes/reconcile-design-deviations/elements/life.state.md",
+      ".xirang/changes/reconcile-design-deviations/tasks.md",
+      "src/ai/prompts.ts",
+      "src/game/events.ts",
+      "src/game/round.ts",
+      "src/server/app.ts",
+      "tests/llm-routing.test.ts",
+      "tests/prompts.test.ts",
+      "tests/retry.test.ts",
+      "tests/saves.test.ts",
+      "tests/session.test.ts"
+    ],
+    "evidenceFingerprint": "69aac495a70cac452c723f2977478e1244a3ce55513854563b1633740646af83",
+    "evidenceFingerprintEntries": [
+      {
+        "path": ".xirang/changes/reconcile-design-deviations/elements/life.state.md",
+        "hash": "77d8ad63d4860a54200ff786d16572545bfef72f1e5f214e97b241ee11e86f8f"
+      },
+      {
+        "path": ".xirang/changes/reconcile-design-deviations/tasks.md",
+        "hash": "326aad22d44a5a79afaf575151c8f906a92a8adc211d7f34078c89ba6011fdbc"
+      },
+      {
+        "path": "src/ai/prompts.ts",
+        "hash": "1d77e467c4519aefc492be2a0f5e996d191669354894c701e76a169fcecb5c6c"
+      },
+      {
+        "path": "src/game/events.ts",
+        "hash": "543c63d5c97e926815730738d859b0863bef8ad2d123717dbfb938b848ea7141"
+      },
+      {
+        "path": "src/game/round.ts",
+        "hash": "30ef982e689bc7015189708761f4c98d43111a93d46ffe086345a4da7ee9da80"
+      },
+      {
+        "path": "src/server/app.ts",
+        "hash": "3d626ca9c5100bad7974bcef3c70a6d72569ab87881a08dc78f99098dd9a6c21"
+      },
+      {
+        "path": "tests/llm-routing.test.ts",
+        "hash": "84c1e6a44c080da7999cdc61a8d142a9c68b666a7e17053845cffff9e5862dd0"
+      },
+      {
+        "path": "tests/prompts.test.ts",
+        "hash": "1f84784beecf0e147b01ca1d43b5d5db8056e6af6ffebc71a43790074d204cf8"
+      },
+      {
+        "path": "tests/retry.test.ts",
+        "hash": "3ef0553ccba6454888ef368f5000f06614028147426ed60c3c4c08dd03fca883"
+      },
+      {
+        "path": "tests/saves.test.ts",
+        "hash": "65591712d08bdb602aa0fc83ee99a797a3e4bd194cbb9bdd02ae4c3058c41b08"
+      },
+      {
+        "path": "tests/session.test.ts",
+        "hash": "60d8b0cbcf30ae9cb17d18a85396ddc9fb11090c3bf3429f7da6fd5dbdae3e97"
+      }
+    ],
+    "skippedEvidenceFiles": [],
+    "gitHeadCommit": "05bc954528e4672095c3779f725f78f63eb3dad1",
+    "gitDiffSummary": "baseCommit 05bc954 可解析；HEAD==base，全部变更未提交（branch reconcile-design-deviations）。第二轮 6 项建议全部确认落实；第一轮 8 项 CRITICAL 维持修复。vitest 22/143 全过；typecheck 3 tsconfig 全过；C15/C16 一次性核验通过。",
+    "timestamp": "2026-09-25T13:27:45.017Z"
+  }
+}

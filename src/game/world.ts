@@ -1,3 +1,5 @@
+import type { SaveDocument } from '../shared/types.ts'
+
 export interface WorldTaskStatus {
   taskId: string
   branchId: string
@@ -114,4 +116,10 @@ export class WorldTaskManager {
       check()
     })
   }
+}
+
+export function previousWorldText(document: SaveDocument, nodeId: string | null | undefined): string {
+  const node = nodeId ? document.nodes.find((item) => item.nodeId === nodeId) : undefined
+  if (!node) return ''
+  return document.worldVersions.find((world) => world.worldVersionId === node.worldVersionId)?.text ?? ''
 }

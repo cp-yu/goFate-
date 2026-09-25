@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { EventDescriptor, RuleConfig, SeedConfig } from '../../src/shared/types.ts'
+import type { BirthConfig, EventDescriptor, RuleConfig } from '../../src/shared/types.ts'
 
 const projectRoot = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -14,5 +14,12 @@ export function loadDataFile(name: string, dataDir = 'data'): unknown {
 }
 
 export const sampleRules: RuleConfig = parse('data', 'sample-rules.json')
-export const sampleSeed: SeedConfig = parse('data', 'sample-seed.json')
+export const sampleBirth: BirthConfig = {
+  kind: 'birth',
+  name: '林晚',
+  gender: '女',
+  personality: '好奇',
+  buffs: ['lucky'],
+  desire: 40
+}
 export const sampleEvents: EventDescriptor[] = parse('data', 'sample-events.json')

@@ -1,4 +1,4 @@
-import { validateBirthConfig, validateEventDescriptor, validateRuleConfig, validateSeedConfig } from '../shared/schema.ts'
+import { validateBirthConfig, validateEventDescriptor, validateRuleConfig } from '../shared/schema.ts'
 import type { CreationConfig, EventDescriptor, RuleConfig, SaveDocument } from '../shared/types.ts'
 import { buildInitialSnapshot } from './state.ts'
 
@@ -8,21 +8,21 @@ export interface CreateLifeInput {
   events: EventDescriptor[]
   idGen: () => string
   now?: () => Date
+  /** 创建时导入的世界文本：成为本局第一个生效版本；缺省使用默认世界 */
+  worldText?: string
 }
 
-function originOf(config: CreationConfig): 'birth' | 'seed' {
+function originOf(config: CreationConfig): 'birth' {
   return config.kind
 }
 
 function titleOf(config: CreationConfig): string {
-  const suffix = config.kind === 'seed' ? `（${config.age} 岁开局）` : ''
-  return `${config.name} 的人生${suffix}`
+  return `${config.name} 的人生`
 }
 
 export function createLifeDocument(input: CreateLifeInput): SaveDocument {
   const rules = validateRuleConfig(input.rules)
-  const config =
-    input.config.kind === 'seed' ? validateSeedConfig(input.config, rules) : validateBirthConfig(input.config, rules)
+  const config = validateBirthConfig(input.config, rules)
   if (rules.dimensions.length === 0) {
     throw Object.assign(new Error('规则配置必须声明至少一个能力维度'), { code: 'invalid_config' })
   }
@@ -50,7 +50,7 @@ export function createLifeDocument(input: CreateLifeInput): SaveDocument {
     worldVersions: [
       {
         worldVersionId,
-        text: rules.startWorld.text,
+        text: input.worldText?.trim() ? input.worldText : rules.startWorld.text,
         sourceBranchId: saveId,
         sourceNodeId: nodeId,
         createdAt,
@@ -68,10 +68,7 @@ export function createLifeDocument(input: CreateLifeInput): SaveDocument {
           kind: 'creation',
           origin: originOf(config),
           createdAt,
-          summary:
-            config.kind === 'seed'
-              ? `${config.name} 以 ${config.age} 岁的既有经历开始新的人生：${config.background}`
-              : `${config.name} 出生了，人生从观察期开始`
+          summary: `${config.name} 出生了，人生从观察期开始`
         }
       }
     ],

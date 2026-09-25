@@ -34,39 +34,17 @@ export interface RuleConfig {
 export interface BirthConfig {
   kind: 'birth'
   name: string
+  gender: string
   personality: string
   buffs: string[]
   desire: number
 }
 
-export interface SeedHistoryEntry {
-  gameTimeYears: number
-  text: string
-}
-
-export interface SeedNpc {
-  name: string
-  age: number
-  relationship: string
-}
-
-export interface SeedConfig {
-  kind: 'seed'
-  name: string
-  age: number
-  personality: string
-  buffs: string[]
-  desire: number
-  abilities?: Record<string, number>
-  background: string
-  history: SeedHistoryEntry[]
-  npcs?: SeedNpc[]
-}
-
-export type CreationConfig = BirthConfig | SeedConfig
+export type CreationConfig = BirthConfig
 
 export interface Character {
   name: string
+  gender: string
   age: number
   personality: string
   buffs: string[]
@@ -77,7 +55,11 @@ export interface Character {
 
 export interface Npc {
   name: string
+  gender: string
   age: number
+  personality: string
+  abilities: Record<string, number>
+  assets: string[]
 }
 
 export interface Relationship {
@@ -113,6 +95,16 @@ export interface EventDescriptor {
   source: EventSource
   sourceRef?: string
   conditions?: string
+  relatedCharacters?: string[]
+  cause?: string
+}
+
+export interface DerivedEventDraft {
+  text: string
+  conflictKeys: string[]
+  relatedCharacters: string[]
+  cause: string
+  conditions: string[]
 }
 
 export interface Snapshot {
@@ -128,7 +120,7 @@ export interface Snapshot {
 
 export interface CreationRecord {
   kind: 'creation'
-  origin: 'birth' | 'seed'
+  origin: 'birth'
   createdAt: string
   summary: string
 }
@@ -162,7 +154,11 @@ export interface LlmEffect {
 
 export interface NewNpcInput {
   name: string
+  gender: string
   age: number
+  personality: string
+  abilities: Record<string, number>
+  assets: string[]
 }
 
 export interface CheckEventRef {
@@ -198,7 +194,7 @@ export interface RoundRecord {
 
 export type NodeRecord = CreationRecord | RoundRecord
 
-export type PendingPhase = '判断' | '补全' | '选择' | '演绎' | '合成' | '提交'
+export type PendingPhase = '判断' | '补全' | '演绎' | '合成' | '提交'
 
 export interface PendingRound {
   roundId: string
@@ -224,7 +220,7 @@ export interface PendingRound {
   selectedAutonomousIds: string[] | null
   narration: string | null
   llmEffects: LlmEffect[] | null
-  derivedEvents: { text: string; conflictKeys: string[] }[] | null
+  derivedEvents: DerivedEventDraft[] | null
   newNpcs: NewNpcInput[] | null
   contributions: ContributionAnswer[] | null
   snapshotB: Snapshot | null
@@ -260,6 +256,9 @@ export interface SaveSummary {
   updatedAt: string
   currentNodeId: string
   nodeCount: number
+  startNodeId: string
+  currentAge: number
+  derivedFrom: { sourceSaveId: string; sourceNodeId: string } | null
 }
 
 export interface RestorePointInfo {
@@ -267,7 +266,7 @@ export interface RestorePointInfo {
   gameTimeYears: number
   createdAt: string
   summary: string
-  origin: 'birth' | 'seed' | 'round'
+  origin: 'birth' | 'round'
   isCurrent: boolean
 }
 

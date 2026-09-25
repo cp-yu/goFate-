@@ -4,12 +4,13 @@ import { createLifeDocument } from '../src/game/creation.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { validateSaveDocument } from '../src/shared/schema.ts'
 import { deterministicIdGen, withTempDir } from './support/fixtures.ts'
-import type { RuleConfig, SeedConfig } from '../src/shared/types.ts'
-import { sampleEvents, sampleRules, sampleSeed } from './support/samples.ts'
+import type { RuleConfig } from '../src/shared/types.ts'
+import { sampleEvents, sampleRules } from './support/samples.ts'
 
 const birthConfig = {
   kind: 'birth' as const,
   name: '小满',
+  gender: '女',
   personality: '好奇',
   buffs: ['lucky'],
   desire: 30
@@ -25,6 +26,7 @@ describe('出生开局', () => {
     })
     const snapshot = validateSaveDocument(document).nodes[0]!.snapshot
     expect(snapshot.protagonist.name).toBe('小满')
+    expect(snapshot.protagonist.gender).toBe('女')
     expect(snapshot.protagonist.personality).toBe('好奇')
     expect(snapshot.protagonist.buffs).toEqual(['lucky'])
     expect(snapshot.protagonist.desire).toBe(30)
@@ -52,23 +54,29 @@ describe('出生开局', () => {
   })
 })
 
-describe('成年 Seed 开局', () => {
-  it('保留原年龄、履历与人物关系，不调用模型重演童年', () => {
-    const seed: SeedConfig = sampleSeed
+describe('开局世界与导入文本', () => {
+  it('导入的世界文本成为本局第一个生效版本', () => {
     const document = createLifeDocument({
-      config: seed,
+      config: birthConfig,
       rules: sampleRules,
       events: sampleEvents,
-      idGen: deterministicIdGen('s')
+      idGen: deterministicIdGen('w'),
+      worldText: '边境荒漠中的商栈，水源稀缺，商队路线刚刚改变。'
     })
-    const snapshot = document.nodes[0]!.snapshot
-    expect(snapshot.protagonist.age).toBe(seed.age)
-    expect(snapshot.protagonist.personality).toBe(seed.personality)
-    expect(snapshot.history.map((entry) => entry.text)).toEqual(seed.history.map((entry) => entry.text))
-    expect(snapshot.npcs.map((npc) => npc.name)).toEqual(seed.npcs!.map((npc) => npc.name))
-    expect(snapshot.relationships.map((relationship) => relationship.npcName)).toEqual(seed.npcs!.map((npc) => npc.name))
-    expect(snapshot.protagonist.age).toBeGreaterThanOrEqual(18)
-    expect(document.nodes[0]!.record).toMatchObject({ kind: 'creation', origin: 'seed' })
+    const node = document.nodes[0]!
+    expect(node.worldVersionId).toBe(document.worldVersions[0]!.worldVersionId)
+    expect(document.worldVersions[0]!.text).toBe('边境荒漠中的商栈，水源稀缺，商队路线刚刚改变。')
+    expect(node.snapshot.reachableWorldVersionIds).toEqual([document.worldVersions[0]!.worldVersionId])
+  })
+
+  it('未导入时使用默认世界文本', () => {
+    const document = createLifeDocument({
+      config: birthConfig,
+      rules: sampleRules,
+      events: sampleEvents,
+      idGen: deterministicIdGen('w')
+    })
+    expect(document.worldVersions[0]!.text).toBe(sampleRules.startWorld.text)
   })
 })
 
@@ -91,21 +99,31 @@ describe('保存后读取一致', () => {
 })
 
 describe('非法输入不产生损坏存档', () => {
-  it('越界心想事成度、过低 Seed 年龄、未知 Buff 都被拒绝且不写文件', async () => {
+  it('越界心想事成度、超量 Buff、未知 Buff、缺性别都被拒绝且不写文件', async () => {
     await withTempDir(async (dir) => {
       const base = { rules: sampleRules, events: sampleEvents, idGen: deterministicIdGen('bad') }
       expect(() =>
         createLifeDocument({ ...base, config: { ...birthConfig, desire: sampleRules.desireMax + 1 } })
       ).toThrow(/心想事成度/)
       expect(() =>
-        createLifeDocument({
-          ...base,
-          config: { ...sampleSeed, age: 10 } satisfies SeedConfig
-        })
-      ).toThrow(/年龄/)
+        createLifeDocument({ ...base, config: { ...birthConfig, buffs: ['lucky', 'strong', 'wealthy', 'resilient'] } })
+      ).toThrow(/至多选择 3 个/)
       expect(() => createLifeDocument({ ...base, config: { ...birthConfig, buffs: ['nope'] } })).toThrow(/Buff/)
+      expect(() => createLifeDocument({ ...base, config: { ...birthConfig, gender: '' } })).toThrow(/性别/)
       expect(await readdir(dir)).toEqual([])
     })
+  })
+
+  it('开局 Buff 候选池必须恰好 10 个', () => {
+    const broken = { ...sampleRules, buffs: sampleRules.buffs.slice(0, 9) } as unknown as RuleConfig
+    expect(() =>
+      createLifeDocument({
+        config: birthConfig,
+        rules: broken,
+        events: sampleEvents,
+        idGen: deterministicIdGen('bad')
+      })
+    ).toThrow(/恰好 10 个/)
   })
 
   it('固定列表之外的自由文本性格被接受并原样进入快照', () => {

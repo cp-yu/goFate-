@@ -1,8 +1,9 @@
 import {
   askCandidateWeights,
-  askEventEligibility,
   buildStateContext,
-  contributionQuestions,
+  candidateContributionQuestions,
+  candidateWeightQuestion,
+  eventEligibilityQuestion,
   generationRoutingQuestions,
   matchFailureQuestion,
   matchSuccessQuestion,
@@ -12,6 +13,7 @@ import {
 } from '../ai/questions.ts'
 import { generationPrompt, historyTexts, knownConflictKeys, parseGenerationResult } from '../ai/prompts.ts'
 import type { JevPort, LlmPort, JevQuestion } from '../ai/ports.ts'
+import { MAX_OPTIONS_PER_CHOICE } from '../ai/jev.ts'
 import { eligibleWeightTotal, filterEligible, pickMostLikely, recallByPool, selectEventPool } from './events.ts'
 import type { RandomSource } from './random.ts'
 import { rollCheck } from './roll.ts'
@@ -207,9 +209,6 @@ async function advanceRound(input: SaveDocument, env: RoundEnvironment): Promise
         case '补全':
           document = await runCompletion(document, env)
           break
-        case '选择':
-          document = pending.selectedAutonomousIds === null ? await runSelection(document, env) : await markPhase(document, '演绎')
-          break
         case '演绎':
           document = await runNarration(document, env)
           break
@@ -232,10 +231,6 @@ async function advanceRound(input: SaveDocument, env: RoundEnvironment): Promise
   return document
 }
 
-async function markPhase(document: SaveDocument, phase: PendingPhaseName): Promise<SaveDocument> {
-  return { ...document, pendingRound: { ...document.pendingRound!, phase, error: null } }
-}
-
 async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
   const pending = document.pendingRound!
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
@@ -253,10 +248,24 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
   if (readyWorlds.length > 0) {
     basicQuestions.push(worldQuestion(readyWorlds))
   }
+  // 单批合并：同一已知上下文的独立问题一次请求；程序先按前提过滤再消费 Choice，按被采用事件取用贡献
+  if (!pending.input && candidates.length > 0) {
+    basicQuestions.push(...candidates.map(eventEligibilityQuestion))
+    if (candidates.length <= MAX_OPTIONS_PER_CHOICE) basicQuestions.push(candidateWeightQuestion(candidates))
+  }
+  if (candidates.length > 0) {
+    basicQuestions.push(...candidateContributionQuestions(env.rules, candidates))
+  }
   if (pending.input) {
     basicQuestions.push(matchSuccessQuestion(pending.input, candidates))
     basicQuestions.push(matchFailureQuestion(pending.input, candidates))
-    basicQuestions.push(successQuestion(pending.input, pending.timespanYears))
+    basicQuestions.push(
+      successQuestion(pending.input, pending.timespanYears, {
+        buffs: snapshot.protagonist.buffs,
+        desire: snapshot.protagonist.desire,
+        desireMax: env.rules.desireMax
+      })
+    )
   }
   const answers = await env.jev.ask(state, [
     ...basicQuestions,
@@ -294,20 +303,73 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
     }
   }
   const routing = routingFromAnswers(answers)
+  // 自主轮候选消费：先按前提过滤，再消费 Choice；总权重为零时对合格候选补问一次。
+  // 路由要求生成当前事件时，生成事件是本子步必选事件，同批选取结果不消费（条件化问题按实际选择取用）
+  const eventEligibility: Record<string, number> = {}
+  let eventWeights: Record<string, number> = {}
+  let selectedAutonomousIds: string[] = []
+  if (!pending.input && candidates.length > 0 && !routing.needsCurrentEventGeneration) {
+    for (const candidate of candidates) {
+      const answer = answers[`elig.${candidate.eventId}`]
+      if (!answer || typeof answer.noul !== 'number') {
+        throw new RoundError('判断', `缺少 ${candidate.eventId} 的发生前提判断`)
+      }
+      eventEligibility[candidate.eventId] = answer.noul
+    }
+    eventWeights =
+      candidates.length <= MAX_OPTIONS_PER_CHOICE ? (answers['weights']?.probabilities ?? {}) : await askCandidateWeights(state, env.jev, candidates)
+    let scored = filterEligible(
+      candidates.map((event) => ({ event, probability: eventWeights[event.eventId] ?? 0 })),
+      eventEligibility,
+      env.rules.eventEligibilityThreshold
+    )
+    if (scored.length > 0 && eligibleWeightTotal(scored) <= 0) {
+      const reasked = await askCandidateWeights(state, env.jev, scored.map((item) => item.event))
+      scored = scored.map((item) => ({ event: item.event, probability: reasked[item.event.eventId] ?? 0 }))
+      // 补问后仍全零：零事件，不选取零权重候选（design 决策「仍为零则零事件」）
+      if (eligibleWeightTotal(scored) <= 0) scored = []
+    }
+    const picked = pickMostLikely(scored)
+    selectedAutonomousIds = picked ? [picked.event.eventId] : []
+  }
+  // 被采用既有事件的贡献直接取自同批逐候选答案；生成事件不问贡献（效果由生成结果携带）；零事件轮贡献为零
+  const adoptedExistingEventId = (
+    check
+      ? (check.result === 'success' ? check.successEvent.eventId : check.failureEvent.eventId)
+      : (!pending.input ? selectedAutonomousIds[0] ?? null : null)
+  ) ?? null
+  const deltas = env.rules.contributionDeltas
+  let contributions: ContributionAnswer[]
+  if (adoptedExistingEventId !== null) {
+    contributions = env.rules.dimensions.map((dimension) => {
+      const answer = answers[`contrib.${adoptedExistingEventId}.${dimension.id}`]
+      if (!answer || typeof answer.score !== 'number') {
+        throw new RoundError('判断', `缺少 ${adoptedExistingEventId} 的 ${dimension.id} 贡献判断`)
+      }
+      const level = Math.min(deltas.length - 1, Math.max(0, Math.round(answer.score)))
+      return { dimensionId: dimension.id, score: answer.score, appliedDelta: deltas[level] ?? 0 }
+    })
+  } else {
+    contributions = env.rules.dimensions.map((dimension) => ({ dimensionId: dimension.id, score: 0, appliedDelta: 0 }))
+  }
   // 裁决 (a)：只有被骰子结果采用的一侧缺失时才补全；自主轮仍由路由决定当前事件生成
-  const adoptedEventId = check ? (check.result === 'success' ? check.successEvent : check.failureEvent) : null
-  const playerNeedsCompletion = adoptedEventId !== null && adoptedEventId.source === 'none'
+  const adoptedEventRef = check ? (check.result === 'success' ? check.successEvent : check.failureEvent) : null
+  const playerNeedsCompletion = adoptedEventRef !== null && adoptedEventRef.source === 'none'
   const needsGenerationPhase =
     playerNeedsCompletion ||
     routing.needsDerivedEvents ||
     (!pending.input && routing.needsCurrentEventGeneration)
-  const phase: PendingRound['phase'] = needsGenerationPhase ? '补全' : '选择'
+  const phase: PendingRound['phase'] = needsGenerationPhase ? '补全' : '演绎'
   const updated: PendingRound = {
     ...pending,
     adoptedWorldVersionId,
     matchSuccessEventId: check ? (check.successEvent.eventId ?? null) : null,
     matchFailureEventId: check ? (check.failureEvent.eventId ?? null) : null,
     check,
+    eventEligibility,
+    eventWeights,
+    selectedAutonomousIds: pending.input ? [] : selectedAutonomousIds,
+    contributions,
     needsCurrentEventGeneration: routing.needsCurrentEventGeneration,
     needsDerivedEvents: routing.needsDerivedEvents,
     needsWorldGeneration: routing.needsWorldGeneration,
@@ -323,10 +385,11 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
   const adoptedEvent = pending.check ? (pending.check.result === 'success' ? pending.check.successEvent : pending.check.failureEvent) : null
   const playerNeedsCompletion = pending.input !== null && adoptedEvent?.source === 'none'
   const requireCurrentEvent = playerNeedsCompletion || pending.needsCurrentEventGeneration === true
-  // 设计 §6.1：失败事件允许什么都不发生——失败侧补全可返回空；成功侧与自主轮生成事件必选
-  const currentEventMandatory = !playerNeedsCompletion || pending.check!.result === 'success'
+  // 设计 §6.1：失败事件允许什么都不发生——失败侧补全可返回空；成功侧与自主轮生成事件必选。
+  // 未要求生成当前事件时（如仅生成衍生事件），不强制返回 currentEvent，也不新增本轮必选事件
+  const currentEventMandatory = playerNeedsCompletion ? pending.check!.result === 'success' : requireCurrentEvent
   if (!requireCurrentEvent && pending.needsDerivedEvents !== true) {
-    const updated: PendingRound = { ...pending, error: null, phase: '选择' }
+    const updated: PendingRound = { ...pending, error: null, phase: '演绎' }
     return await persistPending(withPending(document, updated), env)
   }
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
@@ -368,49 +431,6 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
     derivedEvents: draft.derivedEvents,
     newNpcs: draft.newNpcs,
     error: null,
-    phase: '选择'
-  }
-  return await persistPending(withPending(document, updated), env)
-}
-
-async function runSelection(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
-  const pending = document.pendingRound!
-  // 裁决 (a)：玩家轮不含自主事件；Jev 要求生成当前事件时，生成事件是自主轮必选事件，不经过候选选取
-  if (pending.input !== null || pending.needsCurrentEventGeneration === true) {
-    const updated: PendingRound = { ...pending, selectedAutonomousIds: [], error: null, phase: '演绎' }
-    return await persistPending(withPending(document, updated), env)
-  }
-  const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
-  const snapshot = startNode.snapshot
-  const state = buildStateContext(snapshot, currentWorldText(document), pending.timespanYears)
-  const candidates = recallByPool(
-    document.eventCatalog,
-    snapshot.candidateEventIds,
-    env.eventPools,
-    pending.poolId ?? undefined
-  )
-  const [eventEligibility, eventWeights] = await Promise.all([
-    pending.eventEligibility ?? askEventEligibility(state, env.jev, candidates),
-    pending.eventWeights ?? askCandidateWeights(state, env.jev, candidates)
-  ])
-  let scored = filterEligible(
-    candidates.map((event) => ({ event, probability: eventWeights[event.eventId] ?? 0 })),
-    eventEligibility,
-    env.rules.eventEligibilityThreshold
-  )
-  if (scored.length > 0 && eligibleWeightTotal(scored) <= 0) {
-    const reasked = await askCandidateWeights(state, env.jev, scored.map((item) => item.event))
-    scored = scored.map((item) => ({ event: item.event, probability: reasked[item.event.eventId] ?? 0 }))
-    // 补问后仍全零：零事件，不选取零权重候选（design 决策 1「仍为零则零事件」）
-    if (eligibleWeightTotal(scored) <= 0) scored = []
-  }
-  const picked = pickMostLikely(scored)
-  const updated: PendingRound = {
-    ...pending,
-    eventEligibility,
-    eventWeights,
-    selectedAutonomousIds: picked ? [picked.event.eventId] : [],
-    error: null,
     phase: '演绎'
   }
   return await persistPending(withPending(document, updated), env)
@@ -440,48 +460,15 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
         .find((text) => text !== undefined) ?? null
     narrative = generatedText ?? selectedText ?? `这是平淡的 ${pending.timespanYears} 年，什么都没发生。`
   }
-  const roundEvents: string[] =
-    pending.input && pending.check
-      ? [pending.check.result === 'success' ? pending.check.successEvent : pending.check.failureEvent]
-          .filter((ref) => ref.text !== null)
-          .map((ref) => ref.text!)
-      : [
-        ...(pending.generatedEvent ? [pending.generatedEvent.text] : []),
-        ...(pending.selectedAutonomousIds ?? []).map(
-          (eventId) => document.eventCatalog.find((event) => event.eventId === eventId)?.text ?? ''
-        )
-      ]
 
-  let updated: PendingRound
-  if (pending.narration === null) {
-    // 叙事由程序拼接；保留补全阶段已产生的效果、衍生事件与人物
-    updated = {
-      ...pending,
-      narration: narrative,
-      error: null
-    }
-    document = await persistPending(withPending(document, updated), env)
+  // 贡献已在判断批按被采用事件取用；此处仅拼接叙事并进入合成
+  const updated: PendingRound = {
+    ...pending,
+    narration: narrative,
+    error: null,
+    phase: '合成'
   }
-
-  const pendingNow = document.pendingRound!
-  if (pendingNow.contributions === null) {
-    const answers = await env.jev.ask(buildStateContext(snapshot, currentWorldText(document), pendingNow.timespanYears), contributionQuestions(env.rules, {
-      success: pendingNow.check ? pendingNow.check.result === 'success' : true,
-      events: roundEvents
-    }))
-    const deltas = env.rules.contributionDeltas
-    const contributions: ContributionAnswer[] = env.rules.dimensions.map((dimension) => {
-      const answer = answers[`contrib.${dimension.id}`]
-      if (!answer || typeof answer.score !== 'number') {
-        throw new RoundError('演绎', `缺少 ${dimension.id} 的贡献判断`)
-      }
-      const level = Math.min(deltas.length - 1, Math.max(0, Math.round(answer.score)))
-      return { dimensionId: dimension.id, score: answer.score, appliedDelta: deltas[level] ?? 0 }
-    })
-    updated = { ...pendingNow, contributions, error: null, phase: '合成' }
-    document = await persistPending(withPending(document, updated), env)
-  }
-  return document
+  return await persistPending(withPending(document, updated), env)
 }
 
 async function runSynthesis(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
@@ -524,7 +511,16 @@ async function runCommit(document: SaveDocument, env: RoundEnvironment): Promise
     for (const derived of pending.derivedEvents ?? []) {
       const eventId = env.idGen()
       derivedEventRefs.push(eventId)
-      catalog.push({ eventId, text: derived.text, conflictKeys: [...derived.conflictKeys], source: 'derived', sourceRef: roundId })
+      catalog.push({
+        eventId,
+        text: derived.text,
+        conflictKeys: [...derived.conflictKeys],
+        source: 'derived',
+        sourceRef: roundId,
+        relatedCharacters: [...derived.relatedCharacters],
+        cause: derived.cause,
+        conditions: derived.conditions.join('；')
+      })
     }
     const snapshotB = cloneSnapshot(pending.snapshotB!)
     snapshotB.candidateEventIds = [...snapshotB.candidateEventIds, ...derivedEventRefs]

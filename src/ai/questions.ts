@@ -53,6 +53,14 @@ export function assertStateSize(state: unknown): void {
   }
 }
 
+function candidateDisplayText(candidate: EventDescriptor): string {
+  const extras: string[] = []
+  if (candidate.conditions) extras.push(`适用条件：${candidate.conditions}`)
+  if (candidate.relatedCharacters?.length) extras.push(`相关人物：${candidate.relatedCharacters.join('、')}`)
+  if (candidate.cause) extras.push(`缘起：${candidate.cause}`)
+  return extras.length > 0 ? `${candidate.text}（${extras.join('；')}）` : candidate.text
+}
+
 function buildMatchQuestion(
   id: 'match.success' | 'match.failure',
   questionText: string,
@@ -62,7 +70,7 @@ function buildMatchQuestion(
 ): JevQuestion {
   const criteria: Record<string, string | null> = { no_match: noMatchText }
   for (const candidate of candidates) {
-    criteria[candidate.eventId] = candidate.text
+    criteria[candidate.eventId] = candidateDisplayText(candidate)
   }
   return {
     id,
@@ -96,41 +104,30 @@ export function matchFailureQuestion(input: RoundInput, candidates: EventDescrip
   )
 }
 
-export function successQuestion(input: RoundInput, timespanYears: number): JevQuestion {
+export function successQuestion(
+  input: RoundInput,
+  timespanYears: number,
+  context?: { buffs?: string[]; desire?: number; desireMax?: number }
+): JevQuestion {
   return {
     id: 'success',
     type: 'noul',
     instructions: {
-      question: '在 `timespan` 的时间范围内，考虑 `constraints` 与主角当前条件，原始意图「`intent`」能否达成？',
+      question: '在 `timespan` 的时间范围内，考虑 `constraints`、开局 Buff 与心想事成度等主角当前条件，原始意图「`intent`」能否达成？',
       intent: input.text,
       constraints: input.constraints,
-      timespan: `${timespanYears} 年`
+      timespan: `${timespanYears} 年`,
+      buffs: context?.buffs ?? [],
+      desire: context?.desire,
+      desireMax: context?.desireMax
     }
   }
-}
-
-export function contributionQuestions(rules: RuleConfig, outcome: { success: boolean; events: string[] }): JevQuestion[] {
-  const deltas = rules.contributionDeltas
-  const criteria = deltas.map((delta, index) => {
-    const direction = delta > 0 ? `明显提升（+${delta}）` : delta < 0 ? `明显下降（${delta}）` : '不变'
-    return `第 ${index + 1} 档：${direction}`
-  })
-  return rules.dimensions.map((dimension) => ({
-    id: `contrib.${dimension.id}`,
-    type: 'score' as const,
-    instructions: {
-      question: `本轮事件的实际结果对主角的\`${dimension.id}\`（${dimension.name}）影响属于哪一档？`,
-      outcome: outcome.success ? '原始意图达成' : '原始意图失败',
-      events: outcome.events
-    },
-    criteria
-  }))
 }
 
 export function worldQuestion(readyWorlds: { worldVersionId: string; text: string }[]): JevQuestion {
   const criteria: Record<string, string | null> = { stay: '保持当前世界' }
   for (const world of readyWorlds) {
-    criteria[world.worldVersionId] = world.text.slice(0, 120)
+    criteria[world.worldVersionId] = world.text
   }
   return {
     id: 'world',
@@ -150,26 +147,6 @@ export function eventEligibilityQuestion(candidate: EventDescriptor): JevQuestio
       event: candidate.text
     }
   }
-}
-
-export async function askEventEligibility(
-  state: JevStateContext,
-  jev: JevPort,
-  candidates: EventDescriptor[]
-): Promise<Record<string, number>> {
-  if (candidates.length === 0) return {}
-  assertStateSize(state)
-  // SystemOne 同一上下文支持单次请求携带多个问题：全部候选一次提问，无需分块并发
-  const answers = await jev.ask(state, candidates.map(eventEligibilityQuestion))
-  const result: Record<string, number> = {}
-  for (const candidate of candidates) {
-    const answer = answers[`elig.${candidate.eventId}`]
-    if (!answer || typeof answer.noul !== 'number') {
-      throw new JevError(`缺少 ${candidate.eventId} 的发生前提判断`)
-    }
-    result[candidate.eventId] = answer.noul
-  }
-  return result
 }
 
 export interface GenerationRouting {
@@ -225,6 +202,41 @@ export function routingFromAnswers(answers: Record<string, JevAnswer>): Generati
   }
 }
 
+export function candidateWeightQuestion(candidates: EventDescriptor[]): JevQuestion {
+  return {
+    id: 'weights',
+    type: 'choice',
+    instructions: {
+      question: '在给定状态与世界下，下一段经历最可能包含哪个候选事件？'
+    },
+    criteria: Object.fromEntries(candidates.map((candidate) => [candidate.eventId, candidateDisplayText(candidate)]))
+  }
+}
+
+export function candidateContributionQuestions(rules: RuleConfig, candidates: EventDescriptor[]): JevQuestion[] {
+  const deltas = rules.contributionDeltas
+  const criteria = deltas.map((delta, index) => {
+    const direction = delta > 0 ? `明显提升（+${delta}）` : delta < 0 ? `明显下降（${delta}）` : '不变'
+    return `第 ${index + 1} 档：${direction}`
+  })
+  const questions: JevQuestion[] = []
+  for (const candidate of candidates) {
+    const display = candidateDisplayText(candidate)
+    for (const dimension of rules.dimensions) {
+      questions.push({
+        id: `contrib.${candidate.eventId}.${dimension.id}`,
+        type: 'score' as const,
+        instructions: {
+          question: `若事件「${display}」在本轮实际发生，它对主角的\`${dimension.id}\`（${dimension.name}）影响属于哪一档？`,
+          event: display
+        },
+        criteria
+      })
+    }
+  }
+  return questions
+}
+
 export async function askCandidateWeights(
   state: JevStateContext,
   jev: JevPort,
@@ -233,15 +245,7 @@ export async function askCandidateWeights(
   if (candidates.length === 0) return {}
   assertStateSize(state)
   if (candidates.length <= MAX_OPTIONS_PER_CHOICE) {
-    const question: JevQuestion = {
-      id: 'weights',
-      type: 'choice',
-      instructions: {
-        question: '在给定状态与世界下，下一段经历最可能包含哪个候选事件？'
-      },
-      criteria: Object.fromEntries(candidates.map((candidate) => [candidate.eventId, candidate.text]))
-    }
-    const answers = await jev.ask(state, [question])
+    const answers = await jev.ask(state, [candidateWeightQuestion(candidates)])
     return answers['weights']!.probabilities ?? {}
   }
   // 分组选择树：覆盖全部候选，叶权重 = 组概率 × 组内条件概率
@@ -259,7 +263,7 @@ export async function askCandidateWeights(
     id: `weights.g${groupIndex}`,
     type: 'choice',
     instructions: { question: '在第 `group` 组候选中，哪一个最可能包含下一段经历？', group: groupIndex },
-    criteria: Object.fromEntries(group.map((candidate) => [candidate.eventId, candidate.text]))
+    criteria: Object.fromEntries(group.map((candidate) => [candidate.eventId, candidateDisplayText(candidate)]))
   }))
   const [groupAnswer] = Object.values(await jev.ask(state, [groupQuestion]))
   const groupProbabilities = groupAnswer!.probabilities ?? {}

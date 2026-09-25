@@ -62,12 +62,16 @@ export class SaveRepository {
       if (!entry.endsWith('.json')) continue
       const saveId = entry.slice(0, -'.json'.length)
       const document = await this.read(saveId)
+      const currentNode = document.nodes.find((node) => node.nodeId === document.currentNodeId)
       summaries.push({
         saveId: document.saveId,
         title: document.title,
         updatedAt: document.updatedAt,
         currentNodeId: document.currentNodeId,
-        nodeCount: document.nodes.length
+        nodeCount: document.nodes.length,
+        startNodeId: document.nodes[0]?.nodeId ?? '',
+        currentAge: currentNode?.snapshot.protagonist.age ?? 0,
+        derivedFrom: document.derivedFrom
       })
     }
     summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

@@ -1,23 +1,11 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SaveRepository } from '../storage/saves.ts'
-import { validateBuffDefinition, validateEventDescriptor, validateEventPools, validateRuleConfig, validateSeedConfig } from '../shared/schema.ts'
-import type { EventDescriptor, RuleConfig, SeedConfig } from '../shared/types.ts'
+import { validateBuffDefinition, validateEventDescriptor, validateEventPools, validateRuleConfig } from '../shared/schema.ts'
+import type { EventDescriptor, RuleConfig } from '../shared/types.ts'
 import { loadConfig, readDotEnv } from './config.ts'
 import { createApp } from './app.ts'
 import { SessionStore } from './session.ts'
-
-async function loadSeedOptions(dataDir: string): Promise<{ seedId: string; seed: SeedConfig }[]> {
-  const entries = await readdir(dataDir).catch(() => [] as string[])
-  const options: { seedId: string; seed: SeedConfig }[] = []
-  const rules: RuleConfig = validateRuleConfig(JSON.parse(await readFile(join(dataDir, 'sample-rules.json'), 'utf8')))
-  for (const entry of entries) {
-    if (!entry.startsWith('sample-seed') || !entry.endsWith('.json')) continue
-    const raw = JSON.parse(await readFile(join(dataDir, entry), 'utf8'))
-    options.push({ seedId: entry.replace(/\.json$/, ''), seed: validateSeedConfig(raw, rules) })
-  }
-  return options
-}
 
 async function main(): Promise<void> {
   const config = loadConfig({ ...readDotEnv(), ...process.env })
@@ -43,7 +31,6 @@ async function main(): Promise<void> {
     eventPools['child-observation'].push(event.eventId)
     eventPools.intervention.push(event.eventId)
   }
-  const seeds = await loadSeedOptions(config.dataDir)
   const repository = new SaveRepository(config.saveDir)
   await repository.init()
 
@@ -52,7 +39,6 @@ async function main(): Promise<void> {
     repository,
     sessions: new SessionStore(),
     rules: mergedRules,
-    seeds,
     events: catalog,
     eventPools
   })

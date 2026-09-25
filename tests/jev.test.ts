@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TypeSafeJev } from '../src/ai/jev.ts'
-import { askCandidateWeights, buildStateContext, successQuestion } from '../src/ai/questions.ts'
+import { askCandidateWeights, buildStateContext, successQuestion, worldQuestion } from '../src/ai/questions.ts'
 import type { JevQuestion } from '../src/ai/ports.ts'
 import { startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
@@ -142,8 +142,8 @@ describe('候选超过单个 Choice 上限时覆盖全部候选', () => {
   })
 })
 
-describe('同请求问题独立、依赖答案分批请求', () => {
-  it('判断阶段合批 A 依赖问题，贡献判断在检定之后单独请求', async () => {
+describe('同请求问题独立、单批合并', () => {
+  it('判断批单次请求携带匹配、P、逐候选贡献与路由，贡献按被采用事件取用', async () => {
     const document = roundDocument([
       { eventId: 'evt-job', text: '项目', conflictKeys: [], source: 'sample' }
     ])
@@ -161,17 +161,41 @@ describe('同请求问题独立、依赖答案分批请求', () => {
     })
     const llm = new FakeLlm(() => ({ narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1, 0.5, 0.2]) })
-    await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
-    expect(jev.requests.length).toBeGreaterThanOrEqual(2)
+    const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
+    // 整轮仅一次 Jev 请求；玩家轮含匹配、P、逐候选贡献与路由
+    expect(jev.requests.length).toBe(1)
     const firstIds = jev.requests[0]!.questions.map((question) => question.id)
     expect(firstIds).toContain('match.success')
     expect(firstIds).toContain('match.failure')
     expect(firstIds).toContain('success')
-    expect(firstIds.some((id) => id.startsWith('contrib.'))).toBe(false)
-    const contribIndex = jev.requests.findIndex((request) => request.questions.some((question) => question.id.startsWith('contrib.')))
-    expect(contribIndex).toBeGreaterThan(0)
-    const contributionRequest = jev.requests[contribIndex]!
-    expect(JSON.stringify(contributionRequest.questions[0])).toMatch(/失败|达成|结果/)
+    expect(firstIds.some((id) => id.startsWith('contrib.evt-job.'))).toBe(true)
+    const contribQuestion = jev.requests[0]!.questions.find((question) => question.id.startsWith('contrib.evt-job.'))!
+    expect(JSON.stringify(contribQuestion.instructions)).toContain('项目')
+    // 玩家轮采用 evt-job，成功提交且贡献来自该候选答案
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.check?.result).toBe('success')
+  })
+
+  it('原意图 P 问题携带开局 Buff 与心想事成度', async () => {
+    const document = roundDocument([])
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer>> = {}
+      for (const question of questions) {
+        if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
+        else if (question.id === 'success') result.success = noulAnswer(0.8)
+        else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(1)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
+      }
+      return result
+    })
+    const llm = new FakeLlm(() => ({ currentEvent: { text: '即兴事件', conflictKeys: [] }, narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1]) })
+    await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
+    const successQuestionPayload = jev.requests[0]!.questions.find((question) => question.id === 'success')!
+    const instructions = successQuestionPayload.instructions as Record<string, unknown>
+    expect(Array.isArray(instructions.buffs)).toBe(true)
+    expect(typeof instructions.desire).toBe('number')
+    expect(JSON.stringify(instructions)).toMatch(/Buff|心想事成度/)
   })
 
   it('状态上下文携带主角、人物、关系、历史、声明、颗粒度与世界', () => {
@@ -184,5 +208,12 @@ describe('同请求问题独立、依赖答案分批请求', () => {
     expect(Array.isArray(state.relationships)).toBe(true)
     expect(Array.isArray(state.recentHistory)).toBe(true)
     expect(Array.isArray(state.recentDeclarations)).toBe(true)
+  })
+
+  it('世界问题携带完整文本，不截断', () => {
+    const long = '荒漠边缘的商栈与商队路线发生了显著变化，水源重新分布。'.repeat(10)
+    const question = worldQuestion([{ worldVersionId: 'w-b', text: long }])
+    const criteria = question.criteria as Record<string, string>
+    expect(criteria['w-b']).toBe(long)
   })
 })

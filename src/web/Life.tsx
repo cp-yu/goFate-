@@ -24,6 +24,16 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
   const [autoEnabled, setAutoEnabled] = useState(false)
   const world = useWorldStage(branchId, () => {
     refresh(branchId).catch(() => undefined)
+  }, {
+    onAutoState: (autoState) => {
+      setAutoEnabled(autoState.enabled)
+      if (autoState.timespanId) setGranularityId(autoState.timespanId)
+      if (autoState.enabled) refresh(branchId).catch(() => undefined)
+    },
+    onRoundError: (roundError) => {
+      setError(roundError.message)
+      refresh(branchId).catch(() => undefined)
+    }
   })
 
   useEffect(() => {
@@ -215,7 +225,11 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
             onClick={async () => {
               setBusy(true)
               try {
-                await api.auto(branchId, !autoEnabled)
+                if (!autoEnabled && !granularityId) {
+                  setError('请先选择模拟时间颗粒度')
+                  return
+                }
+                await api.auto(branchId, !autoEnabled, granularityId || undefined)
                 setAutoEnabled(!autoEnabled)
               } catch (cause: unknown) {
                 setError(cause instanceof Error ? cause.message : '自动推进失败')

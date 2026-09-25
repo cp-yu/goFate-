@@ -7,7 +7,6 @@ import type {
   PendingRound,
   RuleConfig,
   SaveDocument,
-  SeedConfig,
   Snapshot
 } from './types.ts'
 
@@ -73,13 +72,16 @@ export function validateRuleConfig(value: unknown): RuleConfig {
   }
   const buffs = value.buffs
   if (!Array.isArray(buffs)) throw new ValidationError('invalid_field', 'Buff 列表必须是数组')
+  if (buffs.length !== 10) {
+    throw new ValidationError('invalid_field', `开局 Buff 候选必须恰好 10 个，当前 ${buffs.length} 个`)
+  }
   for (const buff of buffs) {
     if (!isRecord(buff)) throw new ValidationError('invalid_field', 'Buff 必须是对象')
     assertSafeId(buff.id, 'Buff id')
     requireString(buff.name, 'Buff 名称')
     requireString(buff.description, 'Buff 描述')
   }
-  requireInt(value.desireMax, '心想事成度上限', 1, 1_000_000)
+  requireInt(value.desireMax, '心想事成度上限', 1, 100)
   const deltas = value.contributionDeltas
   if (!Array.isArray(deltas) || deltas.length < 2 || deltas.length > 10 || deltas.some((item) => typeof item !== 'number' || !Number.isInteger(item))) {
     throw new ValidationError('invalid_field', '贡献等级映射必须是有序整数数组（2–10 项）')
@@ -102,8 +104,12 @@ export function validateRuleConfig(value: unknown): RuleConfig {
 
 function validateCreationCommon(value: Record<string, unknown>, rules: RuleConfig): void {
   requireString(value.name, '角色姓名')
+  requireString(value.gender, '性别')
   requireString(value.personality, '性格')
   const buffs = requireStringArray(value.buffs, 'Buff')
+  if (buffs.length > 3) {
+    throw new ValidationError('invalid_field', '开局 Buff 至多选择 3 个')
+  }
   const knownBuffIds = new Set(rules.buffs.map((buff) => buff.id))
   for (const buff of buffs) {
     if (!knownBuffIds.has(buff)) {
@@ -119,43 +125,6 @@ export function validateBirthConfig(value: unknown, rules: RuleConfig): BirthCon
   }
   validateCreationCommon(value, rules)
   return value as unknown as BirthConfig
-}
-
-export function validateSeedConfig(value: unknown, rules: RuleConfig): SeedConfig {
-  if (!isRecord(value) || value.kind !== 'seed') {
-    throw new ValidationError('invalid_field', 'Seed 配置缺少 kind: seed')
-  }
-  validateCreationCommon(value, rules)
-  requireInt(value.age, 'Seed 年龄', 18, 120)
-  requireString(value.background, 'Seed 背景')
-  const history = value.history
-  if (!Array.isArray(history)) throw new ValidationError('invalid_field', 'Seed 履历必须是数组')
-  for (const entry of history) {
-    if (!isRecord(entry)) throw new ValidationError('invalid_field', '履历条目必须是对象')
-    requireInt(entry.gameTimeYears, '履历时间', 0, 500)
-    requireString(entry.text, '履历内容')
-  }
-  if (value.abilities !== undefined) {
-    if (!isRecord(value.abilities)) throw new ValidationError('invalid_field', 'Seed 能力必须是对象')
-    const dimensionIds = new Set(rules.dimensions.map((dimension) => dimension.id))
-    for (const [id, level] of Object.entries(value.abilities)) {
-      if (!dimensionIds.has(id)) {
-        throw new ValidationError('invalid_field', `未知能力维度：${id}`)
-      }
-      const dimension = rules.dimensions.find((item) => item.id === id)!
-      requireInt(level, `能力 ${id}`, dimension.min, dimension.max)
-    }
-  }
-  if (value.npcs !== undefined) {
-    if (!Array.isArray(value.npcs)) throw new ValidationError('invalid_field', 'Seed 人物必须是数组')
-    for (const npc of value.npcs) {
-      if (!isRecord(npc)) throw new ValidationError('invalid_field', 'Seed 人物必须是对象')
-      requireString(npc.name, 'Seed 人物姓名')
-      requireInt(npc.age, 'Seed 人物年龄', 0, 500)
-      requireString(npc.relationship, 'Seed 人物关系')
-    }
-  }
-  return value as unknown as SeedConfig
 }
 
 function validateSnapshot(value: unknown, document: SaveDocumentShape): Snapshot {
@@ -336,15 +305,3 @@ export function validateBuffDefinition(value: unknown, rules: RuleConfig): BuffD
   return value as unknown as BuffDefinition
 }
 
-const PENDING_PHASES = ['判断', '补全', '选择', '演绎', '合成', '提交']
-
-export function validatePendingRound(value: unknown): PendingRound {
-  if (!isRecord(value)) throw new ValidationError('invalid_field', '待提交轮次必须是对象')
-  requireString(value.roundId, '待提交轮次 id')
-  assertSafeId(value.startNodeId, '待提交轮次起始节点')
-  if (typeof value.phase !== 'string' || !PENDING_PHASES.includes(value.phase)) {
-    throw new ValidationError('invalid_field', `待提交轮次阶段不合法：${String(value.phase)}`)
-  }
-  requireString(value.updatedAt, '待提交轮次更新时间', true)
-  return value as unknown as PendingRound
-}

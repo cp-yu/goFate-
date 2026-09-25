@@ -13,7 +13,10 @@ export function recallByPool(
 ): EventDescriptor[] {
   const candidate = new Set(candidateEventIds)
   const pool = pools && poolId ? new Set(pools[poolId]) : null
-  return catalog.filter((event) => candidate.has(event.eventId) && (!pool || pool.has(event.eventId)))
+  // 本人生衍生的候选事件不入年龄池，但始终可召回（当前人生内复用）
+  return catalog.filter(
+    (event) => candidate.has(event.eventId) && (!pool || pool.has(event.eventId) || event.source === 'derived')
+  )
 }
 
 export interface ScoredCandidate {

@@ -4,6 +4,7 @@ export interface AutomationDeps {
   read: (branchId: string) => Promise<SaveDocumentLike>
   environment: (branchId: string) => RoundEnvironment
   onCommit?: (branchId: string, result: SaveDocumentLike, ownerSession: string) => void
+  onError?: (branchId: string, error: Error) => void
 }
 
 export interface SaveDocumentLike {
@@ -19,12 +20,14 @@ export class AutomationController {
   private readonly read: (branchId: string) => Promise<SaveDocumentLike>
   private readonly environment: (branchId: string) => RoundEnvironment
   private readonly onCommit?: (branchId: string, result: SaveDocumentLike, ownerSession: string) => void
+  private readonly onError?: (branchId: string, error: Error) => void
   private readonly owners = new Map<string, string>()
 
   constructor(deps: AutomationDeps) {
     this.read = deps.read
     this.environment = deps.environment
     this.onCommit = deps.onCommit
+    this.onError = deps.onError
   }
 
   isEnabled(branchId: string): boolean {
@@ -79,16 +82,19 @@ export class AutomationController {
       const document = await this.read(branchId)
       const env = this.environment(branchId)
       try {
+        const timespanId = this.timespans.get(branchId)
+        if (!timespanId) throw new Error('自动推进未绑定时间颗粒度')
         const ownerSession = this.owners.get(branchId) ?? 'automation'
         const result =
           document.pendingRound
             ? await retryRound(document as never, env)
-            : await startRound(document as never, { timespanId: this.timespans.get(branchId) ?? 'y1' }, env)
+            : await startRound(document as never, { timespanId }, env)
         if ((result as { pendingRound: unknown }).pendingRound === null) {
           this.onCommit?.(branchId, result, ownerSession)
         }
-      } catch {
+      } catch (cause) {
         this.enabled.delete(branchId)
+        this.onError?.(branchId, cause instanceof Error ? cause : new Error(String(cause)))
         return
       }
     }

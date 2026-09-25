@@ -17,7 +17,11 @@ const STAGE_TEXT: Record<Exclude<WorldStage, 'idle'>, string> = {
 
 export function useWorldStage(
   branchId: string,
-  onRoundCommitted?: () => void
+  onRoundCommitted?: () => void,
+  handlers?: {
+    onAutoState?: (state: { enabled: boolean; timespanId?: string }) => void
+    onRoundError?: (error: { message: string }) => void
+  }
 ): { stage: WorldStage; text: string | null; progress: RoundProgressView | null } {
   const [stage, setStage] = useState<WorldStage>('idle')
   const [text, setText] = useState<string | null>(null)
@@ -25,6 +29,8 @@ export function useWorldStage(
   const enteredRef = useRef(false)
   const committedRef = useRef(onRoundCommitted)
   committedRef.current = onRoundCommitted
+  const handlersRef = useRef(handlers)
+  handlersRef.current = handlers
 
   useEffect(() => {
     const source = new EventSource(`/api/branches/${branchId}/events`)
@@ -54,6 +60,14 @@ export function useWorldStage(
       setStage('entered')
       setText(STAGE_TEXT.entered)
       notifyCommitted()
+    })
+    source.addEventListener('auto-state', (event) => {
+      const data = JSON.parse((event as MessageEvent).data) as { enabled: boolean; timespanId?: string }
+      handlersRef.current?.onAutoState?.(data)
+    })
+    source.addEventListener('round-error', (event) => {
+      const data = JSON.parse((event as MessageEvent).data) as { message: string }
+      handlersRef.current?.onRoundError?.(data)
     })
     return () => source.close()
   }, [branchId])

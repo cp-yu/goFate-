@@ -47,6 +47,9 @@ export function Load({ onLoaded }: { onLoaded: (branchId: string) => void }) {
           <div className="save-card" key={save.saveId}>
             <span>{save.title}</span>
             <span>节点 {save.nodeCount} 个</span>
+            <span>当前 {save.currentAge} 岁</span>
+            <span className="save-start-node">起始节点 {save.startNodeId.slice(0, 8)}</span>
+            {save.derivedFrom && <span>来自 {save.derivedFrom.sourceSaveId}</span>}
             <button type="button" onClick={() => showPoints(save.saveId)}>
               查看恢复点
             </button>
