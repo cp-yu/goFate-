@@ -1,6 +1,6 @@
 {
-  "kind": "review",
-  "timestamp": "2026-09-24T17:58:15.767Z",
+  "kind": "optimize",
+  "timestamp": "2026-09-24T17:58:15.974Z",
   "result": "PASS",
   "issues": [],
   "tasksFileHash": "d80ac399f88348d06f6ff57cb73b8a8f7c04657f2d6b9183bfb151ba788bed04",
@@ -459,7 +459,7 @@
         "dependencies": [],
         "priorityReason": "排名第二：纯测试健壮性收益、代价极低且可被既有命令直接验证；排在 seeds 惰性拉取之后因无运行时收益。这是独立新位置（play.spec.ts:40 限制字段），非已验证姓名方向（OPT-20260924T172220465Z-02）的重试。本条为在册 pending 方向 OPT-20260924T173728976Z-02 的本轮刷新重报，唯一实质修正是把漂移行号 44 修正为当前 HEAD 的 40。",
         "id": "OPT-20260924T175127263Z-02",
-        "status": "implemented",
+        "status": "verified",
         "failureCount": 0
       }
     ],
@@ -498,9 +498,18 @@
         "selected": "OPT-20260924T175127263Z-02",
         "outcome": "verified",
         "reason": "两在册 pending 方向经 HEAD（2c50b39）复核仍成立并以修正证据重报：seeds 惰性拉取居首（唯一运行时收益），play.spec.ts:40 限制定位器次之；已实现的 Z-03 重报与两条重复旧登记标记 rejected；无正确性、契约或语义模型冲突，循环以第 3 个选择名额继续。"
+      },
+      {
+        "round": 4,
+        "timestamp": "2026-09-24T17:58:15.974Z",
+        "directions": [],
+        "outcome": "verified",
+        "stopReason": "DIRECTION_LIMIT_REACHED",
+        "reason": "三轮全部 verified：r1 OPT-…Z-02 e2e 姓名定位器（db8facf）、r2 OPT-…Z-03 verify-providers rulesLike 去重（2c50b39）、r3 OPT-…Z-02 e2e 限制定位器；directionLimit=3 已用尽，pending 方向（seeds 惰性拉取等）留给未来 change；无失败轮次，无 UNSAFE。"
       }
     ],
     "directionsUsed": 3,
-    "selected": "OPT-20260924T175127263Z-02"
+    "stopReason": "DIRECTION_LIMIT_REACHED",
+    "terminal": "IMPROVED"
   }
 }
