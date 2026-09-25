@@ -1,6 +1,6 @@
 {
   "kind": "optimize",
-  "timestamp": "2026-09-25T09:28:59.036Z",
+  "timestamp": "2026-09-25T09:35:04.212Z",
   "result": "PASS_WITH_WARNINGS",
   "issues": [
     {
@@ -211,7 +211,7 @@
         "dependencies": [],
         "priorityReason": "移除与新契约直接矛盾的残留类型，成本最低故排最后",
         "id": "OPT-20260925T091018344Z-03",
-        "status": "selected",
+        "status": "verified",
         "failureCount": 0
       }
     ],
@@ -243,9 +243,18 @@
         "selected": "OPT-20260925T091018344Z-03",
         "outcome": "verified",
         "reason": "Round 2 选中方向 count 死分支删除已落地并经 fresh review PASS_WITH_WARNINGS：7 文件 10 处删除逐 hunk 核对，其余分支与响应值逐项不变，grep 零匹配，npm test 131/131 绿；checkpoint 已建"
+      },
+      {
+        "round": 4,
+        "timestamp": "2026-09-25T09:35:04.212Z",
+        "directions": [],
+        "outcome": "verified",
+        "stopReason": "DIRECTION_LIMIT_REACHED",
+        "reason": "三轮全部 verified：r1 OPT-Z-01 match 双问题构造去重（0efc26d）、r2 OPT-Z-02 fake 处理器 count 死分支删除（e28b228）、r3 OPT-Z-03 RoundNarrationContext 死类型删除；directionLimit=3 已用尽，无失败轮次，2 条继承 WARNING（Files 清单遗漏）与 1 条 SUGGESTION 留档"
       }
     ],
     "directionsUsed": 3,
-    "selected": "OPT-20260925T091018344Z-03"
+    "stopReason": "DIRECTION_LIMIT_REACHED",
+    "terminal": "IMPROVED"
   }
 }
