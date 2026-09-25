@@ -18,6 +18,7 @@ describe('结构化生成提示词携带完整语境', () => {
       r: 0.41,
       generateCurrentEvent: true,
       generateDerivedEvents: false,
+      completionSide: 'failure',
       gameTimeYears: 24,
       granularityYears: 1,
       protagonist: snapshot().protagonist,
@@ -104,5 +105,34 @@ describe('生成结果结构校验', () => {
     )
     expect(draft.currentEvent).toEqual({ text: '摆摊遇挫', conflictKeys: ['career-crisis'] })
     expect(draft.newNpcs).toEqual([{ name: '赵青', age: 30 }])
+  })
+})
+
+describe('生成契约不含叙事字段', () => {
+  it('系统提示词与用户载荷不再包含 narrative 输出契约，侧别标注进入载荷', () => {
+    const prompt = generationPrompt({
+      input: { text: '开工坊', constraints: [], timespanId: 'y1' },
+      success: false,
+      p: 0.35,
+      r: 0.8,
+      generateCurrentEvent: true,
+      generateDerivedEvents: false,
+      completionSide: 'failure',
+      gameTimeYears: 24,
+      granularityYears: 1,
+      protagonist: snapshot().protagonist,
+      npcs: [],
+      relationships: [],
+      recentHistory: [],
+      world: '港口城市',
+      knownConflictKeys: [],
+      dimensions: [{ id: 'joy', name: '快乐' }]
+    })
+    // JSON 契约只含 currentEvent/effects/derivedEvents/newNpcs
+    expect(prompt.system).not.toMatch(/"narrative"/)
+    expect(prompt.system).toContain('currentEvent')
+    const user = prompt.user as Record<string, unknown>
+    expect(user.completionSide).toBe('failure')
+    expect('narrative' in user).toBe(false)
   })
 })

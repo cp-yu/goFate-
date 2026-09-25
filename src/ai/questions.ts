@@ -53,38 +53,47 @@ export function assertStateSize(state: unknown): void {
   }
 }
 
-export function countQuestion(rules: RuleConfig, hasPlayerInput: boolean): JevQuestion {
-  const options = rules.eventCountOptions.filter((option) => (hasPlayerInput ? option.min >= 1 : true))
-  if (options.length === 0) {
-    throw new JevError('规则没有提供带玩家输入时可用的事件数量选项')
-  }
-  const criteria: Record<string, string | null> = {}
-  for (const option of options) {
-    criteria[option.id] = `${option.name}（${option.min}–${option.max} 件）`
-  }
-  return {
-    id: 'count',
-    type: 'choice',
-    instructions: '在这段时间内，主角的生活合理发生多少件事？',
-    criteria
-  }
-}
-
-export function matchQuestion(input: RoundInput, candidates: EventDescriptor[]): JevQuestion {
-  const criteria: Record<string, string | null> = { no_match: '没有候选事件能够承接这个意图，需要即时补全' }
+function buildMatchQuestion(
+  id: 'match.success' | 'match.failure',
+  questionText: string,
+  noMatchText: string,
+  input: RoundInput,
+  candidates: EventDescriptor[]
+): JevQuestion {
+  const criteria: Record<string, string | null> = { no_match: noMatchText }
   for (const candidate of candidates) {
     criteria[candidate.eventId] = candidate.text
   }
   return {
-    id: 'match',
+    id,
     type: 'choice',
     instructions: {
-      question: '哪个候选事件最能承接原始意图与限制？若都不合适选 no_match。',
+      question: questionText,
       intent: input.text,
       constraints: input.constraints
     },
     criteria
   }
+}
+
+export function matchSuccessQuestion(input: RoundInput, candidates: EventDescriptor[]): JevQuestion {
+  return buildMatchQuestion(
+    'match.success',
+    '若原始意图达成，哪个候选事件最能作为「成功对应事件」？若都不合适选 no_match。',
+    '没有候选事件能够承接这个意图的成功结果，需要即时补全',
+    input,
+    candidates
+  )
+}
+
+export function matchFailureQuestion(input: RoundInput, candidates: EventDescriptor[]): JevQuestion {
+  return buildMatchQuestion(
+    'match.failure',
+    '若原始意图失败，哪个候选事件最能作为「失败对应事件」？若都不合适选 no_match。',
+    '没有候选事件能够承接这个意图的失败结果，需要即时补全',
+    input,
+    candidates
+  )
 }
 
 export function successQuestion(input: RoundInput, timespanYears: number): JevQuestion {

@@ -84,26 +84,6 @@
       "years": 6
     }
   ],
-  "eventCountOptions": [
-    {
-      "id": "fate",
-      "name": "由命运决定",
-      "min": 0,
-      "max": 4
-    },
-    {
-      "id": "few",
-      "name": "一两件事",
-      "min": 1,
-      "max": 2
-    },
-    {
-      "id": "busy",
-      "name": "多事之秋",
-      "min": 2,
-      "max": 4
-    }
-  ],
   "startWorld": {
     "id": "world-alpha",
     "text": "一座依山傍水的南方小城，老街与新开发区交错，人们生活节奏不快，巷子深处藏着几十年不变的小吃店。"

@@ -117,8 +117,7 @@ describe('三类生成路由独立可消费', () => {
     const jev = new FakeJev((_state, questions) => {
       const result: Record<string, JevAnswerLike> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
+        if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
         else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
         else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(0.9)
         else if (question.id === 'needsDerivedEvents') result[question.id] = noulAnswer(0.1)
@@ -140,8 +139,9 @@ describe('三类生成路由独立可消费', () => {
     expect(pending!.needsCurrentEventGeneration).toBe(true)
     expect(pending!.needsDerivedEvents).toBe(false)
     expect(pending!.needsWorldGeneration).toBe(false)
-    expect(pending!.eventEligibility).toEqual({ 'evt-a': 0.9 })
-    expect(pending!.eventWeights).toEqual({ 'evt-a': 1 })
+    // 判定阶段不再预取前提与权重；生成事件是必选事件，也不进入候选选取
+    expect(pending!.eventEligibility).toBeNull()
+    expect(pending!.eventWeights).toBeNull()
   })
 })
 

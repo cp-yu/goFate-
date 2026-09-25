@@ -1,5 +1,4 @@
-import { randomInt, sampleIndex, type RandomSource } from './random.ts'
-import type { EventCountOption, EventDescriptor, EventPoolId, EventPools } from '../shared/types.ts'
+import type { EventDescriptor, EventPoolId, EventPools } from '../shared/types.ts'
 
 export function selectEventPool(pools: EventPools, startAge: number): EventPoolId {
   if (startAge <= 8 && pools['child-observation'].length > 0) return 'child-observation'
@@ -22,24 +21,14 @@ export interface ScoredCandidate {
   probability: number
 }
 
-export function sampleCount(
-  distribution: Record<string, number>,
-  options: EventCountOption[],
-  random: RandomSource
-): number {
-  const usable = options.filter((option) => {
-    const probability = distribution[option.id]
-    return probability !== undefined && probability > 0
-  })
-  if (usable.length === 0) {
-    throw new Error(`事件数量分布没有可用的合法选项：${JSON.stringify(distribution)}`)
+export function pickMostLikely(scored: ScoredCandidate[]): ScoredCandidate | null {
+  if (scored.length === 0) return null
+  let best = scored[0]!
+  for (const item of scored) {
+    if (item.probability > best.probability) best = item
+    else if (item.probability === best.probability && item.event.eventId < best.event.eventId) best = item
   }
-  const index = sampleIndex(
-    random,
-    usable.map((option) => distribution[option.id]!)
-  )
-  const option = usable[index]!
-  return randomInt(random, option.min, option.max)
+  return best
 }
 
 export function resolveConflicts(scored: ScoredCandidate[]): ScoredCandidate[] {
@@ -79,19 +68,4 @@ export function filterEligible(
 
 export function eligibleWeightTotal(scored: ScoredCandidate[]): number {
   return scored.reduce((sum, item) => sum + Math.max(0, item.probability), 0)
-}
-
-export function sampleAutonomous(scored: ScoredCandidate[], slots: number, random: RandomSource): ScoredCandidate[] {
-  if (slots <= 0 || scored.length === 0) return []
-  if (scored.length <= slots) return [...scored]
-  const pool = [...scored]
-  const picked: ScoredCandidate[] = []
-  while (picked.length < slots && pool.length > 0) {
-    const index = sampleIndex(
-      random,
-      pool.map((item) => item.probability)
-    )
-    picked.push(...pool.splice(index, 1))
-  }
-  return picked
 }

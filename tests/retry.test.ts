@@ -12,8 +12,7 @@ function jevAnswers(options: { noul?: number; failAt?: 'none' } = {}) {
   return (_state: unknown, questions: { id: string }[]) => {
     const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer> | ReturnType<typeof scoreAnswer>> = {}
     for (const question of questions) {
-      if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-      else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
+      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
       else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.8)
       else if (question.id === 'weights') result.weights = choiceAnswer('', {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
@@ -60,18 +59,18 @@ describe('失败后从缺失阶段继续', () => {
       return generationResult({ currentEvent: { text: '摆摊第一天', conflictKeys: [] }, narrative: '完成叙事' })
     })
     const jev = new FakeJev(jevAnswers({ noul: 0.8 }))
-    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.2]) })
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.2, 0.5, 0.2]) })
     await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
       /补全服务/
     )
     const pendingAfterFail = env.current().pendingRound!
     expect(pendingAfterFail.phase).toBe('补全')
-    expect(pendingAfterFail.playerEvent).toMatchObject({ p: 0.8 })
+    expect(pendingAfterFail.check).toMatchObject({ p: 0.8 })
     expect(env.current().nodes).toHaveLength(1)
 
     const committed = await retryRound(env.current(), env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ p: 0.8, r: 0.2, success: true })
+    expect(record.kind === 'round' && record.check).toMatchObject({ p: 0.8, r: 0.2, result: 'success' })
     expect(committed.nodes).toHaveLength(2)
     const successRequests = jev.requests.filter((request) => request.questions.some((question) => question.id === 'success'))
     expect(successRequests).toHaveLength(1)

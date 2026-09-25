@@ -91,16 +91,6 @@ export function validateRuleConfig(value: unknown): RuleConfig {
     requireString(timespan.name, '时间跨度名称')
     requireInt(timespan.years, '时间跨度年数', 1, 100)
   }
-  if (!Array.isArray(value.eventCountOptions)) {
-    throw new ValidationError('invalid_field', '事件数量选项必须是数组')
-  }
-  for (const option of value.eventCountOptions) {
-    if (!isRecord(option)) throw new ValidationError('invalid_field', '事件数量选项必须是对象')
-    assertSafeId(option.id, '事件数量选项 id')
-    requireString(option.name, '事件数量选项名称')
-    requireInt(option.min, '事件数量下限', 0, 255)
-    requireInt(option.max, '事件数量上限', 0, 255)
-  }
   if (typeof value.eventEligibilityThreshold !== 'number' || !Number.isFinite(value.eventEligibilityThreshold) || value.eventEligibilityThreshold < 0 || value.eventEligibilityThreshold > 1) {
     throw new ValidationError('invalid_field', '事件发生前提阈值必须是 0 到 1 之间的数值')
   }
@@ -225,8 +215,6 @@ function validateNode(value: unknown, document: SaveDocumentShape, seen: Map<str
     assertSafeId(record.roundId, '轮次 id')
     requireInt(record.timespanYears, '轮次时间跨度', 1, 100)
     assertSafeId(record.worldVersionId, '轮次世界版本')
-    requireInt(record.requestedEventCount, '请求事件数量', 0, 255)
-    requireInt(record.actualEventCount, '实际事件数量', 0, 255)
     requireString(record.narrative, '轮次叙事', true)
   }
   const node = value as unknown as CompletedNode

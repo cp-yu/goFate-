@@ -30,7 +30,7 @@ export function recordTitle(record: NodeRecord): { summary: string; origin: 'bir
   }
   const detail = record.narrative.trim() === '' ? '推进了一段时间' : record.narrative
   return {
-    summary: `${record.actualEventCount} 件事 · ${detail.slice(0, 80)}`,
+    summary: detail.slice(0, 80),
     origin: 'round'
   }
 }

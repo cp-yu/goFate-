@@ -46,9 +46,7 @@ function commitMutator(summary: string) {
           input: null,
           timespanYears: 1,
           worldVersionId: document.worldVersions[0]!.worldVersionId,
-          requestedEventCount: 1,
-          actualEventCount: 1,
-          playerEvent: null,
+          check: null,
           autonomousEventIds: [],
           contributions: [],
           narrative: summary,
@@ -98,8 +96,7 @@ describe('同分支写入竞争', () => {
         jev: new FakeJev((_state, questions) => {
           const result: Record<string, unknown> = {}
           for (const question of questions) {
-            if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-            else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
+            if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
             else if (question.id === 'weights') result.weights = choiceAnswer('', {})
             else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
             else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
@@ -118,8 +115,7 @@ describe('同分支写入竞争', () => {
         jev: new FakeJev((_state, questions) => {
           const result: Record<string, unknown> = {}
           for (const question of questions) {
-            if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-            else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
+            if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
             else if (question.id === 'weights') result.weights = choiceAnswer('', {})
             else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
             else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
@@ -158,8 +154,7 @@ describe('同分支写入竞争', () => {
         jev: new FakeJev((_state, questions) => {
           const result: Record<string, unknown> = {}
           for (const question of questions) {
-            if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-            else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
+            if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
             else if (question.id === 'weights') result.weights = choiceAnswer('', {})
             else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
             else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)

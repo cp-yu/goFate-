@@ -3,7 +3,6 @@ import { LlmError } from './ports.ts'
 
 export interface GenerationDraft {
   currentEvent: { text: string; conflictKeys: string[] } | null
-  narrative: string
   effects: LlmEffect[]
   derivedEvents: { text: string; conflictKeys: string[] }[]
   newNpcs: NewNpcInput[]
@@ -13,23 +12,14 @@ const GENERATION_SYSTEM = [
   '你是人生模拟游戏的结构化内容生成器。',
   '由判断模型（Jev）决定是否需要你生成内容；你只完成被要求的生成任务，不自行扩大范围。',
   '本轮的实际年龄、时间范围、主角状态、人物关系、当前世界、已选事件与已经确定的检定结果都是不可改写的事实：不得改写已发生经历，不得把失败改成原目标成功，不得把未来可能性写成已发生事实。',
-  'generateCurrentEvent 为真时必须给出本轮发生的新事件 currentEvent（贴合原始意图与当前条件，不扩展或替换成功判据）；为假时 currentEvent 输出 null。',
+  'generateCurrentEvent 为真时必须给出承接被采用侧的新事件 currentEvent（completionSide 标明是成功侧还是失败侧；贴合原始意图与当前条件，不扩展或替换成功判据）；为假时 currentEvent 输出 null。',
   'generateDerivedEvents 为真时给出未来才可能发生的衍生事件候选；为假时 derivedEvents 输出空数组。',
-  'narrative 是本轮统一叙事；effects 的数值类别只允许 resource / relationship / fact，能力数值由系统按贡献判断计算。',
+  '不输出轮次叙事：结果叙事由游戏程序按固定句式与事件原文拼接。',
+  'effects 的数值类别只允许 resource / relationship / fact，能力数值由系统按贡献判断计算。',
   'relationship 的 target 必须是本轮实际登场、已建档或由 newNpcs 新建的人物姓名；未登场对象一律用 fact。',
   'conflictKeys 必须从提供的受控词表中选择（可为空数组），不得造新词。',
-  '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "narrative": string, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[]}], "newNpcs": [{"name": string, "age": number}]}。'
+  '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[]}], "newNpcs": [{"name": string, "age": number}]}。'
 ].join('\n')
-
-export interface RoundNarrationContext {
-  input: RoundInput | null
-  success: boolean | null
-  events: { eventId: string; text: string }[]
-  world: string
-  recentHistory: string[]
-  knownConflictKeys: { key: string; meaning: string }[]
-  dimensions: { id: string; name: string }[]
-}
 
 export interface GenerationPromptContext {
   input: RoundInput | null
@@ -38,6 +28,7 @@ export interface GenerationPromptContext {
   r: number | null
   generateCurrentEvent: boolean
   generateDerivedEvents: boolean
+  completionSide: 'success' | 'failure' | null
   gameTimeYears: number
   granularityYears: number
   protagonist: Snapshot['protagonist']
@@ -55,6 +46,7 @@ export function generationPrompt(context: GenerationPromptContext): { system: st
     user: {
       generateCurrentEvent: context.generateCurrentEvent,
       generateDerivedEvents: context.generateDerivedEvents,
+      completionSide: context.completionSide,
       intent: context.input?.text ?? null,
       constraints: context.input?.constraints ?? [],
       determinedOutcome: context.success,
@@ -99,9 +91,7 @@ export function parseGenerationResult(
   if (requireCurrentEvent && currentEvent === null) {
     throw new LlmError('要求生成当前事件时缺少新事件')
   }
-  if (typeof value.narrative !== 'string' || value.narrative.trim() === '') {
-    throw new LlmError('生成结果缺少叙事')
-  }
+  // LLM 残留的 narrative 等未知字段容忍并忽略：叙事由程序拼接，不消费生成侧文本
   if (!Array.isArray(value.effects)) throw new LlmError('生成结果缺少效果数组')
   const effects: LlmEffect[] = value.effects.map((item) => {
     if (!item || typeof item !== 'object') throw new LlmError('效果条目不是对象')
@@ -138,7 +128,7 @@ export function parseGenerationResult(
     }
     return { name: npc.name, age: npc.age }
   })
-  return { currentEvent, narrative: value.narrative, effects, derivedEvents, newNpcs }
+  return { currentEvent, effects, derivedEvents, newNpcs }
 }
 
 export function knownConflictKeys(catalog: EventDescriptor[]): { key: string; meaning: string }[] {
