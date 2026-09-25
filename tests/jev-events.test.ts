@@ -117,8 +117,7 @@ describe('三类生成路由独立可消费', () => {
     const jev = new FakeJev((_state, questions) => {
       const result: Record<string, JevAnswerLike> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
+        if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
         else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
         else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(0.9)
         else if (question.id === 'needsDerivedEvents') result[question.id] = noulAnswer(0.1)

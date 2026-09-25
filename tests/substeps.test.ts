@@ -15,8 +15,7 @@ function autoJev(
   return (_state: unknown, questions: { id: string }[]) => {
     const result: Record<string, JevAnswerLike> = {}
     for (const question of questions) {
-      if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-      else if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
+      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
       else if (question.id === 'weights') {
         // 只给儿童池事件权重，用于观察成人池事件是否被召回
         result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
@@ -158,8 +157,7 @@ describe('请求起始年龄锁定候选池', () => {
     const jev = new FakeJev((_state, questions) => {
       const result: Record<string, JevAnswerLike> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'weights') result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
+        if (question.id === 'weights') result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
         else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
         else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)

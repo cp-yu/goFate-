@@ -86,8 +86,7 @@ describe('导入候选经匹配进入后续人生', () => {
     const jev = new FakeJev((_state, questions) => {
       const result: Record<string, unknown> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'match.success' || question.id === 'match.failure') {
+        if (question.id === 'match.success' || question.id === 'match.failure') {
           const criteria = (question.criteria ?? {}) as Record<string, unknown>
           expect(Object.keys(criteria)).toContain(importedId)
           result[question.id] = choiceAnswer(importedId, { [importedId]: 1, no_match: 0 })

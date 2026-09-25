@@ -11,8 +11,7 @@ function jevFor(options: { noul?: number; matchChoice?: string; stateCapture?: u
     options.stateCapture?.push(state)
     const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer> | ReturnType<typeof scoreAnswer>> = {}
     for (const question of questions) {
-      if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-      else if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer(options.matchChoice ?? 'no_match', { no_match: 1, 'evt-x': 0.5 })
+      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer(options.matchChoice ?? 'no_match', { no_match: 1, 'evt-x': 0.5 })
       else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.5)
       else if (question.id === 'weights') result.weights = choiceAnswer('', {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
@@ -153,8 +152,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
     const jev2 = new FakeJev((_state, questions) => {
       const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer> | ReturnType<typeof scoreAnswer>> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer(derived[0]!.eventId, { [derived[0]!.eventId]: 1, no_match: 0 })
+        if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer(derived[0]!.eventId, { [derived[0]!.eventId]: 1, no_match: 0 })
         else if (question.id === 'success') result.success = noulAnswer(0.9)
         else if (question.id === 'weights') result.weights = choiceAnswer(derived[0]!.eventId, { [derived[0]!.eventId]: 1 })
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)

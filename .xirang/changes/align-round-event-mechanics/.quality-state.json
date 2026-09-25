@@ -1,6 +1,6 @@
 {
-  "kind": "review",
-  "timestamp": "2026-09-25T09:17:39.572Z",
+  "kind": "optimize",
+  "timestamp": "2026-09-25T09:23:04.064Z",
   "result": "PASS_WITH_WARNINGS",
   "issues": [
     {
@@ -121,7 +121,7 @@
         "dependencies": [],
         "priorityReason": "唯一触及生产路径的方向：收敛本 change 刚引入的核心机制（成/败对应事件双问题）的重复构造，消除未来分叉风险，且输出等价性可被既有 C8 行为网与全量测试静态证明",
         "id": "OPT-20260925T091018344Z-01",
-        "status": "implemented",
+        "status": "verified",
         "failureCount": 0
       },
       {
@@ -170,7 +170,7 @@
         "dependencies": [],
         "priorityReason": "审查已记录的 SUGGESTION 清理：波及 7 个文件、消除与 C5 REMOVED 契约直接矛盾的残留概念，静态可证零行为风险",
         "id": "OPT-20260925T091018344Z-02",
-        "status": "pending",
+        "status": "selected",
         "failureCount": 0
       },
       {
@@ -227,9 +227,17 @@
         "selected": "OPT-20260925T091018344Z-01",
         "outcome": "none",
         "reason": "无正确性或契约冲突、无失败方向需规避；本轮产出 3 个低风险行为保持型方向，全部落在 base scope 文件内且等价性可静态证明"
+      },
+      {
+        "round": 2,
+        "timestamp": "2026-09-25T09:23:04.064Z",
+        "directions": [],
+        "selected": "OPT-20260925T091018344Z-02",
+        "outcome": "verified",
+        "reason": "Round 1 选中方向 match 双问题构造去重已落地并经 fresh review PASS_WITH_WARNINGS：buildMatchQuestion 已存在，导出面与 JevQuestion 输出 JSON 等价性获可执行脚本证明；当前 HEAD 0efc26d 工作区 clean，npm test 131/131 绿"
       }
     ],
-    "directionsUsed": 1,
-    "selected": "OPT-20260925T091018344Z-01"
+    "directionsUsed": 2,
+    "selected": "OPT-20260925T091018344Z-02"
   }
 }
