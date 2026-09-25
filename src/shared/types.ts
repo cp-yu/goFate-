@@ -30,7 +30,6 @@ export interface EventCountOption {
 export interface RuleConfig {
   formatVersion: 1
   dimensions: AbilityDimension[]
-  personalities: string[]
   buffs: BuffDefinition[]
   desireMax: number
   contributionDeltas: number[]

@@ -71,8 +71,6 @@ export function validateRuleConfig(value: unknown): RuleConfig {
     requireInt(dimension.max, '维度上限', 0, 1_000_000)
     requireInt(dimension.start, '维度初始值', dimension.min as number, dimension.max as number)
   }
-  const personalities = requireStringArray(value.personalities, '性格列表')
-  if (personalities.length === 0) throw new ValidationError('invalid_field', '性格列表不能为空')
   const buffs = value.buffs
   if (!Array.isArray(buffs)) throw new ValidationError('invalid_field', 'Buff 列表必须是数组')
   for (const buff of buffs) {
@@ -114,10 +112,7 @@ export function validateRuleConfig(value: unknown): RuleConfig {
 
 function validateCreationCommon(value: Record<string, unknown>, rules: RuleConfig): void {
   requireString(value.name, '角色姓名')
-  const personality = requireString(value.personality, '性格')
-  if (!rules.personalities.includes(personality)) {
-    throw new ValidationError('invalid_field', `未知性格：${personality}`)
-  }
+  requireString(value.personality, '性格')
   const buffs = requireStringArray(value.buffs, 'Buff')
   const knownBuffIds = new Set(rules.buffs.map((buff) => buff.id))
   for (const buff of buffs) {
