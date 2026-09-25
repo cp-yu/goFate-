@@ -2,5 +2,6 @@
   "method": "branch",
   "branchName": "align-round-event-mechanics",
   "originalBranch": "master",
-  "baseCommit": "250e50ce2b82faabad8b7b1acda03c2ee69cd41a"
+  "baseCommit": "250e50ce2b82faabad8b7b1acda03c2ee69cd41a",
+  "optimizationBaselineCommit": "5933338365cf6cdb8d464419dec8003b7141bfe8"
 }

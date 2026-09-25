@@ -53,16 +53,22 @@ export function assertStateSize(state: unknown): void {
   }
 }
 
-export function matchSuccessQuestion(input: RoundInput, candidates: EventDescriptor[]): JevQuestion {
-  const criteria: Record<string, string | null> = { no_match: '没有候选事件能够承接这个意图的成功结果，需要即时补全' }
+function buildMatchQuestion(
+  id: 'match.success' | 'match.failure',
+  questionText: string,
+  noMatchText: string,
+  input: RoundInput,
+  candidates: EventDescriptor[]
+): JevQuestion {
+  const criteria: Record<string, string | null> = { no_match: noMatchText }
   for (const candidate of candidates) {
     criteria[candidate.eventId] = candidate.text
   }
   return {
-    id: 'match.success',
+    id,
     type: 'choice',
     instructions: {
-      question: '若原始意图达成，哪个候选事件最能作为「成功对应事件」？若都不合适选 no_match。',
+      question: questionText,
       intent: input.text,
       constraints: input.constraints
     },
@@ -70,21 +76,24 @@ export function matchSuccessQuestion(input: RoundInput, candidates: EventDescrip
   }
 }
 
+export function matchSuccessQuestion(input: RoundInput, candidates: EventDescriptor[]): JevQuestion {
+  return buildMatchQuestion(
+    'match.success',
+    '若原始意图达成，哪个候选事件最能作为「成功对应事件」？若都不合适选 no_match。',
+    '没有候选事件能够承接这个意图的成功结果，需要即时补全',
+    input,
+    candidates
+  )
+}
+
 export function matchFailureQuestion(input: RoundInput, candidates: EventDescriptor[]): JevQuestion {
-  const criteria: Record<string, string | null> = { no_match: '没有候选事件能够承接这个意图的失败结果，需要即时补全' }
-  for (const candidate of candidates) {
-    criteria[candidate.eventId] = candidate.text
-  }
-  return {
-    id: 'match.failure',
-    type: 'choice',
-    instructions: {
-      question: '若原始意图失败，哪个候选事件最能作为「失败对应事件」？若都不合适选 no_match。',
-      intent: input.text,
-      constraints: input.constraints
-    },
-    criteria
-  }
+  return buildMatchQuestion(
+    'match.failure',
+    '若原始意图失败，哪个候选事件最能作为「失败对应事件」？若都不合适选 no_match。',
+    '没有候选事件能够承接这个意图的失败结果，需要即时补全',
+    input,
+    candidates
+  )
 }
 
 export function successQuestion(input: RoundInput, timespanYears: number): JevQuestion {
