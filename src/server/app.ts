@@ -96,7 +96,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 export function createApp(deps: AppDeps): Server {
   const idGen = deps.idGen ?? (() => globalThis.crypto.randomUUID())
   const hub = deps.hub ?? new SseHub()
-  const worldTasks = deps.worldTasks ?? new WorldTaskManager(deps.repository as never)
+  const worldTasks = deps.worldTasks ?? new WorldTaskManager(deps.repository)
   const automation =
     deps.automation ??
     new AutomationController({

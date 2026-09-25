@@ -104,10 +104,14 @@ describe('世界 ready 与采用分离', () => {
       releaseGeneration = resolve
     })
     const repository = {
-      update: async (saveId: string, mutator: (doc: SaveDocument) => SaveDocument) => mutator(env.current()),
+      update: async (saveId: string, mutator: (doc: SaveDocument) => SaveDocument) => {
+        const next = mutator(env.current())
+        env.setCurrent(next)
+        return next
+      },
       read: async () => env.current()
     }
-    const manager = new WorldTaskManager(repository as never)
+    const manager = new WorldTaskManager(repository)
     const task = manager.trigger('branch-x', {
       branchId: document.branchId,
       sourceNodeId: document.currentNodeId,

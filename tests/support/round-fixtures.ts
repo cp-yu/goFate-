@@ -43,7 +43,7 @@ export interface RoundEnvOptions {
 export function makeRoundEnvironment(
   initial: SaveDocument,
   options: RoundEnvOptions
-): { env: RoundEnvironment; current: () => SaveDocument } {
+): { env: RoundEnvironment; current: () => SaveDocument; setCurrent: (next: SaveDocument) => void } {
   let current = initial
   const env: RoundEnvironment = {
     rules: options.rules ?? sampleRules,
@@ -62,5 +62,5 @@ export function makeRoundEnvironment(
       return current
     }
   }
-  return { env, current: () => current }
+  return { env, current: () => current, setCurrent: (next) => { current = next } }
 }

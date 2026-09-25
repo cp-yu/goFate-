@@ -16,14 +16,14 @@ export interface WorldTriggerRequest {
 }
 
 export interface WorldPersistence {
-  update: (saveId: string, mutator: (document: never) => never) => Promise<never>
+  update: (saveId: string, mutator: (document: SaveDocument) => SaveDocument) => Promise<SaveDocument>
 }
 
 export class WorldTaskManager {
   private readonly tasks = new Map<string, WorldTaskStatus & { run: Promise<void> }>()
-  private readonly repository: { update(saveId: string, mutator: (document: never) => never): Promise<never> }
+  private readonly repository: WorldPersistence
 
-  constructor(repository: { update(saveId: string, mutator: (document: never) => never): Promise<never> }) {
+  constructor(repository: WorldPersistence) {
     this.repository = repository
   }
 
@@ -41,29 +41,26 @@ export class WorldTaskManager {
       try {
         const result = await request.generate()
         if (entry.status === 'cancelled') return
-        await this.repository.update(request.branchId, (document: never) => {
+        await this.repository.update(request.branchId, (document) => {
           if (entry.status === 'cancelled') {
             return document
           }
-          const doc = document as unknown as {
-            worldVersions: { worldVersionId: string; text: string; sourceBranchId: string; sourceNodeId: string; createdAt: string; status: string }[]
-            updatedAt: string
-            worldVersionSeq?: number
+          const worldVersionId = `w-${taskId}-${document.worldVersions.length + 1}`
+          return {
+            ...document,
+            worldVersions: [
+              ...document.worldVersions,
+              {
+                worldVersionId,
+                text: result.text,
+                sourceBranchId: request.branchId,
+                sourceNodeId: request.sourceNodeId,
+                createdAt: new Date().toISOString(),
+                status: 'ready'
+              }
+            ],
+            updatedAt: new Date().toISOString()
           }
-          const worldVersionId = `w-${taskId}-${doc.worldVersions.length + 1}`
-          doc.worldVersions = [
-            ...doc.worldVersions,
-            {
-              worldVersionId,
-              text: result.text,
-              sourceBranchId: request.branchId,
-              sourceNodeId: request.sourceNodeId,
-              createdAt: new Date().toISOString(),
-              status: 'ready'
-            }
-          ]
-          doc.updatedAt = new Date().toISOString()
-          return doc as never
         })
         const current = this.tasks.get(taskId)
         if (current && current.status !== 'cancelled') current.status = 'ready'
