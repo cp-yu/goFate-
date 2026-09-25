@@ -21,16 +21,6 @@ const GENERATION_SYSTEM = [
   '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[]}], "newNpcs": [{"name": string, "age": number}]}。'
 ].join('\n')
 
-export interface RoundNarrationContext {
-  input: RoundInput | null
-  success: boolean | null
-  events: { eventId: string; text: string }[]
-  world: string
-  recentHistory: string[]
-  knownConflictKeys: { key: string; meaning: string }[]
-  dimensions: { id: string; name: string }[]
-}
-
 export interface GenerationPromptContext {
   input: RoundInput | null
   success: boolean | null
