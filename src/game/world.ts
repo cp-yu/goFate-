@@ -118,8 +118,12 @@ export class WorldTaskManager {
   }
 }
 
+export function worldTextOf(document: SaveDocument, worldVersionId: string): string {
+  return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
+}
+
 export function previousWorldText(document: SaveDocument, nodeId: string | null | undefined): string {
   const node = nodeId ? document.nodes.find((item) => item.nodeId === nodeId) : undefined
   if (!node) return ''
-  return document.worldVersions.find((world) => world.worldVersionId === node.worldVersionId)?.text ?? ''
+  return worldTextOf(document, node.worldVersionId)
 }

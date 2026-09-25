@@ -14,6 +14,7 @@ import {
 import { generationPrompt, historyTexts, knownConflictKeys, parseGenerationResult } from '../ai/prompts.ts'
 import type { JevPort, LlmPort, JevQuestion } from '../ai/ports.ts'
 import { MAX_OPTIONS_PER_CHOICE } from '../ai/jev.ts'
+import { worldTextOf } from './world.ts'
 import { eligibleWeightTotal, filterEligible, pickMostLikely, recallByPool, selectEventPool } from './events.ts'
 import type { RandomSource } from './random.ts'
 import { rollCheck } from './roll.ts'
@@ -73,9 +74,6 @@ function currentWorldText(document: SaveDocument): string {
   return worldTextOf(document, node.worldVersionId)
 }
 
-function worldTextOf(document: SaveDocument, worldVersionId: string): string {
-  return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
-}
 
 function withPending(document: SaveDocument, pending: PendingRound): SaveDocument {
   return { ...document, pendingRound: pending, updatedAt: new Date().toISOString() }

@@ -48,9 +48,6 @@ class HttpError extends Error {
   }
 }
 
-function worldTextOf(document: SaveDocument, worldVersionId: string): string {
-  return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
-}
 
 const unconfiguredJev: JevPort = {
   ask: () => Promise.reject(new JevError('TypeSafe 未配置：无法进行判断'))
@@ -417,7 +414,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         currentNodeId: document.currentNodeId,
         gameTimeYears: snapshot.protagonist.age,
         snapshot,
-        currentWorldText: currentWorldText(document),
+        currentWorldText: previousWorldText(document, document.currentNodeId),
         pending: document.pendingRound ? { phase: document.pendingRound.phase, error: document.pendingRound.error } : null
       }
       sendJson(response, 200, state)
@@ -510,11 +507,6 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     return document
   }
 
-  function currentWorldText(document: SaveDocument): string {
-    const currentNode = document.nodes.find((node) => node.nodeId === document.currentNodeId)
-    const worldVersionId = currentNode?.worldVersionId ?? ''
-    return worldTextOf(document, worldVersionId)
-  }
 
   return createServer((request, response) => {
     handle(request, response).catch((error: unknown) => {
