@@ -31,13 +31,19 @@ function jevSlowRelease(release: () => void): { jev: JevPort; called: () => numb
   return { jev, called: () => calls }
 }
 
-function baseEnv(document: SaveDocument, rules: RuleConfig = sampleRules): { env: RoundEnvironment; current: () => SaveDocument } {
+function baseEnv(document: SaveDocument, rules: RuleConfig = sampleRules, maxJudgmentAsks = Infinity): { env: RoundEnvironment; current: () => SaveDocument } {
+  let judgmentAsks = 0
   return makeRoundEnvironment(document, {
     jev: new FakeJev((_state, questions) => {
+      // 自主轮不再消耗随机数；用判断请求数上限模拟旧的终止边界，避免 promise 链饿死宏任务
+      if (questions.some((question) => question.id === 'needsCurrentEventGeneration')) {
+        judgmentAsks += 1
+        if (judgmentAsks > maxJudgmentAsks) throw new Error('自动推进达到测试上限')
+      }
       const result: Record<string, unknown> = {}
       for (const question of questions) {
         if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
+        else if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
         else if (question.id === 'success') result.success = noulAnswer(0.8)
         else if (question.id === 'weights') result.weights = choiceAnswer('', {})
         else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
@@ -112,7 +118,7 @@ describe('自动推进的停止边界', () => {
 
   it('提交与重连不会恢复已停止的自动模式', async () => {
     const document = roundDocument([])
-    const env = baseEnv(document)
+    const env = baseEnv(document, sampleRules, 2)
     const automation = new AutomationController({
       read: async () => env.current(),
       environment: () => env.env
@@ -137,7 +143,7 @@ describe('出生文档用于自动推进', () => {
       events: [],
       idGen: deterministicIdGen('b')
     })
-    const env = baseEnv(document)
+    const env = baseEnv(document, sampleRules, 2)
     const automation = new AutomationController({
       read: async () => env.current(),
       environment: () => env.env
@@ -145,7 +151,6 @@ describe('出生文档用于自动推进', () => {
     automation.bindBranch('branch-b', 'y1')
     automation.start('branch-b', 'session-b')
     await automation.waitIdle('branch-b')
-    automation.stop('branch-b')
     expect(env.current().nodes.length).toBeGreaterThanOrEqual(2)
   })
 })

@@ -10,26 +10,34 @@ import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts
 import type { EventDescriptor, JevAnswerLike } from './support/round-fixtures.ts'
 
 function answersFor(config: {
-  count?: { choice: string; probabilities: Record<string, number> }
   match?: { choice: string; probabilities: Record<string, number> }
+  matchSuccess?: { choice: string; probabilities: Record<string, number> }
+  matchFailure?: { choice: string; probabilities: Record<string, number> }
   noul?: number
   weights?: Record<string, number>
   score?: number
 }): (state: unknown, questions: { id: string }[]) => Record<string, JevAnswerLike> {
-  const count = config.count ?? { choice: 'few', probabilities: { few: 1, busy: 0 } }
   const score = config.score ?? 2
   return (_state, questions) => {
     const result: Record<string, JevAnswerLike> = {}
     for (const question of questions) {
-      if (question.id === 'count') result.count = choiceAnswer(count.choice, count.probabilities)
-      else if (question.id === 'match') result.match = choiceAnswer(config.match!.choice, config.match!.probabilities)
+      if (question.id === 'match.success')
+        result[question.id] = choiceAnswer(
+          (config.matchSuccess ?? config.match)!.choice,
+          (config.matchSuccess ?? config.match)!.probabilities
+        )
+      else if (question.id === 'match.failure')
+        result[question.id] = choiceAnswer(
+          (config.matchFailure ?? config.match)!.choice,
+          (config.matchFailure ?? config.match)!.probabilities
+        )
       else if (question.id === 'success') result.success = noulAnswer(config.noul ?? 0.7)
       else if (question.id === 'weights') result.weights = choiceAnswer(Object.keys(config.weights ?? {})[0] ?? '', config.weights ?? {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(score, sampleRules.contributionDeltas.length)
       else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
       else if (question.id === 'needsCurrentEventGeneration')
         result[question.id] = noulAnswer(
-          questions.some((item) => item.id === 'match') && config.match?.choice === 'no_match' ? 1 : 0
+          questions.some((item) => item.id.startsWith('match')) && config.match?.choice === 'no_match' ? 1 : 0
         )
       else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
@@ -37,32 +45,40 @@ function answersFor(config: {
   }
 }
 
-describe('玩家事件优先与冲突排除', () => {
-  it('玩家事件即使失败也排除共享冲突标记的自主候选', async () => {
+describe('玩家轮不含自主事件', () => {
+  it('玩家输入轮事件仅为尝试对应事件，自主候选不进入本轮执行', async () => {
     const events: EventDescriptor[] = [
       { eventId: 'evt-job', text: '你接下一个艰难的项目', conflictKeys: ['career-crisis'], source: 'sample' },
-      { eventId: 'evt-layoff', text: '公司裁员的风声传来', conflictKeys: ['career-crisis'], source: 'sample' },
       { eventId: 'evt-cat', text: '巷口的流浪猫', conflictKeys: ['animal'], source: 'sample' }
     ]
     const document = roundDocument(events)
     const jev = new FakeJev(
       answersFor({
-        count: { choice: 'few', probabilities: { few: 1, busy: 0 } },
-        match: { choice: 'evt-job', probabilities: { 'evt-job': 1, 'evt-layoff': 0, 'evt-cat': 0, no_match: 0 } },
+        match: { choice: 'evt-job', probabilities: { 'evt-job': 1, 'evt-cat': 0, no_match: 0 } },
         noul: 0.9,
-        weights: { 'evt-layoff': 0.9, 'evt-cat': 0.1, 'evt-job': 0 }
+        weights: { 'evt-cat': 1, 'evt-job': 0 }
       })
     )
     const llm = new FakeLlm(() => generationResult({ narrative: '项目推进' }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.95, 0.6, 0.95]) })
     const committed = await startRound(document, { text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record).toMatchObject({ kind: 'round' })
-    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ eventId: 'evt-job', success: false })
-    expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['evt-cat'])
+    expect(record.kind === 'round' && record.check).toMatchObject({
+      intent: '开工坊',
+      result: 'failure',
+      successEvent: { eventId: 'evt-job' },
+      failureEvent: { eventId: 'evt-job' },
+      p: 0.9,
+      r: 0.95
+    })
+    expect(record.kind === 'round' && record.narrative).toBe('林晚尝试了开工坊，但是失败了。你接下一个艰难的项目')
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
+    // 玩家轮不消费候选权重：判定阶段只发 match/success/路由问题
+    const weightQuestions = jev.requests.flatMap((request) => request.questions.filter((question) => question.id === 'weights'))
+    expect(weightQuestions).toHaveLength(0)
   })
 
-  it('高概率自主项在抽样前胜出且同键互斥', async () => {
+  it('自主轮取最可能一件，不抽取数量也不追加候选', async () => {
     const events: EventDescriptor[] = [
       { eventId: 'e-a', text: 'A', conflictKeys: ['x'], source: 'sample' },
       { eventId: 'e-b', text: 'B', conflictKeys: ['x'], source: 'sample' },
@@ -71,7 +87,6 @@ describe('玩家事件优先与冲突排除', () => {
     const document = roundDocument(events)
     const jev = new FakeJev(
       answersFor({
-        count: { choice: 'few', probabilities: { few: 1, busy: 0 } },
         weights: { 'e-a': 0.9, 'e-b': 0.6, 'e-c': 0.1 }
       })
     )
@@ -79,11 +94,61 @@ describe('玩家事件优先与冲突排除', () => {
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1, 0.5]) })
     const committed = await startRound(document, { timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.autonomousEventIds.sort()).toEqual(['e-a', 'e-c'])
-    expect(record.kind === 'round' && record.playerEvent).toBeNull()
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['e-a'])
+    expect(record.kind === 'round' && record.check).toBeNull()
   })
 
-  it('即时补全得知冲突标记后不会选入冲突的剩余事件', async () => {
+  it('骰子失败时只采用失败对应事件，成功对应事件不执行', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-good', text: '工坊顺利开张', conflictKeys: [], source: 'sample' },
+      { eventId: 'evt-bad', text: '工坊无人问津', conflictKeys: [], source: 'sample' }
+    ])
+    const jev = new FakeJev(
+      answersFor({
+        matchSuccess: { choice: 'evt-good', probabilities: { 'evt-good': 1, 'evt-bad': 0, no_match: 0 } },
+        matchFailure: { choice: 'evt-bad', probabilities: { 'evt-bad': 1, 'evt-good': 0, no_match: 0 } },
+        noul: 0.6
+      })
+    )
+    const llm = new FakeLlm(() => {
+      throw new Error('两侧都已匹配，不应调用 LLM')
+    })
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.7, 0.5, 0.7]) })
+    const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.check).toMatchObject({
+      result: 'failure',
+      successEvent: { eventId: 'evt-good', text: '工坊顺利开张' },
+      failureEvent: { eventId: 'evt-bad', text: '工坊无人问津' }
+    })
+    expect(record.kind === 'round' && record.narrative).toBe('林晚尝试了开工坊，但是失败了。工坊无人问津')
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
+    expect(llm.requests.length).toBe(0)
+  })
+
+  it('失败侧无候选且补全为空时，叙事省略事件句', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-good', text: '工坊顺利开张', conflictKeys: [], source: 'sample' }
+    ])
+    const jev = new FakeJev(
+      answersFor({
+        matchSuccess: { choice: 'evt-good', probabilities: { 'evt-good': 1, no_match: 0 } },
+        matchFailure: { choice: 'no_match', probabilities: { no_match: 1, 'evt-good': 0 } },
+        noul: 0.6
+      })
+    )
+    const llm = new FakeLlm(() => ({ currentEvent: null, effects: [], derivedEvents: [], newNpcs: [] }))
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.7, 0.5, 0.7]) })
+    const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.check).toMatchObject({
+      result: 'failure',
+      failureEvent: { source: 'none', text: null }
+    })
+    expect(record.kind === 'round' && record.narrative).toBe('林晚尝试了开工坊，但是失败了。')
+  })
+
+  it('玩家 no_match 时即时补全承接本轮，不另选自主事件', async () => {
     const events: EventDescriptor[] = [
       { eventId: 'evt-layoff', text: '裁员风声', conflictKeys: ['career-crisis'], source: 'sample' },
       { eventId: 'evt-cat', text: '流浪猫', conflictKeys: ['animal'], source: 'sample' }
@@ -91,7 +156,6 @@ describe('玩家事件优先与冲突排除', () => {
     const document = roundDocument(events)
     const jev = new FakeJev(
       answersFor({
-        count: { choice: 'few', probabilities: { few: 1, busy: 0 } },
         match: { choice: 'no_match', probabilities: { no_match: 1, 'evt-layoff': 0, 'evt-cat': 0 } },
         noul: 0.8,
         weights: { 'evt-layoff': 0.9, 'evt-cat': 0.1 }
@@ -106,8 +170,8 @@ describe('玩家事件优先与冲突排除', () => {
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.2]) })
     const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ eventId: null, success: true })
-    expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['evt-cat'])
+    expect(record.kind === 'round' && record.check).toMatchObject({ result: 'success', successEvent: { source: 'llm' } })
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
   })
 })
 
@@ -131,9 +195,9 @@ describe('介入检定保持原目标', () => {
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.7, 0.5, 0.7]) })
     const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ p: 0.7, r: 0.7, success: true })
-    // 无生成路由：叙事即事件原文，不得借叙事改写检定结果
-    expect(record.kind === 'round' && record.narrative).toBe('项目')
+    expect(record.kind === 'round' && record.check).toMatchObject({ p: 0.7, r: 0.7, result: 'success' })
+    // 固定句式由程序拼接，不得借生成文本改写检定结果
+    expect(record.kind === 'round' && record.narrative).toBe('林晚尝试了开工坊，成功了。项目')
 
     const document2 = roundDocument([
       { eventId: 'evt-job', text: '项目', conflictKeys: ['career'], source: 'sample' }
@@ -145,11 +209,11 @@ describe('介入检定保持原目标', () => {
       })
     )
     const llm2 = new FakeLlm(() => generationResult({ narrative: '叙事声称成功' }))
-    const env2 = makeRoundEnvironment(document2, { jev: jev2, llm: llm2, random: sequenceRandom([0.7, 0.5, 0.71]) })
+    const env2 = makeRoundEnvironment(document2, { jev: jev2, llm: llm2, random: sequenceRandom([0.71, 0.5, 0.71]) })
     const committed2 = await startRound(document2, { text: '开工坊', constraints: [], timespanId: 'y1' }, env2.env)
     const record2 = committed2.nodes.at(-1)!.record
-    expect(record2.kind === 'round' && record2.playerEvent).toMatchObject({ p: 0.7, r: 0.71, success: false })
-    expect(record2.kind === 'round' && record2.narrative).toBe('项目')
+    expect(record2.kind === 'round' && record2.check).toMatchObject({ p: 0.7, r: 0.71, result: 'failure' })
+    expect(record2.kind === 'round' && record2.narrative).toBe('林晚尝试了开工坊，但是失败了。项目')
   })
 
   it('no_match 即时补全沿用同一次 P，不重新裁定', async () => {
@@ -161,10 +225,17 @@ describe('介入检定保持原目标', () => {
       })
     )
     const llm = new FakeLlm(() => generationResult({ currentEvent: { text: '摆摊的第一天', conflictKeys: [] }, narrative: '第一天结束了' }))
-    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.6]) })
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.6, 0.5, 0.6]) })
     const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ p: 0.6, r: 0.6 })
+    expect(record.kind === 'round' && record.check).toMatchObject({
+      p: 0.6,
+      r: 0.6,
+      result: 'success',
+      successEvent: { source: 'llm', text: '摆摊的第一天' },
+      failureEvent: { source: 'none', text: null }
+    })
+    expect(record.kind === 'round' && record.narrative).toBe('林晚尝试了开工坊，成功了。摆摊的第一天')
     const noulRequests = jev.requests.filter((request) => request.questions.some((question) => question.id === 'success'))
     expect(noulRequests).toHaveLength(1)
   })
@@ -174,8 +245,7 @@ describe('介入检定保持原目标', () => {
     const jev = new FakeJev((_state, questions) => {
       const result: Record<string, JevAnswerLike> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
+        if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
         else if (question.id === 'success') result.success = noulAnswer(1.5)
         else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
         else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
@@ -187,7 +257,7 @@ describe('介入检定保持原目标', () => {
       /非法成功概率/
     )
     expect(env.current().pendingRound).not.toBeNull()
-    expect(env.current().pendingRound!.playerEvent).toBeNull()
+    expect(env.current().pendingRound!.check).toBeNull()
     expect(env.current().nodes).toHaveLength(1)
   })
 
@@ -202,7 +272,10 @@ describe('介入检定保持原目标', () => {
     const llm = new FakeLlm(() => ({ narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.4, 0.5, 0.4]) })
     await startRound(document, { text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, env.env)
-    const matchQuestion = jev.requests[0]!.questions.find((question) => question.id === 'match')
+    const firstIds = jev.requests[0]!.questions.map((question) => question.id)
+    expect(firstIds).toContain('match.success')
+    expect(firstIds).toContain('match.failure')
+    const matchQuestion = jev.requests[0]!.questions.find((question) => question.id === 'match.success')
     expect(JSON.stringify(matchQuestion!.instructions)).toContain('不能借债')
 
     const document2 = roundDocument([])
@@ -227,7 +300,7 @@ describe('新分支只为新尝试投骰', () => {
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.4, 0.5, 0.4]) })
     const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     const originalRecord = committed.nodes.at(-1)!.record
-    expect(originalRecord.kind === 'round' && originalRecord.playerEvent!.r).toBe(0.4)
+    expect(originalRecord.kind === 'round' && originalRecord.check!.r).toBe(0.4)
 
     const branch = copyLife({ source: committed, idGen: deterministicIdGen('c') })
     const jev2 = new FakeJev(
@@ -240,8 +313,8 @@ describe('新分支只为新尝试投骰', () => {
     const env2 = makeRoundEnvironment(branch, { jev: jev2, llm: llm2, random: sequenceRandom([0.9, 0.5, 0.9]) })
     const branchCommitted = await startRound(branch, { text: '再试一次', constraints: [], timespanId: 'y1' }, env2.env)
     const branchRecord = branchCommitted.nodes.at(-1)!.record
-    expect(branchRecord.kind === 'round' && branchRecord.playerEvent!.r).toBe(0.9)
-    expect(originalRecord.kind === 'round' && originalRecord.playerEvent!.r).toBe(0.4)
+    expect(branchRecord.kind === 'round' && branchRecord.check!.r).toBe(0.9)
+    expect(originalRecord.kind === 'round' && originalRecord.check!.r).toBe(0.4)
   })
 
   it('观察期不能介入但可以纯自主推进', async () => {
@@ -288,8 +361,7 @@ describe('发生前提过滤与平淡记录', () => {
     const jev = new FakeJev((_state, questions) => {
       const result: Record<string, JevAnswerLike> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'weights') {
+        if (question.id === 'weights') {
           const distribution = script.weights[Math.min(weightsCall, script.weights.length - 1)]!
           weightsCall += 1
           result.weights = choiceAnswer('', distribution)
@@ -343,6 +415,29 @@ describe('发生前提过滤与平淡记录', () => {
     const reaskQuestion = weightsCalls[1]!.questions[0]!
     expect(reaskQuestion.id).toBe('weights')
     expect(Object.keys((reaskQuestion.criteria ?? {}) as Record<string, unknown>)).toEqual(['evt-ok'])
+  })
+
+  it('补问后权重仍为零则零事件并记录平淡模板', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-ok', text: '平淡小事', conflictKeys: [], source: 'remake', sourceRef: '912' }
+    ])
+    const { jev } = scriptedJev({
+      eligibility: { 'evt-ok': 0.9 },
+      weights: [
+        { 'evt-ok': 0 },
+        { 'evt-ok': 0 }
+      ]
+    })
+    const llm = new FakeLlm(() => {
+      throw new Error('不应调用 LLM')
+    })
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.2, 0.4, 0.5]) })
+    const committed = await startRound(document, { timespanId: 'y1' }, env.env)
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
+    expect(record.kind === 'round' && record.narrative).toBe('这是平淡的 1 年，什么都没发生。')
+    const weightsCalls = jev.requests.filter((request) => request.questions.some((question) => question.id === 'weights'))
+    expect(weightsCalls.length).toBe(2)
   })
 
   it('无合格事件且无生成路由时记录平淡模板且不调用 LLM', async () => {

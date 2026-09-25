@@ -140,8 +140,9 @@ describe('三类生成路由独立可消费', () => {
     expect(pending!.needsCurrentEventGeneration).toBe(true)
     expect(pending!.needsDerivedEvents).toBe(false)
     expect(pending!.needsWorldGeneration).toBe(false)
-    expect(pending!.eventEligibility).toEqual({ 'evt-a': 0.9 })
-    expect(pending!.eventWeights).toEqual({ 'evt-a': 1 })
+    // 判定阶段不再预取前提与权重；生成事件是必选事件，也不进入候选选取
+    expect(pending!.eventEligibility).toBeNull()
+    expect(pending!.eventWeights).toBeNull()
   })
 })
 

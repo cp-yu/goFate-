@@ -24,33 +24,38 @@
 - `data/sample-rules.json` 删除 `eventCountOptions`
 - 保留：每候选独立前提过滤、生成路由必选事件、零事件平淡模板、冲突排除 helpers（`excludeConflictingWithKeys`/`resolveConflicts`）导出不删；其余因字段删除失败的既有测试随本任务修正
 
+## Required Corrections
+
+- [x] [code_fix] C13 检定记录 check 形状与全量回归 —— tests/world-session.test.ts:100-101 与 tests/commit-race.test.ts:49 的 fixture 残留已删除的 playerEvent/immediateEvent 字段且缺少新必填字段。下一步：更新两个 fixture 为新形状（PendingRound 补 check/matchSuccessEventId/matchFailureEventId/poolId/eventEligibility/eventWeights/needs*；RoundRecord 以 check:null 替换 playerEvent:null）后重跑 npm test。
+- [x] [code_fix] Task 1 无输入轮选取规则 —— 一致性偏差：tasks/design 写明补问后「仍为零则零事件」，实现却会选出零权重候选。已修：runSelection 补问后仍全零时返回零事件（平淡模板），并新增回归测试（补问后仍全零 → 平淡模板、weights 恰好两次）。
+
 #### Checks
 
-- [ ] C1 自主轮只取最可能一件
+- [x] C1 自主轮只取最可能一件
   - Verifies: `elements/event.catalog.md` / Requirement "本轮单件事件选择" / Scenario "自主轮取最可能一件"
   - Command: `npm test -- tests/selection.test.ts`
   - Expect: 多个合格候选时完成选取只含权重最高的一件，不出现数量分布或随机抽样
-- [ ] C2 并列权重稳定序与低前提排除
+- [x] C2 并列权重稳定序与低前提排除
   - Verifies: `elements/event.catalog.candidate-selection.md` / Requirement "先过滤前提再取最可能项" / Scenario "不可能事件不能进入选取"
   - Command: `npm test -- tests/selection.test.ts`
   - Expect: 低于阈值的候选即使 Choice 权重最高也不被选取；并列权重按 eventId 稳定取一
-- [ ] C3 合格候选权重为零时补问一次
+- [x] C3 合格候选权重为零时补问一次
   - Verifies: `elements/event.catalog.candidate-selection.md` / Requirement "先过滤前提再取最可能项" / Scenario "合格候选补问"
   - Command: `npm test -- tests/selection.test.ts`
   - Expect: 仅对合格候选补问一次 Choice 并取补问分布的最可能项，不合格候选不回流
-- [ ] C4 玩家轮不含自主事件
+- [x] C4 玩家轮不含自主事件
   - Verifies: `elements/event.catalog.md` / Requirement "本轮单件事件选择" / Scenario "玩家轮不含自主事件"
   - Command: `npm test -- tests/round.test.ts`
   - Expect: 玩家输入轮的完成节点不含自主事件，事件仅为玩家尝试对应事件
-- [ ] C5 数量机制删除（契约 REMOVED）
+- [x] C5 数量机制删除（契约 REMOVED）
   - Verifies: `elements/event.catalog.md` / REMOVED Requirement "本轮事件数量与冲突选择"
   - Command: `grep -rn "countQuestion\|sampleCount\|eventCountOptions\|EventCountOption\|requestedEventCount\|actualEventCount\|countDistribution" src/ data/`
   - Expect: 无匹配
-- [ ] C6 抽样机制删除（契约 REMOVED）
+- [x] C6 抽样机制删除（契约 REMOVED）
   - Verifies: `elements/event.catalog.candidate-selection.md` / REMOVED Requirement "先过滤前提再按权重抽样"
   - Command: `grep -rn "sampleAutonomous\|无放回" src/`
   - Expect: 无匹配
-- [ ] C7 平淡模板与无路由原文记录保持
+- [x] C7 平淡模板与无路由原文记录保持
   - Preserves: `.xirang/model/elements/life.state.md` / Requirement "意图与事实连续且不改写历史" / Scenario "无事件的平淡子步"
   - Command: `npm run typecheck && npm test -- tests/round.test.ts tests/llm-routing.test.ts`
   - Expect: 类型检查通过；零事件自主轮仍记录平淡模板，无生成路由时使用事件原文且不调用 LLM
@@ -77,27 +82,27 @@
 
 #### Checks
 
-- [ ] C8 两侧匹配是独立问题
+- [x] C8 两侧匹配是独立问题
   - Verifies: `elements/jev.judgment.md` / Requirement "类型化答案与各类概率分离" / Scenario "成功与失败对应事件是独立问题"
   - Command: `npm test -- tests/round.test.ts`
   - Expect: 同批请求携带 `match.success` 与 `match.failure` 两个问题，任一侧 `no_match` 不影响另一侧消费
-- [ ] C9 按骰子结果采用对应侧
+- [x] C9 按骰子结果采用对应侧
   - Verifies: `elements/project.root.md` / Requirement "即时事件补全与概率复用" / Scenario "按骰子结果采用对应侧事件"
   - Command: `npm test -- tests/round.test.ts`
   - Expect: 骰子失败时完成节点事件为失败对应事件，成功对应事件不执行
-- [ ] C10 缺侧补全沿用原 P/R
+- [x] C10 缺侧补全沿用原 P/R
   - Verifies: `elements/project.root.md` / Requirement "即时事件补全与概率复用" / Scenario "新事件沿用原意图的概率"
   - Command: `npm test -- tests/llm-routing.test.ts`
   - Expect: 被采用侧无匹配时生成即时事件，提交的 p/r 与判断阶段一致，无二次裁定
-- [ ] C11 固定句式叙事
+- [x] C11 固定句式叙事
   - Verifies: `elements/project.root.md` / Requirement "生成叙事与衍生事实" / Scenario "玩家轮固定句式叙事"
   - Command: `npm test -- tests/round.test.ts`
   - Expect: 成功与失败轮叙事逐字匹配固定句式；失败且无失败事件时省略事件句
-- [ ] C12 生成结构删除叙事字段
+- [x] C12 生成结构删除叙事字段
   - Verifies: `elements/story.generation.router.md` / Requirement "单次结构化生成携带完整语境" / Scenario "当前事件生成必选且衍生事件留后续"
   - Command: `npm test -- tests/prompts.test.ts`
   - Expect: 生成 JSON 契约只含 currentEvent/effects/derivedEvents/newNpcs，解析不要求 narrative 且容忍残留字段
-- [ ] C13 检定记录 check 形状与全量回归
+- [x] C13 检定记录 check 形状与全量回归
   - Verifies: `elements/event.catalog.md` / Requirement "候选选择与即时补全边界" / Scenario "无生成路由时直接记录事件"
   - Command: `npm run typecheck && npm test`
   - Expect: 类型检查通过、全部测试绿；完成节点 check 含 intent/两侧 source 与文本/p/r/result，无生成路由轮次不调用 LLM

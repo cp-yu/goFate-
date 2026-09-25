@@ -95,10 +95,15 @@ describe('结构化生成解析', () => {
     ).toThrow(/能力数值/)
   })
 
-  it('缺少叙事、衍生事件冲突标记不合法都报错', () => {
-    expect(() =>
-      parseGenerationResult({ currentEvent: null, effects: [], derivedEvents: [], newNpcs: [] }, [], false)
-    ).toThrow(/叙事/)
+  it('叙事字段不再要求且容忍残留；衍生事件冲突标记不合法报错', () => {
+    // narrative 由程序拼接：生成结构不含也不要求叙事，残留字段被忽略
+    expect(
+      parseGenerationResult(
+        { currentEvent: null, narrative: '残留叙事', effects: [], derivedEvents: [], newNpcs: [] },
+        [],
+        false
+      )
+    ).toMatchObject({ currentEvent: null, effects: [] })
     expect(() =>
       parseGenerationResult(
         {

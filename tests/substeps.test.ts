@@ -16,7 +16,7 @@ function autoJev(
     const result: Record<string, JevAnswerLike> = {}
     for (const question of questions) {
       if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-      else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
+      else if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
       else if (question.id === 'weights') {
         // 只给儿童池事件权重，用于观察成人池事件是否被召回
         result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
@@ -106,7 +106,7 @@ describe('中途失败与重试边界', () => {
     expect(retried.nodes.length).toBe(4)
     expect(retried.pendingRound).toBeNull()
     const record = retried.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent).toBeNull()
+    expect(record.kind === 'round' && record.check).toBeNull()
     expect(record.kind === 'round' && record.roundId).toBe(pendingBefore.roundId)
     // 未开始的第四、第五子步不执行
     expect(retried.nodes.length).toBeLessThan(6)
@@ -128,10 +128,10 @@ describe('中途失败与重试边界', () => {
     await expect(startPlayerRound(env)).rejects.toThrow('生成失败')
     const failed = env.current()
     expect(failed.pendingRound).not.toBeNull()
-    expect(failed.pendingRound?.playerEvent?.r).toBe(0.55)
+    expect(failed.pendingRound?.check?.r).toBe(0.55)
     const retried = await retryRound(failed, env.env)
     const record = retried.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ r: 0.55, p: 0.6 })
+    expect(record.kind === 'round' && record.check).toMatchObject({ r: 0.55, p: 0.6 })
   })
 
   async function startPlayerRound(env: ReturnType<typeof makeRoundEnvironment>) {

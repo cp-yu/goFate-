@@ -16,8 +16,7 @@ function routingJev(options: {
   return (_state: unknown, questions: { id: string }[]) => {
     const result: Record<string, JevAnswerLike> = {}
     for (const question of questions) {
-      if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-      else if (question.id === 'match') result.match = choiceAnswer('no_match', { no_match: 1 })
+      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
       else if (question.id === 'success') result.success = noulAnswer(0.8)
       else if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
@@ -70,7 +69,7 @@ describe('LLM 路由控制生成调用', () => {
     expect(record.kind === 'round' && record.narrative).toBe('这是平淡的 1 年，什么都没发生。')
   })
 
-  it('当前事件生成是本子步必选事件且 N=0 时提升为一', async () => {
+  it('当前事件生成是本子步必选事件，不做候选选取', async () => {
     const document = roundDocument(catalog)
     const llm = new FakeLlm(() =>
       generationResult({
@@ -87,8 +86,8 @@ describe('LLM 路由控制生成调用', () => {
     const record = committed.nodes.at(-1)!.record
     expect(record.kind === 'round' && record.generatedEvent).toMatchObject({ text: '命运安排的偶遇' })
     expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
-    expect(record.kind === 'round' && record.actualEventCount).toBe(1)
-    expect(record.kind === 'round' && record.narrative).toBe('偶遇发生了')
+    // 无玩家输入：叙事为生成事件原文
+    expect(record.kind === 'round' && record.narrative).toBe('命运安排的偶遇')
     expect(llm.requests.length).toBe(1)
   })
 
@@ -134,11 +133,11 @@ describe('LLM 路由控制生成调用', () => {
     ).rejects.toThrow('生成服务不可用')
     const failed = env.current()
     expect(failed.pendingRound).not.toBeNull()
-    expect(failed.pendingRound?.playerEvent).toMatchObject({ p: 0.8, r: 0.3 })
+    expect(failed.pendingRound?.check).toMatchObject({ p: 0.8, r: 0.3 })
 
     const committed = await retryRound(failed, env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent).toMatchObject({ p: 0.8, r: 0.3 })
+    expect(record.kind === 'round' && record.check).toMatchObject({ p: 0.8, r: 0.3 })
     expect(record.kind === 'round' && record.generatedEvent).toMatchObject({ text: '重试后的偶遇' })
   })
 })

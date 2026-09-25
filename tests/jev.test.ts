@@ -150,8 +150,7 @@ describe('同请求问题独立、依赖答案分批请求', () => {
     const jev = new FakeJev((_state, questions) => {
       const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof scoreAnswer>> = {}
       for (const question of questions) {
-        if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'match') result.match = choiceAnswer('evt-job', { 'evt-job': 1, no_match: 0 })
+        if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('evt-job', { 'evt-job': 1, no_match: 0 })
         else if (question.id === 'success') result.success = { type: 'noul', noul: 0.8 }
         else if (question.id === 'weights') result.weights = choiceAnswer('evt-job', { 'evt-job': 1 })
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
@@ -165,8 +164,8 @@ describe('同请求问题独立、依赖答案分批请求', () => {
     await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
     expect(jev.requests.length).toBeGreaterThanOrEqual(2)
     const firstIds = jev.requests[0]!.questions.map((question) => question.id)
-    expect(firstIds).toContain('count')
-    expect(firstIds).toContain('match')
+    expect(firstIds).toContain('match.success')
+    expect(firstIds).toContain('match.failure')
     expect(firstIds).toContain('success')
     expect(firstIds.some((id) => id.startsWith('contrib.'))).toBe(false)
     const contribIndex = jev.requests.findIndex((request) => request.questions.some((question) => question.id.startsWith('contrib.')))

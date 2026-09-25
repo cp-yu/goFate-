@@ -20,13 +20,6 @@ export interface TimespanOption {
   years: number
 }
 
-export interface EventCountOption {
-  id: string
-  name: string
-  min: number
-  max: number
-}
-
 export interface RuleConfig {
   formatVersion: 1
   dimensions: AbilityDimension[]
@@ -34,7 +27,6 @@ export interface RuleConfig {
   desireMax: number
   contributionDeltas: number[]
   timespans: TimespanOption[]
-  eventCountOptions: EventCountOption[]
   eventEligibilityThreshold: number
   startWorld: { id: string; text: string }
 }
@@ -173,12 +165,19 @@ export interface NewNpcInput {
   age: number
 }
 
-export interface PlayerEventRecord {
-  eventId: string | null
-  text: string
-  success: boolean | null
+export interface CheckEventRef {
+  source: 'existing' | 'llm' | 'none'
+  text: string | null
+  eventId?: string
+}
+
+export interface CheckRecord {
+  intent: string
+  successEvent: CheckEventRef
+  failureEvent: CheckEventRef
   p: number
   r: number
+  result: 'success' | 'failure'
 }
 
 export interface RoundRecord {
@@ -188,9 +187,7 @@ export interface RoundRecord {
   input: RoundInput | null
   timespanYears: number
   worldVersionId: string
-  requestedEventCount: number
-  actualEventCount: number
-  playerEvent: PlayerEventRecord | null
+  check: CheckRecord | null
   generatedEvent: { text: string; conflictKeys: string[] } | null
   needsWorldGeneration: boolean
   autonomousEventIds: string[]
@@ -213,8 +210,6 @@ export interface PendingRound {
   timespanYears: number
   worldVersionId: string
   adoptedWorldVersionId: string | null
-  countDistribution: Record<string, number> | null
-  requestedEventCount: number | null
   poolId: EventPoolId | null
   eventEligibility: Record<string, number> | null
   eventWeights: Record<string, number> | null
@@ -222,8 +217,9 @@ export interface PendingRound {
   needsDerivedEvents: boolean | null
   needsWorldGeneration: boolean | null
   autonomousEventIds: string[] | null
-  playerEvent: PlayerEventRecord | null
-  immediateEvent: { text: string; conflictKeys: string[] } | null
+  matchSuccessEventId: string | null
+  matchFailureEventId: string | null
+  check: CheckRecord | null
   generatedEvent: { text: string; conflictKeys: string[] } | null
   selectedAutonomousIds: string[] | null
   narration: string | null

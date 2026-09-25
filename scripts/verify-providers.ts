@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { loadConfig, readDotEnv } from '../src/server/config.ts'
 import { TypeSafeJev } from '../src/ai/jev.ts'
 import { ChatCompletionsLlm } from '../src/ai/llm.ts'
-import { buildStateContext, askCandidateWeights, contributionQuestions, countQuestion, matchQuestion, successQuestion, eventEligibilityQuestion, generationRoutingQuestions } from '../src/ai/questions.ts'
+import { buildStateContext, askCandidateWeights, contributionQuestions, matchSuccessQuestion, successQuestion, eventEligibilityQuestion, generationRoutingQuestions } from '../src/ai/questions.ts'
 import { generationPrompt, parseGenerationResult, worldGenerationPrompt } from '../src/ai/prompts.ts'
 import type { EventDescriptor, Snapshot } from '../src/shared/types.ts'
 import type { JevQuestion } from '../src/ai/ports.ts'
@@ -64,8 +64,7 @@ async function main(): Promise<void> {
       const start = performance.now()
       const rulesLike = sampleRulesLike()
       const questions: JevQuestion[] = [
-        countQuestion(rulesLike as never, false),
-        matchQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, []),
+        matchSuccessQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, []),
         successQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, 1),
         ...contributionQuestions(rulesLike, { success: false, events: ['摆摊失败'] })
       ]
@@ -161,6 +160,7 @@ async function main(): Promise<void> {
         r: 0.8,
         generateCurrentEvent: true,
         generateDerivedEvents: true,
+        completionSide: 'failure',
         gameTimeYears: 24,
         granularityYears: 1,
         protagonist: snapshot.protagonist,
@@ -173,12 +173,11 @@ async function main(): Promise<void> {
       })
       const raw = await llm.completeJson(prompt.system, prompt.user)
       const draft = parseGenerationResult(raw, ['market'], true)
-      const keepsFailure = !/顺利开张|大获成功/.test(draft.narrative)
       const derivedFuture = draft.derivedEvents.every((event) => event.text.length > 0)
       record(
         'llm_generation',
-        draft.currentEvent !== null && draft.narrative.length > 0 && keepsFailure && derivedFuture,
-        `单次生成：当前事件「${(draft.currentEvent?.text ?? '').slice(0, 24)}…」，叙事 ${draft.narrative.length} 字，效果 ${draft.effects.length} 条，衍生 ${draft.derivedEvents.length} 个（失败语境未被改写=${keepsFailure}）`,
+        draft.currentEvent !== null && draft.currentEvent.text.length > 0 && derivedFuture,
+        `单次生成：失败侧即时事件「${(draft.currentEvent?.text ?? '').slice(0, 24)}…」，效果 ${draft.effects.length} 条，衍生 ${draft.derivedEvents.length} 个`,
         Math.round(performance.now() - start)
       )
     } catch (error) {
@@ -218,10 +217,6 @@ function sampleRulesLike() {
     desireMax: 100,
     contributionDeltas: [-2, -1, 0, 1, 2],
     timespans: [{ id: 'y1', name: '1 年', years: 1 }],
-    eventCountOptions: [
-      { id: 'few', name: '一两件事', min: 1, max: 2 },
-      { id: 'busy', name: '多事之秋', min: 2, max: 4 }
-    ],
     startWorld: { id: 'w0', text: '港口城市' }
   }
 }

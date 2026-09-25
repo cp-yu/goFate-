@@ -87,10 +87,10 @@ describe('导入候选经匹配进入后续人生', () => {
       const result: Record<string, unknown> = {}
       for (const question of questions) {
         if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'match') {
+        else if (question.id === 'match.success' || question.id === 'match.failure') {
           const criteria = (question.criteria ?? {}) as Record<string, unknown>
           expect(Object.keys(criteria)).toContain(importedId)
-          result.match = choiceAnswer(importedId, { [importedId]: 1, no_match: 0 })
+          result[question.id] = choiceAnswer(importedId, { [importedId]: 1, no_match: 0 })
         } else if (question.id === 'success') result.success = noulAnswer(0.9)
         else if (question.id === 'weights') result.weights = choiceAnswer('', {})
         else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
@@ -107,7 +107,7 @@ describe('导入候选经匹配进入后续人生', () => {
     const env = makeRoundEnvironment(withImport, { jev, llm, random: sequenceRandom([0.1, 0.5, 0.2]) })
     const committed = await startRound(withImport, { text: '接受合作', constraints: [], timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent!.eventId).toBe(importedId)
+    expect(record.kind === 'round' && record.check!.successEvent.eventId).toBe(importedId)
   })
 
   it('导入事件作为候选存在，未被匹配不伪造为已发生', async () => {

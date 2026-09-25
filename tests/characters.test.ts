@@ -12,13 +12,13 @@ function jevFor(options: { noul?: number; matchChoice?: string; stateCapture?: u
     const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer> | ReturnType<typeof scoreAnswer>> = {}
     for (const question of questions) {
       if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-      else if (question.id === 'match') result.match = choiceAnswer(options.matchChoice ?? 'no_match', { no_match: 1, 'evt-x': 0.5 })
+      else if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer(options.matchChoice ?? 'no_match', { no_match: 1, 'evt-x': 0.5 })
       else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.5)
       else if (question.id === 'weights') result.weights = choiceAnswer('', {})
       else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
       else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
       else if (question.id === 'needsCurrentEventGeneration')
-        result[question.id] = noulAnswer(questions.some((item) => item.id === 'match') ? 1 : 0)
+        result[question.id] = noulAnswer(questions.some((item) => item.id.startsWith('match')) ? 1 : 0)
       else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
     }
     return result
@@ -46,7 +46,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
     expect(snapshot.relationships.find((relationship) => relationship.npcName === '赵青')).toBeTruthy()
     expect(snapshot.pendingEffects.some((item) => item.includes('帮忙搬家'))).toBe(true)
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.playerEvent!.success).toBe(false)
+    expect(record.kind === 'round' && record.check!.result).toBe('failure')
     expect(snapshot.protagonist.assets).toEqual([])
   })
 
@@ -114,14 +114,14 @@ describe('人物、关系和衍生内容进入后续人生', () => {
     const jev = new FakeJev(jevFor())
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4, 0.1, 0.5]) })
     await startRound(document, { text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, env.env)
-    const matchRequest = jev.requests.find((request) => request.questions.some((question) => question.id === 'match'))
+    const matchRequest = jev.requests.find((request) => request.questions.some((question) => question.id === 'match.success'))
     expect(JSON.stringify(matchRequest!.questions)).toContain('开工坊')
     await startRound(env.current(), { timespanId: 'y1' }, env.env)
     const contributionRequests = jev.requests.filter((request) =>
       request.questions.some((question) => question.id.startsWith('contrib.'))
     )
     // 平淡轮不调用贡献判断；旧意图的连续性改由第二轮判断请求的共享状态承载
-    const round2Judgment = jev.requests.filter((request) => request.questions.some((question) => question.id === 'count')).at(-1)!
+    const round2Judgment = jev.requests.filter((request) => request.questions.some((question) => question.id === 'needsCurrentEventGeneration')).at(-1)!
     expect(JSON.stringify(round2Judgment.state)).toContain('开工坊')
     expect(JSON.stringify(round2Judgment.state)).toContain('不能借债')
     if (contributionRequests.length > 0) {
@@ -154,7 +154,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
       const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer> | ReturnType<typeof scoreAnswer>> = {}
       for (const question of questions) {
         if (question.id === 'count') result.count = choiceAnswer('few', { few: 1, busy: 0 })
-        else if (question.id === 'match') result.match = choiceAnswer(derived[0]!.eventId, { [derived[0]!.eventId]: 1, no_match: 0 })
+        else if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer(derived[0]!.eventId, { [derived[0]!.eventId]: 1, no_match: 0 })
         else if (question.id === 'success') result.success = noulAnswer(0.9)
         else if (question.id === 'weights') result.weights = choiceAnswer(derived[0]!.eventId, { [derived[0]!.eventId]: 1 })
         else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
@@ -166,7 +166,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
     const llm2 = new FakeLlm(() => generationResult({ currentEvent: { text: '一起出摊', conflictKeys: [] }, narrative: '合作开始' }))
     const env2 = makeRoundEnvironment(round1, { jev: jev2, llm: llm2, random: sequenceRandom([0.3, 0.5, 0.2]) })
     const round2 = await startRound(round1, { text: '接受合作邀请', constraints: [], timespanId: 'y1' }, env2.env)
-    expect(round2.nodes.at(-1)!.record.kind === 'round' && round2.nodes.at(-1)!.record.playerEvent!.eventId).toBe(
+    expect(round2.nodes.at(-1)!.record.kind === 'round' && round2.nodes.at(-1)!.record.check!.failureEvent.eventId).toBe(
       derived[0]!.eventId
     )
   })

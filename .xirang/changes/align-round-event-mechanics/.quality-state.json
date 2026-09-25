@@ -1,0 +1,256 @@
+{
+  "kind": "review",
+  "timestamp": "2026-09-25T09:01:24.105Z",
+  "result": "PASS_WITH_WARNINGS",
+  "issues": [
+    {
+      "severity": "WARNING",
+      "message": "scripts/verify-providers.ts 不在 Task Files/Check Command 归因集合中，但为适配删除而必须更新，tasks.md Files 清单仍未补充",
+      "requirement": null,
+      "task": null,
+      "recommendation": "artifact_fix：把 scripts/verify-providers.ts 补入 Task 1（或 Task 2）的 Files 列表",
+      "evidenceCitations": [
+        "scripts/verify-providers.ts:7",
+        "scripts/verify-providers.ts:64-70",
+        "scripts/verify-providers.ts:160-180"
+      ]
+    },
+    {
+      "severity": "WARNING",
+      "message": "9 个测试文件不在 Task Files 列表，但 diff 均为授权的既有测试修正，仅 Files 清单遗漏",
+      "requirement": null,
+      "task": "Task 1 / Task 2",
+      "recommendation": "artifact_fix：把 9 个测试文件补入对应 Task 的 Files 列表",
+      "evidenceCitations": [
+        "tests/automation.test.ts",
+        "tests/characters.test.ts",
+        "tests/event-files.test.ts",
+        "tests/jev-events.test.ts",
+        "tests/jev.test.ts",
+        "tests/llm.test.ts",
+        "tests/retry.test.ts",
+        "tests/substeps.test.ts",
+        "tests/world.test.ts"
+      ]
+    },
+    {
+      "severity": "SUGGESTION",
+      "message": "scripts/verify-providers.ts:188 残留旧 recordTitle 格式字符串「24 件事 · …」，纯展示样例、无行为影响",
+      "requirement": null,
+      "task": null,
+      "recommendation": "后续清理",
+      "evidenceCitations": [
+        "scripts/verify-providers.ts:188"
+      ]
+    },
+    {
+      "severity": "SUGGESTION",
+      "message": "7 个测试 fake Jev 处理器仍保留永不会命中的 count 死分支，无行为影响",
+      "requirement": null,
+      "task": null,
+      "recommendation": "后续清理",
+      "evidenceCitations": [
+        "tests/automation.test.ts",
+        "tests/characters.test.ts",
+        "tests/event-files.test.ts",
+        "tests/jev-events.test.ts",
+        "tests/retry.test.ts",
+        "tests/substeps.test.ts",
+        "tests/world.test.ts"
+      ]
+    },
+    {
+      "severity": "SUGGESTION",
+      "message": "src/ai/prompts.ts:24 RoundNarrationContext 为 change 前即存在的死代码，非本 change 引入、不阻塞",
+      "requirement": null,
+      "task": null,
+      "recommendation": "后续清理（非本 change 范围）",
+      "evidenceCitations": [
+        "src/ai/prompts.ts:24-31"
+      ]
+    }
+  ],
+  "tasksFileHash": "4e18ed31cb929f4c0f853b2d715d2b718947c3dcb9abef7eb08fe4bce831e4fe",
+  "verificationContext": {
+    "contractVersion": "1.0",
+    "evidenceFiles": [
+      ".xirang/changes/align-round-event-mechanics/design.md",
+      ".xirang/changes/align-round-event-mechanics/elements/event.catalog.candidate-selection.md",
+      ".xirang/changes/align-round-event-mechanics/elements/event.catalog.md",
+      ".xirang/changes/align-round-event-mechanics/elements/jev.judgment.md",
+      ".xirang/changes/align-round-event-mechanics/elements/life.state.md",
+      ".xirang/changes/align-round-event-mechanics/elements/project.root.md",
+      ".xirang/changes/align-round-event-mechanics/elements/story.generation.md",
+      ".xirang/changes/align-round-event-mechanics/elements/story.generation.router.md",
+      ".xirang/changes/align-round-event-mechanics/proposal.md",
+      ".xirang/changes/align-round-event-mechanics/tasks.md",
+      "data/sample-rules.json",
+      "scripts/verify-providers.ts",
+      "src/ai/prompts.ts",
+      "src/ai/questions.ts",
+      "src/game/events.ts",
+      "src/game/round.ts",
+      "src/game/state.ts",
+      "src/shared/schema.ts",
+      "src/shared/types.ts",
+      "tests/automation.test.ts",
+      "tests/characters.test.ts",
+      "tests/commit-race.test.ts",
+      "tests/event-files.test.ts",
+      "tests/jev-events.test.ts",
+      "tests/jev.test.ts",
+      "tests/llm-routing.test.ts",
+      "tests/llm.test.ts",
+      "tests/prompts.test.ts",
+      "tests/retry.test.ts",
+      "tests/round.test.ts",
+      "tests/selection.test.ts",
+      "tests/substeps.test.ts",
+      "tests/world-session.test.ts",
+      "tests/world.test.ts"
+    ],
+    "evidenceFingerprint": "5ebe7e16b8f613c88bb9a06034df86f8263699f80e0c3273b0ed406fc6c20b7f",
+    "evidenceFingerprintEntries": [
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/design.md",
+        "hash": "87e4f67ea35979d884b3a304cf704de02dc03d937b659aae927712dc3aebd8b1"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/elements/event.catalog.candidate-selection.md",
+        "hash": "8be8db572882e4c3f313eb8d6e7fab4922c1dda59fef35b705287370ed8964b1"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/elements/event.catalog.md",
+        "hash": "dcd6491e94812500e267b68ad1984a2f42ea120484e243b8c7a053f9bfa9f3a9"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/elements/jev.judgment.md",
+        "hash": "cc1a5b8c813d74d0b8a3162c1485a6b522dc3b8a4bca5de4df7a799d9f0932c8"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/elements/life.state.md",
+        "hash": "637d016bb218f825219f70096465568499bc9e47dd01fe89542b307157cbbbf6"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/elements/project.root.md",
+        "hash": "1d33b6afd3048095fa3fa8ea9e3270eb2d75374eec69da59d18b0e553df07c19"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/elements/story.generation.md",
+        "hash": "2885826118d2fcc5b06934361a391cbe488f01218b1930e1b589e19809ecd02d"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/elements/story.generation.router.md",
+        "hash": "d9ac8b5f11b64c7a6b25917ae5acb15a6b6c00654a6486f4aa1d6d3bc95126f0"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/proposal.md",
+        "hash": "e4f39093e469638b13137a03380c2c91dd585f47f03894c88ec9f36ccdbdacf9"
+      },
+      {
+        "path": ".xirang/changes/align-round-event-mechanics/tasks.md",
+        "hash": "4e18ed31cb929f4c0f853b2d715d2b718947c3dcb9abef7eb08fe4bce831e4fe"
+      },
+      {
+        "path": "data/sample-rules.json",
+        "hash": "2d009727d95f5d4bda6f4431242c853693e8f94ef5689e939eb75dc35f1ad6d4"
+      },
+      {
+        "path": "scripts/verify-providers.ts",
+        "hash": "ea10d1904a5192be36ee8220324f51afeb52fb76c7a74fa7ad6b756db39dbd6a"
+      },
+      {
+        "path": "src/ai/prompts.ts",
+        "hash": "f00a100c9e9c5a836c014af37c3e238d46a28590aac0d9a2548e4ae8f9a509e6"
+      },
+      {
+        "path": "src/ai/questions.ts",
+        "hash": "b11e47355998da22205516626faf77633c06bdd880bb9b7f4f2b93a8bf593d5d"
+      },
+      {
+        "path": "src/game/events.ts",
+        "hash": "b96f744b40a36cdaf46bd6e51d805d12d65fca012e06a9e0b08b84f9d98b2fd4"
+      },
+      {
+        "path": "src/game/round.ts",
+        "hash": "631badbaf4b6568ca766780034f8af854c9dec11ed3ddee0f2e5e999efde3beb"
+      },
+      {
+        "path": "src/game/state.ts",
+        "hash": "3617e818b77e950e3a645bd20f97e2d0a5d9667bf2b1819576e037fb45703a75"
+      },
+      {
+        "path": "src/shared/schema.ts",
+        "hash": "172c6aa20eb3c9ca0a1a9061fc9b77f4060c5370d729f3458b00f420a7f7c331"
+      },
+      {
+        "path": "src/shared/types.ts",
+        "hash": "b79ca369eee9196fe32f2afb14a7e6b987c226b5c590af3c72c4f8289f6642ba"
+      },
+      {
+        "path": "tests/automation.test.ts",
+        "hash": "ec2f9372f6ab8094d6115cbaa0d55401eb1504704f46221a8dcf2c528ea3681b"
+      },
+      {
+        "path": "tests/characters.test.ts",
+        "hash": "d25f4838a3f701145abc546039c48001b91b98d7cd4f410c5160fd7bb57276b1"
+      },
+      {
+        "path": "tests/commit-race.test.ts",
+        "hash": "aef953fd5d9b7b0f2faac60faf2512daf4fddb2d417f108f13c50de41a37a0d7"
+      },
+      {
+        "path": "tests/event-files.test.ts",
+        "hash": "7953d9b0af95b8a72c25f3e4a18d9974766f5979ee73584b0674c562fd6e91e8"
+      },
+      {
+        "path": "tests/jev-events.test.ts",
+        "hash": "67ed70835fd53511c7829a2835fb83ea26983f0c0b36e359e0a41a54574b5d81"
+      },
+      {
+        "path": "tests/jev.test.ts",
+        "hash": "7f1f147d1351160df7384f4f9d47e3924016ae0b92d41785686e5528a12605cd"
+      },
+      {
+        "path": "tests/llm-routing.test.ts",
+        "hash": "6d221a27757086f39184b6a296456818c8ab6cb402e6c399691299888f58e784"
+      },
+      {
+        "path": "tests/llm.test.ts",
+        "hash": "58aa377b79ce3afedf93b0788c34aad56bc0b4447cdacd94309e9e83265980eb"
+      },
+      {
+        "path": "tests/prompts.test.ts",
+        "hash": "71dd25b402f0cec4be3c25e37db995d20aa19029155634404314d49527eb7bdf"
+      },
+      {
+        "path": "tests/retry.test.ts",
+        "hash": "6d1b8f18b6d39d13c25fd0c2cd77394831f5d6e41dbfb7cf141797b32241fa74"
+      },
+      {
+        "path": "tests/round.test.ts",
+        "hash": "93145b166cca94f830ddff1c9a5e54e0fdeb44b6fe795904cc60eda06d31caf1"
+      },
+      {
+        "path": "tests/selection.test.ts",
+        "hash": "705bc78579d5fe42504e66fff6e5eab3c7c569704822330faad451249e5a1eaa"
+      },
+      {
+        "path": "tests/substeps.test.ts",
+        "hash": "9e462ef7434c6f611de34d2fdb34b6ce0820b1878daaf4450f64e616374953f6"
+      },
+      {
+        "path": "tests/world-session.test.ts",
+        "hash": "1b21d8567de764815e5b4b5d86b0e4a538b5222cec86fe5f75131c02fee3487a"
+      },
+      {
+        "path": "tests/world.test.ts",
+        "hash": "fa6e72265fc0a0bb08960b3fe4032b86ed5a1b3acfc88d6612f855d80d75b70f"
+      }
+    ],
+    "skippedEvidenceFiles": [],
+    "gitHeadCommit": "250e50ce2b82faabad8b7b1acda03c2ee69cd41a",
+    "gitDiffSummary": "HEAD==baseCommit 250e50c（分支 align-round-event-mechanics），全部变更未提交：工作区 25 个修改文件 + 3 个未跟踪 change 工件；上轮两项 CRITICAL fixture 残留已修复（全仓 playerEvent/immediateEvent 零匹配），零权重一致性偏差已修复（补问后仍全零返回零事件 + 回归测试）；npm run typecheck 双 tsconfig 通过；npm test 131/131 通过（22 文件）；C5/C6 grep 零匹配。无 staged 文件。",
+    "timestamp": "2026-09-25T09:01:24.105Z"
+  }
+}
