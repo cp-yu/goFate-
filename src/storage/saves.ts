@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { validateSaveDocument } from '../shared/schema.ts'
 import type { SaveDocument, SaveSummary } from '../shared/types.ts'
@@ -154,6 +154,3 @@ export class SaveRepository {
   }
 }
 
-export function saveFilePath(saveDir: string, saveId: string): string {
-  return join(saveDir, `${saveId}.json`)
-}

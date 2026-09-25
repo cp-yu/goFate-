@@ -34,33 +34,6 @@ export function pickMostLikely(scored: ScoredCandidate[]): ScoredCandidate | nul
   return best
 }
 
-export function resolveConflicts(scored: ScoredCandidate[]): ScoredCandidate[] {
-  const ordered = [...scored].sort((left, right) => {
-    if (right.probability !== left.probability) return right.probability - left.probability
-    return left.event.eventId.localeCompare(right.event.eventId)
-  })
-  const kept: ScoredCandidate[] = []
-  const usedKeys = new Set<string>()
-  for (const item of ordered) {
-    if (!item.event.conflictKeys.some((key) => key !== '' && usedKeys.has(key))) {
-      kept.push(item)
-      for (const key of item.event.conflictKeys) {
-        if (key !== '') usedKeys.add(key)
-      }
-    }
-  }
-  return kept
-}
-
-export function excludeConflictingWithKeys(scored: ScoredCandidate[], conflictKeys: string[]): ScoredCandidate[] {
-  const keys = conflictKeys.filter((key) => key !== '')
-  return scored.filter((item) => !item.event.conflictKeys.some((key) => keys.includes(key)))
-}
-
-export function excludeEventId(scored: ScoredCandidate[], eventId: string): ScoredCandidate[] {
-  return scored.filter((item) => item.event.eventId !== eventId)
-}
-
 export function filterEligible(
   scored: ScoredCandidate[],
   eligibility: Record<string, number>,

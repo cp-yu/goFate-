@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   eligibleWeightTotal,
-  excludeConflictingWithKeys,
-  excludeEventId,
+
   filterEligible,
   pickMostLikely,
   recallByPool,
-  resolveConflicts,
   selectEventPool
 } from '../src/game/events.ts'
 
@@ -28,35 +26,6 @@ describe('单件最可能项选取', () => {
 
   it('空候选集返回空', () => {
     expect(pickMostLikely([])).toBeNull()
-  })
-})
-
-describe('自主候选冲突消解', () => {
-  it('高概率优先保留，被冲突者排除，无关候选保留', () => {
-    const resolved = resolveConflicts([
-      candidate('e-d', 0.1),
-      candidate('e-c', 0.3, ['y']),
-      candidate('e-b', 0.4, ['x']),
-      candidate('e-a', 0.5, ['x'])
-    ])
-    expect(resolved.map((item) => item.event.eventId)).toEqual(['e-a', 'e-c', 'e-d'])
-  })
-
-  it('概率相同按事件标识稳定排序', () => {
-    const resolved = resolveConflicts([candidate('e-b', 0.5, ['x']), candidate('e-a', 0.5, ['x'])])
-    expect(resolved.map((item) => item.event.eventId)).toEqual(['e-a'])
-  })
-})
-
-describe('玩家事件冲突排除', () => {
-  it('补全后才得知的冲突标记仍排除共享标记的自主候选', () => {
-    const remaining = excludeConflictingWithKeys([candidate('e-a', 0.5, ['x']), candidate('e-c', 0.3, ['y'])], ['x'])
-    expect(remaining.map((item) => item.event.eventId)).toEqual(['e-c'])
-  })
-
-  it('排除玩家事件本身，避免同一事件重复入选', () => {
-    const remaining = excludeEventId([candidate('evt-1', 0.9), candidate('e-c', 0.3)], 'evt-1')
-    expect(remaining.map((item) => item.event.eventId)).toEqual(['e-c'])
   })
 })
 
@@ -85,12 +54,6 @@ describe('发生前提过滤', () => {
     expect(filterEligible(scored, { 'e-b': 0.8 }, 0.5).map((item) => item.event.eventId)).toEqual(['e-b'])
   })
 
-  it('过滤不改变同轮去重与冲突消解结果', () => {
-    const eligibility = { 'e-a': 0.9, 'e-b': 0.1, 'e-c': 0.9 }
-    const scored = [candidate('e-a', 0.5, ['x']), candidate('e-b', 0.9, ['x']), candidate('e-c', 0.2)]
-    const kept = resolveConflicts(filterEligible(scored, eligibility, 0.5))
-    expect(kept.map((item) => item.event.eventId)).toEqual(['e-a', 'e-c'])
-  })
 })
 
 function event(id: string): EventDescriptor {

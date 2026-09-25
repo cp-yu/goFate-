@@ -93,10 +93,6 @@ export class WorldTaskManager {
     }
   }
 
-  lateArrivalsDiscarded(branchId: string): boolean {
-    return this.list(branchId).every((task) => task.status !== 'generating')
-  }
-
   generatingCount(branchId: string): number {
     return this.list(branchId).filter((task) => task.status === 'generating').length
   }

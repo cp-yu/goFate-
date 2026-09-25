@@ -1,74 +1,50 @@
 {
   "kind": "review",
-  "timestamp": "2026-09-25T13:59:02.918Z",
+  "timestamp": "2026-09-25T14:17:39.393Z",
   "result": "PASS",
   "issues": [
     {
       "severity": "SUGGESTION",
-      "message": "三处测试对真实 SaveRepository 注入时的 as never 已无必要，可后续卫生轮移除"
-    },
-    {
-      "severity": "SUGGESTION",
-      "message": "world.test 主动等待用例 fake update 未 setCurrent，不可变更新下不追加版本；断言不受影响，非阻塞"
+      "message": "selection.test.ts:4 import 花括号内空行残留与 ~79 行 describe 收尾前空行，纯格式无行为影响；为保持已评审状态不再触碰，留作已知格式项"
     }
   ],
   "tasksFileHash": "326aad22d44a5a79afaf575151c8f906a92a8adc211d7f34078c89ba6011fdbc",
   "verificationContext": {
     "contractVersion": "1.0",
     "evidenceFiles": [
+      "src/game/events.ts",
+      "src/game/round.ts",
       "src/game/world.ts",
-      "src/server/app.ts",
       "src/storage/saves.ts",
-      "tests/commit-race.test.ts",
-      "tests/sse-progress.test.ts",
-      "tests/support/round-fixtures.ts",
-      "tests/world-routing.test.ts",
-      "tests/world-session.test.ts",
-      "tests/world.test.ts"
+      "tests/selection.test.ts"
     ],
-    "evidenceFingerprint": "b6f6d36461454a2c8ea622ffef1951a006adbb37840a847b5e140279fcc3bdfc",
+    "evidenceFingerprint": "ff6e9ddba247baf8da7e4781ff3de74a2b6f7d56c58c60bd399bf4edd4162928",
     "evidenceFingerprintEntries": [
       {
-        "path": "src/game/world.ts",
-        "hash": "2f0a5b7a68e5211507b595fe1800851da34477e84d928e304e11e6fc717066ef"
+        "path": "src/game/events.ts",
+        "hash": "e59b09759ac34196b210c9fd09ce36722b0885504fba3c6dd0e0cd935f6c5161"
       },
       {
-        "path": "src/server/app.ts",
-        "hash": "b2d0211299127198e1eb0018b8f5d86be738ad74dc8407d31ca324dcbbeb21ed"
+        "path": "src/game/round.ts",
+        "hash": "f1d79835d1aa89bcaaa27757cd19fa105ed214bbaaf18135a0726ffc4fd84baf"
+      },
+      {
+        "path": "src/game/world.ts",
+        "hash": "3151206a2db19d3a915aaf2d575fcd7dd4bdbab8868b798414a0daeb851ef9da"
       },
       {
         "path": "src/storage/saves.ts",
-        "hash": "4415115a54a5d728ab6b5ea9b931826c61c44acdd7532ae622752731b4cae39b"
+        "hash": "46e1fff83b0b6240473148971f3bd318c7ffe0956e64aa18511e4a32c1e1ec0d"
       },
       {
-        "path": "tests/commit-race.test.ts",
-        "hash": "aef953fd5d9b7b0f2faac60faf2512daf4fddb2d417f108f13c50de41a37a0d7"
-      },
-      {
-        "path": "tests/sse-progress.test.ts",
-        "hash": "eb5c5dba3777ca4048b068769f9fba46cb86e366321ebe411ae14006d1e5cf02"
-      },
-      {
-        "path": "tests/support/round-fixtures.ts",
-        "hash": "ad6f195a0ca3a238b46773b8f98658480b1da2c1d938b1ede3f98867cfe70b81"
-      },
-      {
-        "path": "tests/world-routing.test.ts",
-        "hash": "97145fab056b53fa6551cfca5e71ba8c5c407b946e48ac5d49c076495b463261"
-      },
-      {
-        "path": "tests/world-session.test.ts",
-        "hash": "5e1e587f41d5dbf529fb6cec274832a957001f64cac4585c7f37c5c2af084699"
-      },
-      {
-        "path": "tests/world.test.ts",
-        "hash": "a487e6313f605651d1d457c01d970624f8286572aa6c4c0082cdb2a285fb2213"
+        "path": "tests/selection.test.ts",
+        "hash": "7d1829d320fea1f24f183de8c16def3de65a875b84349198dd7b75de3fb5a430"
       }
     ],
     "skippedEvidenceFiles": [],
-    "gitHeadCommit": "f27a9d8c62283659961b5ff26b73807f68eadfca",
-    "gitDiffSummary": "对照 f27a9d8：world.ts/app.ts 属方向 files；round-fixtures.ts 与 world.test.ts 为不可变语义所需测试适配；saves.ts 未变更；无未归因变更。143/143 测试、3 tsconfig typecheck 通过。",
-    "timestamp": "2026-09-25T13:59:02.918Z"
+    "gitHeadCommit": "cd5af808de6bf73319bb78029d663b5714fabc75",
+    "gitDiffSummary": "对照 cd5af80：上轮 2 项 CRITICAL 孤儿导入修复确认（saves.ts resolve、round.ts synthesizeSnapshot），四项 preservationConstraints 全部保持；138/138 测试与 3 tsconfig typecheck 通过。",
+    "timestamp": "2026-09-25T14:17:39.393Z"
   },
   "optimization": {
     "directions": [
@@ -156,7 +132,7 @@
         "dependencies": [],
         "priorityReason": "编译期类型安全收益，确定但弱于方向 1。",
         "id": "OPT-20260925T134152748Z-02",
-        "status": "implemented",
+        "status": "verified",
         "failureCount": 0
       },
       {
@@ -202,7 +178,7 @@
         "dependencies": [],
         "priorityReason": "纯卫生收益，排最后。",
         "id": "OPT-20260925T134152748Z-03",
-        "status": "pending",
+        "status": "implemented",
         "failureCount": 0
       },
       {
@@ -247,8 +223,13 @@
         "dependencies": [],
         "priorityReason": "双副本直接喂养判断语境与玩家可见 /state，分叉后果语义级，故居首。",
         "id": "OPT-20260925T135014480Z-01",
-        "status": "pending",
-        "failureCount": 0
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "重复方向：与 OPT-20260925T134152748Z-01（世界文本查找合一）内容相同，后者已 verified 并落地（commit f27a9d8）",
+        "revocationEvidence": [
+          "location.files 与 OPT-…-01 完全一致（src/server/app.ts, src/game/round.ts, src/game/world.ts）",
+          "commit f27a9d8 已实现该方向并通过方向评审 PASS"
+        ]
       },
       {
         "location": {
@@ -289,8 +270,13 @@
         "dependencies": [],
         "priorityReason": "编译期类型安全收益，确定但弱于方向 1。",
         "id": "OPT-20260925T135014480Z-02",
-        "status": "pending",
-        "failureCount": 0
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "重复方向：与 OPT-20260925T134152748Z-02（WorldPersistence 去 never 化）内容相同，后者已实现并通过方向评审 PASS（commit cd5af80）",
+        "revocationEvidence": [
+          "location.files 与 OPT-…-02 完全一致（src/game/world.ts, src/server/app.ts）",
+          "commit cd5af80 已实现该方向，worldVersionSeq 零残留"
+        ]
       },
       {
         "location": {
@@ -335,8 +321,13 @@
         "dependencies": [],
         "priorityReason": "纯卫生收益，排最后。",
         "id": "OPT-20260925T135014480Z-03",
-        "status": "pending",
-        "failureCount": 0
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "重复方向：与 OPT-20260925T134152748Z-03（删除 6 个零调用导出）内容相同，后者仍为 pending 且即将实施",
+        "revocationEvidence": [
+          "location.files 与 OPT-…-03 完全一致",
+          "内容为同一死代码清单（resolveConflicts 等六符号）"
+        ]
       }
     ],
     "histories": [
@@ -361,9 +352,16 @@
         ],
         "selected": "OPT-20260925T134152748Z-02",
         "outcome": "verified"
+      },
+      {
+        "round": 3,
+        "timestamp": "2026-09-25T13:59:19.722Z",
+        "directions": [],
+        "selected": "OPT-20260925T134152748Z-03",
+        "outcome": "verified"
       }
     ],
-    "directionsUsed": 2,
-    "selected": "OPT-20260925T134152748Z-02"
+    "directionsUsed": 3,
+    "selected": "OPT-20260925T134152748Z-03"
   }
 }

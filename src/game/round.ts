@@ -19,7 +19,7 @@ import { eligibleWeightTotal, filterEligible, pickMostLikely, recallByPool, sele
 import type { RandomSource } from './random.ts'
 import { rollCheck } from './roll.ts'
 import { observationOver, resolveTimespanYears } from './time.ts'
-import { getSnapshot, synthesizeSnapshot } from './state.ts'
+import { synthesizeSnapshot } from './state.ts'
 import type { CompletedNode, CheckEventRef, ContributionAnswer, EventPoolId, EventPools, PendingPhase, PendingRound, RuleConfig, RoundInput, RoundRecord, SaveDocument, Snapshot } from '../shared/types.ts'
 
 export type PendingPhaseName = PendingRound['phase']
@@ -568,6 +568,3 @@ export function describePending(document: SaveDocument): { roundId: string; phas
   return { roundId: pending.roundId, phase: pending.phase, error: pending.error, canRetry: true }
 }
 
-export function snapshotOf(document: SaveDocument): Snapshot {
-  return getSnapshot(document)
-}
