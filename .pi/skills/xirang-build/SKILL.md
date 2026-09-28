@@ -6,7 +6,7 @@ compatibility: "Requires xirang CLI with candidate commands."
 metadata:
   author: "xirang"
   version: "1.0"
-  generatedBy: "0.1.1"
+  generatedBy: "0.2.0"
 ---
 
 Build the project Xirang Semantic Model from user-authorized intent and evidence.
@@ -19,25 +19,27 @@ Build the project Xirang Semantic Model from user-authorized intent and evidence
 4. The Xirang Semantic Model is complete only when an Agent need not guess decisions that affect element hierarchy, contracts, or relationships.
 5. The Agent acts like a compiler and faithfully translates authorized human intent. Existing code is current implementation evidence and MUST NOT silently override the Xirang Semantic Model.
 
+**Business Specification Standard (4+N)**
+
+For business-specification Elements, prepare scope/non-goals, the complete business mechanism, exceptions, and key acceptance outcomes; add Sections only for independently maintained commitments. Before exploring such a Contract or authoring/revising its Kind or Contract, read `.xirang/references/xirang-business-specification-standard.md` for applicability, canonical structure and self-checks. Generic framework or organizational Elements do not trigger this format.
+
 **Element Definition Semantics**
 
-- Definition SHALL 完整说明 Element 是什么、为何作为独立 Element 建模、包含什么、不包含什么，以及必要时如何区别于 parent、children 与 siblings。
-- Definition 不得只是 title 的改写或一句“用于……”摘要；它表达概念身份与范围边界，不表达实现文件、符号、调用关系或当前方案。
-- 职责、保证、约束、行为、Requirement、Scenario 与验收条件属于 Element Contract；方案与理由属于 `design.md`；变更动机与迁移历史属于 `proposal.md`。
+- A Definition SHALL state what the Element is, why it is modeled as an independent Element, what it includes, what it excludes, and, where needed, how it differs from its parent, children, and siblings.
+- A Definition MUST NOT be a rewrite of the title or a one-sentence "used for ..." summary; it expresses concept identity and scope boundary, not implementation files, symbols, call relationships, or the current approach.
+- Responsibilities, guarantees, constraints, behavior, Sections, and acceptance cases belong to the Element Contract; approach and rationale belong to `design.md`; change motivation and migration history belong to `proposal.md`.
 
 **Element Contract Semantics**
 
-- Element Contract SHALL 完整表达宿主 Element 在自身抽象层级承担的职责、保证、约束与行为；children 可以进一步精化或共同实现这些承诺，父子 Elements 可以在各自层级表达相互覆盖的完整语义。
-- Requirement SHALL 以稳定 identity 表达一项可独立演进的规范承诺。以该承诺能否独立新增、修改或移除判断边界，不得按句子、分句、`SHALL` 数量或目标条数机械拆分。只复述 Declaration definition 或 sibling Requirements 语义并集且不增加规范承诺的内容不形成 Requirement；独立的不变量、顺序、原子性、一致性或完成条件应保留。
-- Scenario SHALL 是具有规范约束力的 Requirement 组成，只具体化宿主 Requirement 在特定条件下的可观察行为，不得引入可独立演进的承诺。Scenarios 不默认穷尽 Requirement 的全部适用情况，Scenario 不作为独立 Semantic Delta Entry，其变化由宿主 Requirement 的完整目标内容表达。
-- Scenario SHALL NOT 规定实现结构、文档排版、说明性措辞、标题顺序或测试拆分，除非该精确表示本身就是可观察契约。Scenario 数量不决定持久化测试数量。
+- An Element Contract SHALL express completely the responsibilities, guarantees, constraints, and behavior the host Element carries at its own abstraction level; children may further refine or jointly fulfill those commitments, and a parent and its children may each express the complete semantics they cover at their respective levels.
+- A Section SHALL express one independently evolvable normative commitment under a stable identity. Its boundary is whether that commitment can be added, modified, or removed on its own; do not split mechanically by sentence, clause, `SHALL` count, or target Section count. Content that only restates the Declaration definition or the union of sibling Sections without adding a normative commitment does not form a Section; independent invariants, ordering, atomicity, consistency, or completion conditions are preserved. Business-specification Contracts use the mandatory 4+N groups; related mechanism details remain inside Business Logic instead of becoming separate Sections.
+- A Section body is free-form: prose, lists, tables, decision tables, formulas, pseudocode blocks, event triples, or any other carrier that expresses the item completely. Do not force a carrier, require fixed sub-headings, or treat sub-headings as identity. `### Section:` headers are the only structural unit inside `## Specification`.
+- `#### Acceptance Case:` is used only inside the key-acceptance-cases Section. It is not a general structural requirement; do not demand Acceptance Cases from other Sections, and do not let Acceptance Case count determine the number of persistent tests.
 
 **Structural Decomposition Guidance**
 
-- Before forming or reorganizing an Element hierarchy, run `xirang config project --json` and read the normalized `decomposition` selection from its JSON output. Do not inspect or reinterpret the raw config.
-- 当 `method` 为 `semantic-refinement` 时，先完整读取 `.xirang/references/xirang-semantic-refinement.md`；指导缺失或无法读取时停止结构形成，不猜测默认内容。
-- For other explicit `method` selections, treat its value as an opaque method name and use only method knowledge you clearly possess. If its meaning or application is ambiguous, stop hierarchy formation and ask the user once; never substitute another method.
-- For `skill`, invoke its value as a logical skill name. If the skill is unavailable, fails, or returns insufficient guidance, stop hierarchy formation and ask the user once; never infer a tool-specific path or fall back to another method.
+- Before forming or reorganizing an Element hierarchy, run `xirang config project --json` and read the normalized `decomposition` value from its JSON output. Do not inspect or reinterpret the raw config, and do not substitute another method.
+- Read the guidance file at that resolved path in full. When it is missing or unreadable, stop hierarchy formation and ask the user once.
 - Decomposition guidance selects the dimension used for hierarchy abstraction and refinement. It does not override authorized user intent, the Xirang Semantic Model, Element Contracts, Relationships, evidence authority, or the current workflow's read/write boundary.
 - Keep every same sibling set on one dimension, make it MECE for the confirmed scope, and confirm breadth-first. Do not mix responsibility, lifecycle, deployment, or implementation dimensions within one sibling set.
 
@@ -48,24 +50,24 @@ Every Markdown unit declares its own `entity` in frontmatter. The partition does
 | entity | frontmatter fields |
 |---|---|
 | `element-declaration` | `identity`, `kind`, `parent`, `title`, `definition` |
-| `element-kind` | `identity`, `contract`; optional `root`, `parents`, `children` |
+| `element-kind` | `identity`, `contract`; optional `contractFormat`, `root`, `parents`, `children` |
 | `relationship-kind` | `identity`; optional `sourceKinds`, `targetKinds` |
 | `authored-view` | `identity`, `include`; optional `exclude`, `of`, `title`, `autoLayout` |
 
 - `parent: null` marks the single Project Root. `include` is `'*'` or a list of element identities; `exclude` is a list of element identities whose whole descendant subtree is pruned, taking precedence over `include`; `of` is one element identity.
 - A `relationships/` file is a container of `{source, kind, target}` entries. A Relationship's identity is its entire content and it carries no other field.
-- An `elements/` unit body is exactly the `## Requirements` section: `### Requirement: <name>` with `#### Scenario: <name>` beneath it. Concept identity and scope prose belongs to the Declaration's `definition` and MUST NOT be repeated in the Contract. Any other body content is a validation error.
+- An `elements/` unit body is exactly the `## Specification` section: `### Section: <name>` items, each with a free body and optionally `#### Acceptance Case: <name>` blocks inside the acceptance-cases Section. Concept identity and scope prose belongs to the Declaration's `definition` and MUST NOT be repeated in the Contract. Any other body content is a validation error.
 - A `views/` unit has no body.
 - `identity` uses `[A-Za-z0-9._-]+` and contains no path separator. Element Kind and Relationship Kind identities are globally unique within the Metamodel. Do not encode a parent path or hierarchy position into an identity: position changes over time while identity does not.
 - Default file naming, non-normative: `elements/<identity>.md`, `metamodel/<kind identity>.md`, `views/<view identity>.md`, `relationships/<relationship kind identity>.yaml` grouped by Relationship Kind.
 
 ## Confirmed design inputs
 
-MUST read `.xirang/references/xirang-definition-framing.md` before using or creating a confirmed design record. Re-read it on resume, before any record revision, and before source handoff. It is the single protocol for authorization, full reload, conflicts, and coverage; a Build record is optional and independent of Change records. It may exist before Candidate initialization; this does not authorize Candidate writes or add a Design Summary stage. With no record, retain the ordinary Build gates.
+MUST read `.xirang/references/xirang-definition-framing.md` before using or creating a confirmed design record or checking the source's record decision. Use its **Inputs and authority**, **Semantic coverage gate**, and **Output and handoff** at the flow points below. A Build record may exist before Candidate initialization; this does not authorize Candidate writes or add a Design Summary stage. With no record, require the declared exemption or absence of normative content on `build.md`; an undeclared absence blocks promotion readiness.
 
 ## Workflow
 
-1. Run `xirang framing list --json`. For an applicable Build record, load the complete current source with `xirang framing show <explorationId> --json`, `xirang framing status <explorationId> --json`, and `xirang framing validate <explorationId> --json`. Follow the shared conflict/authorization protocol before continuing; reload on resume and every record change. If source was already consumed into the active Candidate, read its `framing-source.md` as provenance instead of attempting another consumption. Confirm that the project has been prepared with `xirang setup`, then run `xirang candidate status --json`.
+1. Run `xirang framing list --json`. For an applicable Build record, follow the shared **Inputs and authority** protocol. If source was already consumed into the active Candidate, read its `framing-source.md` as provenance instead of attempting another consumption. Confirm that the project has been prepared with `xirang setup`, then run `xirang candidate status --json`.
 2. If a Candidate is active, present its baseline, inventory, and status. Ask the user to choose either to continue the active Candidate or explicitly authorize discarding it and initialize a replacement. If the user chooses to continue, preserve the active Candidate and skip Candidate initialization. Build MUST NOT silently continue, discard, or replace an active Candidate.
 3. Ask the user to choose the exploration scope: whole project, code and tests, documentation and current Xirang, or custom paths and rules.
 4. Detect whether subagents are available in the current environment. If they are, ask the user which model the subagent should use for the work ahead; content placement and rewriting are semantic choices that need agent support, not mechanical copying.
@@ -79,21 +81,21 @@ MUST read `.xirang/references/xirang-definition-framing.md` before using or crea
    - Ask only when multiple reasonable choices would change identity, hierarchy, Contract, Kind, Relationship, or Authored View semantics. Do not block on implementation details or wording preferences that cannot change the target Semantic Model.
    - Resolve decisions in dependency order: authority conflicts → Element identity and boundaries → hierarchy → Metamodel → Contracts → Relationships → Authored Views.
    - Present bounded options with trade-offs and ask one decision at a time. If no semantic choice remains, continue without asking.
-   - Append only exception provenance to `build.md`: user rulings, authority-conflict resolutions, non-obvious evidence choices, and explicit exclusions. Record each decision, evidence, and affected scope; do not create a Requirement provenance matrix.
+   - For decisions made at this gate, append only exception provenance to `build.md`: user rulings, authority-conflict resolutions, non-obvious evidence choices, and explicit exclusions. Record each decision, evidence, and affected scope; do not create a Section provenance matrix. This limits decision logging, not the scope, source summaries, or informative notes required by other steps.
 9. Author the Candidate breadth-first across the whole model: Metamodel → Element Declarations, hierarchy, and Element Definitions → Element Contracts → Relationships → Authored Views.
    - Write `.xirang/candidate/{metamodel,elements,relationships,views}/` in the unit notation above. Complete and review each Definition independently before authoring its Contract; reject a Definition when its concept boundary conflicts with its parent, children, or siblings. An Element Contract is the body of its Element unit, so one Element has at most one Contract; whether a Contract is required comes from the `contract` field of its Element Kind.
    - Element Kind is a project-defined semantic label, not a hierarchy constraint: prefer the most specific existing Kind that accurately expresses the Element; when none does, add or refine a Kind through the Metamodel instead of weakening the Element's meaning. Do not default to a generic Kind merely because it validates. Any Kind may appear at any depth, and a parent's Kind does not restrict its children's Kinds. Hierarchy expresses abstraction→refinement only.
    - Check each completed layer with focused Agent inspection. Do not require full `candidate validate` for an intentionally incomplete intermediate layer.
    - If a later layer exposes an earlier defect, correct the affected layer and recheck every dependent later layer without rewriting unrelated layers.
-10. When legacy documents or the formal model contain still-current behavior missing from the Candidate, recover it as authored semantic content. Deciding where each piece belongs (which Element, which hierarchy level, which Contract Requirement or Scenario) is a semantic choice that requires model understanding: an Agent selects the placement, it is not derived by file name, heading match, or programmatic mapping. Copying content verbatim MAY be done directly; any rewriting or migration (including vocabulary migration: `spec` → `contract`, `architecture-delta.c4` → four-partition Semantic Delta, `.opsx` → `.xirang`) MUST go through a subagent when one is available, using the model the user selected when subagents were confirmed. Keep already-covered content, never resurrect retired behavior (for example: architecture-delta.c4 persistence, Spec store/registry/frontmatter, `xirang change/spec/diff` command groups, archive-time sync or `--no-sync`, impact-sweeper, scenario operation-label acceptance), and record which sources were covered, added, and retired in `build.md`.
-11. After all five layers exist, check current record → complete Candidate coverage using the shared protocol. Preserve normative conditions, numbers, exceptions, and timing in appropriate Contracts; informative material belongs in `build.md` or provenance, not new obligations. Do not redo confirmed choices or assume a partial record is a complete model. Unresolved conflicts or missing normative detail block source handoff; repair the Contract, recheck coverage, or ask the user as needed.
+10. When legacy documents or the formal model contain still-current behavior missing from the Candidate, recover it as authored semantic content. Deciding where each piece belongs (which Element, which hierarchy level, which Contract Section) is a semantic choice that requires model understanding: an Agent selects the placement, it is not derived by file name, heading match, or programmatic mapping. Copying content verbatim MAY be done directly; any rewriting or migration (including vocabulary migration: `spec` → `contract`, `architecture-delta.c4` → four-partition Semantic Delta, `.opsx` → `.xirang`) MUST go through a subagent when one is available, using the model the user selected when subagents were confirmed. Keep already-covered content, never resurrect retired behavior (for example: architecture-delta.c4 persistence, Spec store/registry/frontmatter, `xirang change/spec/diff` command groups, archive-time sync or `--no-sync`, impact-sweeper, scenario operation-label acceptance), and record which sources were covered, added, and retired in `build.md`.
+11. After all five layers exist, apply the shared **Semantic coverage gate** to current record → complete Candidate. Informative material belongs in `build.md` or provenance. Coverage must pass before source handoff.
     - Run `xirang candidate validate --json`. Fix every ERROR in Candidate source and repeat deterministic validation until it succeeds. The CLI is read-only and must not author or normalize semantics.
-    - When an active Build record exists and coverage and validation pass, reload and bind the reviewed source version, then run `xirang framing consume <explorationId> --candidate --source-version <sourceVersion> --json`. Failure blocks promotion readiness; preserve the source and existing target. Verify the returned Candidate path and source cleanup.
-    - Run `xirang candidate validate --json` again after handoff. Do not reuse a pre-handoff digest. The final `reviewDigest` includes `framing-source.md`; review and user confirmation must use this final version. With no record, skip consumption, not validation or independent review.
+    - When an active Build record exists and coverage and validation pass, reload and bind the reviewed source version, then run `xirang framing consume <explorationId> --candidate --source-version <sourceVersion> --json`. Follow the shared **Output and handoff** success and failure checks; any failure blocks promotion readiness.
+    - Run `xirang candidate validate --json` again after handoff. Do not reuse a pre-handoff digest. The final `reviewDigest` includes `framing-source.md`; review and user confirmation must use this final version. With no record, skip consumption, not validation or independent review, and confirm the declared record decision on `build.md` before promotion readiness.
 12. After deterministic validation succeeds, delegate one complete semantic review to a generic read-only subagent with a clean context.
     - Provide the absolute project root, Candidate root, `build.md`, any `framing-source.md`, current `reviewDigest`, authorized scope, authority order, recorded user rulings, validation result, review checklist, and output contract.
     - Require the subagent to independently read build.md, all four Candidate partitions, any framing-source.md and its semantic coverage, authority sources, and necessary project evidence. Main-Agent completion claims are not evidence.
-    - Review authorization coverage, unauthorized durable semantics, hierarchy, Kinds, Definitions, Definition boundaries against parent/children/siblings, Contracts, Requirement boundaries, Scenario confinement, Relationships, Authored Views, cross-level overlap, and exception provenance. Check that the selected decomposition guidance is applied consistently and that the same sibling set does not mix responsibility, lifecycle, deployment, or implementation dimensions. Check that recovered legacy/formal content matches current behavior and does not resurrect retired vocabulary or recorded exclusions. Any Candidate modification invalidates the review.
+    - Review authorization coverage, unauthorized durable semantics, hierarchy, Kinds, Definitions, Definition boundaries against parent/children/siblings, Contracts, Section boundaries, Acceptance Case confinement, Relationships, Authored Views, cross-level overlap, and exception provenance. When a framing source exists, additionally require the subagent to recheck its normative entries against the Candidate independently of the main Agent's own per-entry marks: report any entry the main Agent marked as placed that has no corresponding Candidate semantics, and any Candidate semantics traceable only to an unrecorded claim. Check that the selected decomposition guidance is applied consistently and that the same sibling set does not mix responsibility, lifecycle, deployment, or implementation dimensions. Check that recovered legacy/formal content matches current behavior and does not resurrect retired vocabulary or recorded exclusions. Any Candidate modification invalidates the review.
     - Require one structured result with this exact contract:
 
 ```json

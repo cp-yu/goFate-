@@ -36,13 +36,14 @@ optimization:
   enabled: true
   directionLimit: 3
   directionRetries: 2
+  minImpactLevel: low
 
 # Apply-stage implementation policy (optional)
 # Example:
 #   apply:
 #     defaultIsolation: ask  # ask / branch / worktree / none
 apply:
-  defaultIsolation: ask  # ask / branch / worktree / none
+  defaultIsolation: ask # ask / branch / worktree / none
 
 # Git archive and merge policy (optional)
 # Example:
