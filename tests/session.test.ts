@@ -5,7 +5,7 @@ import { SessionStore } from '../src/server/session.ts'
 import { loadConfig } from '../src/server/config.ts'
 import { createApp } from '../src/server/app.ts'
 import { deterministicIdGen, withTempDir, api, cookiesFrom, type TestServerHandle } from './support/fixtures.ts'
-import { sampleEvents, sampleRules, sampleSeed } from './support/samples.ts'
+import { sampleBirth, sampleEvents, sampleRules } from './support/samples.ts'
 import type { Server } from 'node:http'
 
 const SECRET_ENV = {
@@ -17,14 +17,14 @@ async function startServer(saveDir: string): Promise<{ handle: TestServerHandle;
   const repository = new SaveRepository(saveDir)
   await repository.init()
   const source = createLifeDocument({
-    config: sampleSeed,
+    config: sampleBirth,
     rules: sampleRules,
     events: sampleEvents,
     idGen: deterministicIdGen('src')
   })
   await repository.create(source)
   const config = loadConfig({ ...SECRET_ENV, SAVE_DIR: saveDir })
-  const app = createApp({ config, repository, sessions: new SessionStore(), rules: sampleRules, seeds: [{ seedId: 'sample', seed: sampleSeed }], events: sampleEvents })
+  const app = createApp({ config, repository, sessions: new SessionStore(), rules: sampleRules, events: sampleEvents })
   return await new Promise((resolve, reject) => {
     const server = app.listen(0, '127.0.0.1', () => {
       const address = server.address()
@@ -53,10 +53,12 @@ describe('共享读取与会话副本', () => {
         expect(listA.status).toBe(200)
         expect((listA.json() as { saveId: string }[]).length).toBe(1)
         expect((listB.json() as { saveId: string }[]).length).toBe(1)
+        const summary = (listA.json() as Record<string, unknown>[])[0]!
+        expect(summary).toMatchObject({ startNodeId: expect.any(String), currentAge: expect.any(Number), derivedFrom: null })
 
         const created = await api(handle.port, 'POST', '/api/lives', {
           cookie: cookieA,
-          body: { mode: 'seed', seedId: 'sample' }
+          body: { mode: 'birth', config: { kind: 'birth', name: '新生', gender: '女', personality: '沉稳', buffs: [], desire: 30 } }
         })
         expect(created.status).toBe(200)
         const branchA = (created.json() as { branchId: string }).branchId
@@ -83,9 +85,9 @@ describe('共享读取与会话副本', () => {
       const { handle } = await startServer(dir)
       try {
         await createSession(handle.port)
-        expect((await api(handle.port, 'POST', '/api/lives', { body: { mode: 'seed', seedId: 'sample' } })).status).toBe(403)
+        expect((await api(handle.port, 'POST', '/api/lives', { body: { mode: 'birth', config: { kind: 'birth', name: '新生', gender: '女', personality: '沉稳', buffs: [], desire: 30 } } })).status).toBe(403)
         expect(
-          (await api(handle.port, 'POST', '/api/lives', { cookie: 'gf_session=forged; gf_write=forged', body: { mode: 'seed', seedId: 'sample' } })).status
+          (await api(handle.port, 'POST', '/api/lives', { cookie: 'gf_session=forged; gf_write=forged', body: { mode: 'birth', config: { kind: 'birth', name: '新生', gender: '女', personality: '沉稳', buffs: [], desire: 30 } } })).status
         ).toBe(403)
 
         const sessions = new SessionStore()
@@ -118,9 +120,8 @@ describe('共享读取与会话副本', () => {
         const cookie = await createSession(handle.port)
         const bodies: string[] = []
         bodies.push((await api(handle.port, 'GET', '/api/rules')).body)
-        bodies.push((await api(handle.port, 'GET', '/api/seeds')).body)
         bodies.push((await api(handle.port, 'GET', '/api/saves')).body)
-        const created = await api(handle.port, 'POST', '/api/lives', { cookie, body: { mode: 'seed', seedId: 'sample' } })
+        const created = await api(handle.port, 'POST', '/api/lives', { cookie, body: { mode: 'birth', config: { kind: 'birth', name: '新生', gender: '女', personality: '沉稳', buffs: [], desire: 30 } } })
         bodies.push(created.body)
         const branchId = (created.json() as { branchId: string }).branchId
         bodies.push((await api(handle.port, 'GET', `/api/branches/${branchId}/state`)).body)

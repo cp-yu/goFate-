@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { loadConfig, readDotEnv } from '../src/server/config.ts'
 import { TypeSafeJev } from '../src/ai/jev.ts'
 import { ChatCompletionsLlm } from '../src/ai/llm.ts'
-import { buildStateContext, askCandidateWeights, contributionQuestions, matchSuccessQuestion, successQuestion, eventEligibilityQuestion, generationRoutingQuestions } from '../src/ai/questions.ts'
+import { buildStateContext, askCandidateWeights, candidateContributionQuestions, matchSuccessQuestion, successQuestion, eventEligibilityQuestion, generationRoutingQuestions } from '../src/ai/questions.ts'
 import { generationPrompt, parseGenerationResult, worldGenerationPrompt } from '../src/ai/prompts.ts'
 import type { EventDescriptor, Snapshot } from '../src/shared/types.ts'
 import type { JevQuestion } from '../src/ai/ports.ts'
@@ -24,7 +24,7 @@ function record(id: string, passed: boolean, detail: string, latencyMs?: number)
 }
 
 const gameState = {
-  protagonist: { name: '验收员', age: 24, personality: '好奇', desire: 40 },
+  protagonist: { name: '验收员', gender: '女', age: 24, personality: '好奇', desire: 40, buffs: [], abilities: {}, assets: [] },
   world: '港口城市的雨季，码头灯火通明。',
   history: [{ gameTimeYears: 2, text: '在出版社工作两年' }]
 }
@@ -66,7 +66,9 @@ async function main(): Promise<void> {
       const questions: JevQuestion[] = [
         matchSuccessQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, []),
         successQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, 1),
-        ...contributionQuestions(rulesLike, { success: false, events: ['摆摊失败'] })
+        ...candidateContributionQuestions(rulesLike, [
+          { eventId: 'evt-verify', text: '摆摊', conflictKeys: [], source: 'sample' }
+        ])
       ]
       const answers = await jev.ask(buildStateContext(prototypeSnapshot(), gameState.world, 1), questions)
       const ids = Object.keys(answers)
@@ -185,7 +187,7 @@ async function main(): Promise<void> {
     }
 
     try {
-      const prompt = worldGenerationPrompt({ previousWorld: gameState.world, sourceSummary: '24 件事 · 一次失败的开工坊尝试' })
+      const prompt = worldGenerationPrompt({ previousWorld: gameState.world, sourceSummary: '港口城市入秋 · 一次失败的开工坊尝试' })
       const raw = await llm.completeJson(prompt.system, prompt.user)
       const text = (raw as { text?: unknown }).text
       record('llm_world', typeof text === 'string' && text.length > 20, `世界文本 ${typeof text === 'string' ? text.length : 0} 字`)
@@ -216,6 +218,7 @@ function sampleRulesLike() {
     buffs: [],
     desireMax: 100,
     contributionDeltas: [-2, -1, 0, 1, 2],
+    eventEligibilityThreshold: 0.5,
     timespans: [{ id: 'y1', name: '1 年', years: 1 }],
     startWorld: { id: 'w0', text: '港口城市' }
   }

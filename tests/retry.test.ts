@@ -85,12 +85,13 @@ describe('失败后从缺失阶段继续', () => {
       /叙事服务/
     )
     expect(env.current().pendingRound!.phase).toBe('补全')
-    expect(env.current().pendingRound!.selectedAutonomousIds).toBeNull()
+    expect(env.current().pendingRound!.selectedAutonomousIds).toEqual([])
     expect(env.current().pendingRound!.narration).toBeNull()
     const jevCallsBeforeRetry = jev.requests.length
     const committed = await retryRound(env.current(), env.env)
     expect(committed.nodes).toHaveLength(2)
-    expect(jev.requests.length - jevCallsBeforeRetry).toBe(1)
+    // 选择已在判断批消费；补全后重试只需补叙事，无需再请求 Jev
+    expect(jev.requests.length - jevCallsBeforeRetry).toBe(0)
     expect(llm.counts().narrationCalls).toBe(2)
   })
 
@@ -149,5 +150,42 @@ describe('失败后从缺失阶段继续', () => {
       expect(committed.pendingRound).toBeNull()
       expect(committed.nodes).toHaveLength(2)
     })
+  })
+})
+
+describe('贡献判断失败不产骰', () => {
+  it('主批贡献答案缺失时判断失败、不落骰值，重试重跑判断', async () => {
+    const document = roundDocument([
+      { eventId: 'evt-job', text: '项目', conflictKeys: [], source: 'sample' }
+    ])
+    let omitContrib = true
+    const jev = new FakeJev((_state, questions) => {
+      const result: Record<string, unknown> = {}
+      for (const question of questions) {
+        if (question.id.startsWith('contrib.')) {
+          if (omitContrib) continue
+          result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
+        } else if (question.id === 'match.success' || question.id === 'match.failure') {
+          result[question.id] = choiceAnswer('evt-job', { 'evt-job': 1, no_match: 0 })
+        } else if (question.id === 'success') result.success = noulAnswer(0.8)
+        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
+      }
+      return result
+    })
+    const llm = new FakeLlm(() => ({ narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) })
+    await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
+      /贡献判断/
+    )
+    const pending = env.current().pendingRound!
+    expect(pending.phase).toBe('判断')
+    expect(pending.check).toBeNull()
+    expect(pending.error).toContain('贡献判断')
+
+    omitContrib = false
+    const committed = await retryRound(env.current(), env.env)
+    expect(committed.pendingRound).toBeNull()
+    const record = committed.nodes.at(-1)!.record
+    expect(record.kind === 'round' && record.check?.r).toBeTypeOf('number')
   })
 })

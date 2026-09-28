@@ -13,7 +13,10 @@ export function recallByPool(
 ): EventDescriptor[] {
   const candidate = new Set(candidateEventIds)
   const pool = pools && poolId ? new Set(pools[poolId]) : null
-  return catalog.filter((event) => candidate.has(event.eventId) && (!pool || pool.has(event.eventId)))
+  // 本人生衍生的候选事件不入年龄池，但始终可召回（当前人生内复用）
+  return catalog.filter(
+    (event) => candidate.has(event.eventId) && (!pool || pool.has(event.eventId) || event.source === 'derived')
+  )
 }
 
 export interface ScoredCandidate {
@@ -29,33 +32,6 @@ export function pickMostLikely(scored: ScoredCandidate[]): ScoredCandidate | nul
     else if (item.probability === best.probability && item.event.eventId < best.event.eventId) best = item
   }
   return best
-}
-
-export function resolveConflicts(scored: ScoredCandidate[]): ScoredCandidate[] {
-  const ordered = [...scored].sort((left, right) => {
-    if (right.probability !== left.probability) return right.probability - left.probability
-    return left.event.eventId.localeCompare(right.event.eventId)
-  })
-  const kept: ScoredCandidate[] = []
-  const usedKeys = new Set<string>()
-  for (const item of ordered) {
-    if (!item.event.conflictKeys.some((key) => key !== '' && usedKeys.has(key))) {
-      kept.push(item)
-      for (const key of item.event.conflictKeys) {
-        if (key !== '') usedKeys.add(key)
-      }
-    }
-  }
-  return kept
-}
-
-export function excludeConflictingWithKeys(scored: ScoredCandidate[], conflictKeys: string[]): ScoredCandidate[] {
-  const keys = conflictKeys.filter((key) => key !== '')
-  return scored.filter((item) => !item.event.conflictKeys.some((key) => keys.includes(key)))
-}
-
-export function excludeEventId(scored: ScoredCandidate[], eventId: string): ScoredCandidate[] {
-  return scored.filter((item) => item.event.eventId !== eventId)
 }
 
 export function filterEligible(

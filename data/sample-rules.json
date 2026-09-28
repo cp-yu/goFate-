@@ -52,6 +52,41 @@
       "id": "wealthy",
       "name": "小有钱财",
       "description": "初始资源更宽裕"
+    },
+    {
+      "id": "resilient",
+      "name": "坚韧",
+      "description": "逆境中更容易站稳（占位候选，效果待定）"
+    },
+    {
+      "id": "charming",
+      "name": "亲和",
+      "description": "初次见面更易获得好感（占位候选，效果待定）"
+    },
+    {
+      "id": "sharp",
+      "name": "机敏",
+      "description": "学习和应变更有优势（占位候选，效果待定）"
+    },
+    {
+      "id": "frugal",
+      "name": "节俭",
+      "description": "资源消耗更省（占位候选，效果待定）"
+    },
+    {
+      "id": "connected",
+      "name": "人脉",
+      "description": "更容易结识人物（占位候选，效果待定）"
+    },
+    {
+      "id": "luckypocket",
+      "name": "偏财",
+      "description": "偶有意外之财（占位候选，效果待定）"
+    },
+    {
+      "id": "calm",
+      "name": "沉静",
+      "description": "压力下判断更稳（占位候选，效果待定）"
     }
   ],
   "desireMax": 100,

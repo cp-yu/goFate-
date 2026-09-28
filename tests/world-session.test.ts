@@ -199,14 +199,13 @@ describe('服务级装配：显式载入取消本人旧上下文任务', () => {
         LLM_MODEL: 'fake',
         LLM_API_KEY: 'k'
       })
-      const { sampleEvents, sampleRules, sampleSeed } = await import('./support/samples.ts')
+      const { sampleBirth, sampleEvents, sampleRules } = await import('./support/samples.ts')
       const server = createApp({
         config,
         repository,
         sessions: new SessionStore(),
         rules: sampleRules,
-        seeds: [{ seedId: 'sample-seed', seed: sampleSeed }],
-        events: sampleEvents,
+            events: sampleEvents,
         worldTasks
       })
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -218,7 +217,7 @@ describe('服务级装配：显式载入取消本人旧上下文任务', () => {
       const created = await (await fetch(`${base}/api/lives`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie: cookie1 },
-        body: JSON.stringify({ mode: 'seed', seedId: 'sample-seed' })
+        body: JSON.stringify({ mode: 'birth', config: { kind: 'birth', name: '林晚', gender: '女', personality: '好奇', buffs: ['lucky'], desire: 40 } })
       })).json() as { branchId: string }
       void sourceSummary
 

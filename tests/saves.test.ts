@@ -84,7 +84,7 @@ function makeMultiNodeDocument(idGen: () => string): MultiNodeFixture {
       conflictKeys: [],
       source: 'sample' as const
     })),
-    pendingRound: { roundId: 'round-1', startNodeId: n3, phase: '选择', updatedAt: createdAt }
+    pendingRound: { roundId: 'round-1', startNodeId: n3, phase: '判断', updatedAt: createdAt }
   }
   return { document, nodeIds: [n1, n2, n3], worldIds: [w1, w2, w3], eventIds: [e1, e2, e3] }
 }

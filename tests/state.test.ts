@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { synthesizeSnapshot } from '../src/game/state.ts'
 import { deterministicIdGen } from './support/fixtures.ts'
-import { sampleRules, sampleSeed } from './support/samples.ts'
+import { sampleBirth, sampleRules } from './support/samples.ts'
 import { createLifeDocument } from '../src/game/creation.ts'
 import type { RoundSynthesisPlan } from '../src/game/state.ts'
 import type { ContributionAnswer, LlmEffect } from '../src/shared/types.ts'
 
 function baseSnapshot() {
   return createLifeDocument({
-    config: sampleSeed,
+    config: sampleBirth,
     rules: sampleRules,
     events: [],
     idGen: deterministicIdGen('s')
@@ -55,7 +55,10 @@ describe('能力贡献与本轮效果统一合成', () => {
       { category: 'relationship', target: '陈舟', description: '成了无话不谈的朋友' },
       { category: 'fact', description: '答应了以后帮忙搬家' }
     ]
-    const synthesized = synthesizeSnapshot(snapshot, sampleRules, plan({ llmEffects: effects }))
+    const synthesized = synthesizeSnapshot(snapshot, sampleRules, plan({
+      llmEffects: effects,
+      newNpcs: [{ name: '陈舟', gender: '男', age: 26, personality: '爽朗', abilities: {}, assets: [] }]
+    }))
     expect(synthesized.protagonist.assets).toContain('收到一笔稿费')
     expect(synthesized.relationships.find((relationship) => relationship.npcName === '陈舟')?.description).toBe(
       '成了无话不谈的朋友'

@@ -5,7 +5,7 @@ import { SessionStore } from '../src/server/session.ts'
 import { loadConfig } from '../src/server/config.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { startTypeSafeFake } from './support/ai.ts'
-import { sampleEvents, sampleRules, sampleSeed } from './support/samples.ts'
+import { sampleBirth, sampleEvents, sampleRules } from './support/samples.ts'
 import type { AddressInfo } from 'node:net'
 import type { LlmPort } from '../src/ai/ports.ts'
 
@@ -74,7 +74,6 @@ async function boot(options: { world: boolean; llm?: LlmPort }) {
     repository,
     sessions: new SessionStore(),
     rules: sampleRules,
-    seeds: [{ seedId: 'sample-seed', seed: sampleSeed }],
     events: sampleEvents,
     worldTasks
   })
@@ -87,7 +86,7 @@ async function boot(options: { world: boolean; llm?: LlmPort }) {
   const created = await (await fetch(`${base}/api/lives`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie },
-    body: JSON.stringify({ mode: 'seed', seedId: 'sample-seed' })
+    body: JSON.stringify({ mode: 'birth', config: { kind: 'birth', name: '林晚', gender: '女', personality: '好奇', buffs: ['lucky'], desire: 40 } })
   })).json() as { branchId: string }
 
   return {

@@ -5,7 +5,7 @@ import { copyLife } from '../src/game/branches.ts'
 import { sequenceRandom } from '../src/game/random.ts'
 import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
 import { deterministicIdGen } from './support/fixtures.ts'
-import { sampleRules, sampleSeed } from './support/samples.ts'
+import { sampleRules } from './support/samples.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import type { EventDescriptor, JevAnswerLike } from './support/round-fixtures.ts'
 
@@ -319,7 +319,7 @@ describe('新分支只为新尝试投骰', () => {
 
   it('观察期不能介入但可以纯自主推进', async () => {
     const document = createLifeDocument({
-      config: { kind: 'birth', name: '小满', personality: '好奇', buffs: [], desire: 10 },
+      config: { kind: 'birth', name: '小满', gender: '女', personality: '好奇', buffs: [], desire: 10 },
       rules: sampleRules,
       events: [],
       idGen: deterministicIdGen('b')

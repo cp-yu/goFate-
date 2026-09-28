@@ -136,7 +136,7 @@ describe('自动推进的停止边界', () => {
 describe('出生文档用于自动推进', () => {
   it('观察期内的自主轮照常推进', async () => {
     const document = createLifeDocument({
-      config: { kind: 'birth', name: '小满', personality: '好奇', buffs: [], desire: 10 },
+      config: { kind: 'birth', name: '小满', gender: '女', personality: '好奇', buffs: [], desire: 10 },
       rules: sampleRules,
       events: [],
       idGen: deterministicIdGen('b')
@@ -150,5 +150,74 @@ describe('出生文档用于自动推进', () => {
     automation.start('branch-b', 'session-b')
     await automation.waitIdle('branch-b')
     expect(env.current().nodes.length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('自动推进的颗粒度与错误上报', () => {
+  it('自动推进使用绑定的玩家颗粒度（y3），不回退默认档', async () => {
+    const document = roundDocument([])
+    const startYears = document.nodes[0]!.gameTimeYears
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { jev } = jevSlowRelease(() => release())
+    const env = makeRoundEnvironment(document, {
+      jev,
+      llm: new FakeLlm(() => ({ narrative: '自动轮', effects: [], derivedEvents: [], newNpcs: [] })),
+      random: sequenceRandom([0.1, 0.5, 0.2, 0.3, 0.5, 0.2])
+    })
+    const automation = new AutomationController({
+      read: async () => env.current(),
+      environment: () => env.env
+    })
+    automation.bindBranch('branch-a', 'y3')
+    automation.start('branch-a', 'session-a')
+    await gate
+    automation.stop('branch-a')
+    await automation.waitIdle('branch-a')
+    const last = env.current().nodes.at(-1)!
+    expect(last.gameTimeYears - startYears).toBe(3)
+  })
+
+  it('轮次失败时上报错误并停止自动推进', async () => {
+    const document = roundDocument([])
+    const jev: JevPort = {
+      ask: async () => {
+        throw new Error('判断服务不可用')
+      }
+    }
+    const env = makeRoundEnvironment(document, {
+      jev,
+      llm: new FakeLlm(() => ({ narrative: '自动轮', effects: [], derivedEvents: [], newNpcs: [] })),
+      random: sequenceRandom([0.1, 0.5, 0.2])
+    })
+    const errors: string[] = []
+    const automation = new AutomationController({
+      read: async () => env.current(),
+      environment: () => env.env,
+      onError: (_branchId, error) => errors.push(error.message)
+    })
+    automation.bindBranch('branch-a', 'y1')
+    automation.start('branch-a', 'session-a')
+    await automation.waitIdle('branch-a')
+    expect(errors).toEqual(['判断服务不可用'])
+    expect(automation.isEnabled('branch-a')).toBe(false)
+  })
+
+  it('未绑定颗粒度时报错而不回退默认档', async () => {
+    const document = roundDocument([])
+    const env = baseEnv(document, sampleRules, 2)
+    const errors: string[] = []
+    const automation = new AutomationController({
+      read: async () => env.current(),
+      environment: () => env.env,
+      onError: (_branchId, error) => errors.push(error.message)
+    })
+    automation.start('branch-a', 'session-a')
+    await automation.waitIdle('branch-a')
+    expect(errors.length).toBe(1)
+    expect(errors[0]).toContain('颗粒度')
+    expect(env.current().nodes.length).toBe(1)
   })
 })

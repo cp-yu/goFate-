@@ -1,49 +1,43 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, type SeedOptionView } from './api.ts'
+import { api } from './api.ts'
 import type { RuleConfig } from '../shared/types.ts'
 
 export function Creation({ onCreated }: { onCreated: (branchId: string) => void }) {
   const [rules, setRules] = useState<RuleConfig | null>(null)
-  const [seeds, setSeeds] = useState<SeedOptionView[]>([])
-  const [mode, setMode] = useState<'birth' | 'seed'>('birth')
   const [name, setName] = useState('')
+  const [gender, setGender] = useState('女')
   const [personality, setPersonality] = useState('')
   const [buffs, setBuffs] = useState<string[]>([])
   const [desire, setDesire] = useState(30)
+  const [worldText, setWorldText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     api.rules().then(setRules)
-    api.seeds().then(setSeeds)
   }, [])
 
   async function submitBirth(event: FormEvent) {
     event.preventDefault()
     if (!rules) return
-    setBusy(true)
-    setError(null)
-    try {
-      const result = await api.createBirth({
-        kind: 'birth',
-        name,
-        personality,
-        buffs,
-        desire
-      })
-      onCreated(result.branchId)
-    } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : '创建失败')
-    } finally {
-      setBusy(false)
+    if (buffs.length > 3) {
+      setError('开局 Buff 至多选择 3 个')
+      return
     }
-  }
-
-  async function submitSeed(seedId: string) {
     setBusy(true)
     setError(null)
     try {
-      const result = await api.createSeed(seedId)
+      const result = await api.createBirth(
+        {
+          kind: 'birth',
+          name,
+          gender,
+          personality,
+          buffs,
+          desire
+        },
+        worldText.trim() === '' ? undefined : worldText
+      )
       onCreated(result.branchId)
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : '创建失败')
@@ -55,20 +49,21 @@ export function Creation({ onCreated }: { onCreated: (branchId: string) => void 
   return (
     <section className="creation-page">
       <h2>新建人生</h2>
-      <div className="mode-switch">
-        <button type="button" className={mode === 'birth' ? 'active' : ''} onClick={() => setMode('birth')}>
-          出生开局
-        </button>
-        <button type="button" className={mode === 'seed' ? 'active' : ''} onClick={() => setMode('seed')}>
-          成年 Seed
-        </button>
-      </div>
+      <p className="creation-hint">第一版从出生开始：经历 1～8 岁观察期后，9 岁起可介入。</p>
       {error && <p className="error" role="alert">{error}</p>}
-      {mode === 'birth' && rules && (
+      {rules && (
         <form onSubmit={submitBirth}>
           <label>
             姓名
             <input value={name} onChange={(event) => setName(event.target.value)} required />
+          </label>
+          <label>
+            性别
+            <select value={gender} onChange={(event) => setGender(event.target.value)}>
+              <option value="女">女</option>
+              <option value="男">男</option>
+              <option value="其他">其他</option>
+            </select>
           </label>
           <label>
             性格
@@ -80,16 +75,24 @@ export function Creation({ onCreated }: { onCreated: (branchId: string) => void 
             />
           </label>
           <fieldset>
-            <legend>Buff</legend>
+            <legend>Buff（至多选 3 个）</legend>
             {rules.buffs.map((buff) => (
               <label key={buff.id}>
                 <input
                   type="checkbox"
                   checked={buffs.includes(buff.id)}
                   onChange={(event) =>
-                    setBuffs((current) =>
-                      event.target.checked ? [...current, buff.id] : current.filter((id) => id !== buff.id)
-                    )
+                    setBuffs((current) => {
+                      if (event.target.checked) {
+                        if (current.length >= 3) {
+                          setError('开局 Buff 至多选择 3 个')
+                          return current
+                        }
+                        setError(null)
+                        return [...current, buff.id]
+                      }
+                      return current.filter((id) => id !== buff.id)
+                    })
                   }
                 />
                 {buff.name}（{buff.description}）
@@ -106,22 +109,19 @@ export function Creation({ onCreated }: { onCreated: (branchId: string) => void 
               onChange={(event) => setDesire(Number(event.target.value))}
             />
           </label>
+          <label>
+            世界文本（可选，导入后作为本局世界）
+            <textarea
+              value={worldText}
+              onChange={(event) => setWorldText(event.target.value)}
+              rows={4}
+              placeholder="不填则使用默认世界"
+            />
+          </label>
           <button type="submit" disabled={busy || name.trim() === ''}>
             创建出生角色
           </button>
         </form>
-      )}
-      {mode === 'seed' && (
-        <ul className="seed-list">
-          {seeds.map((seed) => (
-            <li key={seed.seedId}>
-              {seed.name}（{seed.age} 岁）
-              <button type="button" disabled={busy} onClick={() => submitSeed(seed.seedId)}>
-                以此 Seed 开局
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
     </section>
   )

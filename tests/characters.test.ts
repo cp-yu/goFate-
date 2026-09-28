@@ -34,7 +34,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
         currentEvent: { text: '摆摊遇挫', conflictKeys: [] },
         narrative: '摆摊失败，但摊位旁的赵青帮忙收拾了东西',
         effects: [{ category: 'fact', description: '答应以后帮忙搬家' }],
-        newNpcs: [{ name: '赵青', age: 30 }]
+        newNpcs: [{ name: '赵青', gender: '男', age: 30, personality: '沉稳', abilities: {}, assets: [] }]
       })
     })
     const jev = new FakeJev(jevFor({ noul: 0.2 }))
@@ -55,7 +55,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
       return generationResult({
         currentEvent: { text: '遇见', conflictKeys: [] },
         narrative: '再次遇见陈舟',
-        newNpcs: [{ name: '陈舟', age: 27 }]
+        newNpcs: [{ name: '陈舟', gender: '男', age: 27, personality: '爽朗', abilities: {}, assets: [] }]
       })
     })
     const jev = new FakeJev(jevFor())
@@ -70,7 +70,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
       return generationResult({
         currentEvent: { text: '镜子里', conflictKeys: [] },
         narrative: 'n',
-        newNpcs: [{ name: '林晚', age: 20 }]
+        newNpcs: [{ name: '林晚', gender: '女', age: 20, personality: '安静', abilities: {}, assets: [] }]
       })
     })
     const env2 = makeRoundEnvironment(document2, { jev: new FakeJev(jevFor()), llm: llm2, random: sequenceRandom([0.3, 0.5, 0.4]) })
@@ -90,7 +90,11 @@ describe('人物、关系和衍生内容进入后续人生', () => {
           effects: [{ category: 'relationship', target: '陈舟', description: '决裂了' }]
         })
       }
-      return generationResult({ currentEvent: { text: '相遇', conflictKeys: [] }, narrative: '与陈舟相识' })
+      return generationResult({
+        currentEvent: { text: '相遇', conflictKeys: [] },
+        narrative: '与陈舟相识',
+        newNpcs: [{ name: '陈舟', gender: '男', age: 27, personality: '爽朗', abilities: {}, assets: [] }]
+      })
     })
     const jev = new FakeJev(jevFor())
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4, 0.3, 0.5, 0.4]) })
@@ -135,7 +139,13 @@ describe('人物、关系和衍生内容进入后续人生', () => {
       return generationResult({
         currentEvent: { text: '摆摊', conflictKeys: [] },
         narrative: '摆摊那天认识了常来买东西的老顾客',
-        derivedEvents: [{ text: '老顾客邀请你合作摆摊', conflictKeys: ['market'] }],
+        derivedEvents: [{
+            text: '老顾客邀请你合作摆摊',
+            conflictKeys: ['market'],
+            relatedCharacters: ['陈舟'],
+            cause: '摆摊的物件质量被更多人认可',
+            conditions: ['摆摊摊位仍在经营']
+          }],
         newNpcs: []
       })
     })

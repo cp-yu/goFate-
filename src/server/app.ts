@@ -12,28 +12,22 @@ import { ChatCompletionsLlm } from '../ai/llm.ts'
 import { JevError, LlmError } from '../ai/ports.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
 import { assertSafeId, requireStringArray, validateBirthConfig } from '../shared/schema.ts'
-import type { BranchState, EventDescriptor, EventPools, RestorePointInfo, RuleConfig, SaveDocument, SeedConfig } from '../shared/types.ts'
+import type { BranchState, EventDescriptor, EventPools, RestorePointInfo, RuleConfig, SaveDocument } from '../shared/types.ts'
 import type { SaveRepository } from '../storage/saves.ts'
 import { AuthError, parseCookies, SessionStore, SESSION_COOKIE, WRITE_COOKIE } from './session.ts'
 import type { AppConfig } from './config.ts'
 import { SseHub } from './sse.ts'
-import { worldQuestion } from '../ai/questions.ts'
 import { worldGenerationPrompt } from '../ai/prompts.ts'
+import { previousWorldText } from '../game/world.ts'
 import { importEvents, parseEventFile, serializeEventFile } from '../storage/event-files.ts'
 import { WorldTaskManager } from '../game/world.ts'
 import { AutomationController } from '../game/automation.ts'
-
-export interface SeedOption {
-  seedId: string
-  seed: SeedConfig
-}
 
 export interface AppDeps {
   config: AppConfig
   repository: SaveRepository
   sessions: SessionStore
   rules: RuleConfig
-  seeds: SeedOption[]
   events: EventDescriptor[]
   eventPools?: EventPools
   idGen?: () => string
@@ -54,9 +48,6 @@ class HttpError extends Error {
   }
 }
 
-function worldTextOf(document: SaveDocument, worldVersionId: string): string {
-  return document.worldVersions.find((world) => world.worldVersionId === worldVersionId)?.text ?? ''
-}
 
 const unconfiguredJev: JevPort = {
   ask: () => Promise.reject(new JevError('TypeSafe 未配置：无法进行判断'))
@@ -105,13 +96,17 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 export function createApp(deps: AppDeps): Server {
   const idGen = deps.idGen ?? (() => globalThis.crypto.randomUUID())
   const hub = deps.hub ?? new SseHub()
-  const worldTasks = deps.worldTasks ?? new WorldTaskManager(deps.repository as never)
+  const worldTasks = deps.worldTasks ?? new WorldTaskManager(deps.repository)
   const automation =
     deps.automation ??
     new AutomationController({
       read: (branchId) => deps.repository.read(branchId),
       environment: (branchId) => roundEnvironment(branchId),
-      onCommit: (branchId, result, ownerSession) => afterCommit(branchId, result as SaveDocument, ownerSession)
+      onCommit: (branchId, result, ownerSession) => afterCommit(branchId, result as SaveDocument, ownerSession),
+      onError: (branchId, error) => {
+        hub.emit(branchId, 'round-error', { message: error.message })
+        hub.emit(branchId, 'auto-state', { enabled: false })
+      }
     })
 
   function credentialsOf(request: IncomingMessage): { sessionId: string | undefined; token: string | undefined } {
@@ -179,14 +174,6 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       return
     }
 
-    if (method === 'GET' && segments[0] === 'api' && segments[1] === 'seeds' && segments.length === 2) {
-      sendJson(
-        response,
-        200,
-        deps.seeds.map(({ seedId, seed }) => ({ seedId, name: seed.name, age: seed.age }))
-      )
-      return
-    }
 
     if (method === 'GET' && segments[0] === 'api' && segments[1] === 'saves' && segments.length === 2) {
       sendJson(response, 200, await deps.repository.list())
@@ -198,26 +185,19 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       const body = (await readBody(request)) as Record<string, unknown>
       let document: SaveDocument
       if (body.mode === 'seed') {
-        const option = deps.seeds.find((item) => item.seedId === body.seedId)
-        if (!option) throw new HttpError(404, 'not_found', '未找到该 Seed')
-        document = createLifeDocument({
-          config: option.seed,
-          rules: deps.rules,
-          events: deps.events,
-          idGen,
-          now: deps.now
-        })
-      } else if (body.mode === 'birth') {
-        document = createLifeDocument({
-          config: validateBirthConfig(body.config, deps.rules),
-          rules: deps.rules,
-          events: deps.events,
-          idGen,
-          now: deps.now
-        })
-      } else {
-        throw new HttpError(400, 'invalid_field', '开局方式必须是 birth 或 seed')
+        throw new HttpError(400, 'invalid_field', '第一版仅支持出生开局，不再接受 Seed 或前置人生切片')
       }
+      if (body.mode !== 'birth') {
+        throw new HttpError(400, 'invalid_field', '开局方式必须是 birth')
+      }
+      document = createLifeDocument({
+        config: validateBirthConfig(body.config, deps.rules),
+        rules: deps.rules,
+        events: deps.events,
+        idGen,
+        now: deps.now,
+        worldText: typeof body.worldText === 'string' && body.worldText.trim() !== '' ? body.worldText : undefined
+      })
       await deps.repository.create(document)
       deps.sessions.bindBranch(session, document.branchId)
       sendJson(response, 200, {
@@ -377,15 +357,21 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       const branchId = assertSafeId(segments[2], '副本 id')
       const { sessionId, token } = credentialsOf(request)
       const session = deps.sessions.assertCanWrite(sessionId, token, branchId)
-      const body = (await readBody(request)) as { enabled?: unknown }
+      const body = (await readBody(request)) as { enabled?: unknown; timespanId?: unknown }
       if (typeof body.enabled !== 'boolean') {
         throw new HttpError(400, 'invalid_field', 'auto 请求必须提供 enabled 布尔值')
       }
       if (body.enabled) {
-        automation.bindBranch(branchId, deps.rules.timespans[0]?.id ?? 'y1')
+        const timespanId = typeof body.timespanId === 'string' ? body.timespanId : ''
+        if (!deps.rules.timespans.some((option) => option.id === timespanId)) {
+          throw new HttpError(400, 'invalid_field', 'auto 请求必须提供合法的 timespanId（玩家所选颗粒度）')
+        }
+        automation.bindBranch(branchId, timespanId)
         automation.start(branchId, session.sessionId)
+        hub.emit(branchId, 'auto-state', { enabled: true, timespanId })
       } else {
         automation.stop(branchId)
+        hub.emit(branchId, 'auto-state', { enabled: false })
       }
       sendJson(response, 200, { branchId, autoEnabled: automation.isEnabled(branchId) })
       return
@@ -428,7 +414,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         currentNodeId: document.currentNodeId,
         gameTimeYears: snapshot.protagonist.age,
         snapshot,
-        currentWorldText: currentWorldText(document),
+        currentWorldText: previousWorldText(document, document.currentNodeId),
         pending: document.pendingRound ? { phase: document.pendingRound.phase, error: document.pendingRound.error } : null
       }
       sendJson(response, 200, state)
@@ -474,7 +460,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     const taskId = globalThis.crypto.randomUUID()
     hub.emit(branchId, 'world-generating', { taskId })
     const sourceSummary = node ? recordTitle(node.record).summary : ''
-    const previousWorld = node ? worldTextOf(result, result.nodes[0]!.worldVersionId) : ''
+    const previousWorld = previousWorldText(result, node?.nodeId)
     void worldTasks
       .trigger(taskId, {
         branchId,
@@ -521,11 +507,6 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     return document
   }
 
-  function currentWorldText(document: SaveDocument): string {
-    const currentNode = document.nodes.find((node) => node.nodeId === document.currentNodeId)
-    const worldVersionId = currentNode?.worldVersionId ?? ''
-    return worldTextOf(document, worldVersionId)
-  }
 
   return createServer((request, response) => {
     handle(request, response).catch((error: unknown) => {

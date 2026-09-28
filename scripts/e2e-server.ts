@@ -8,7 +8,7 @@ import { createApp } from '../src/server/app.ts'
 import { SessionStore } from '../src/server/session.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { createLifeDocument } from '../src/game/creation.ts'
-import { validateEventDescriptor, validateRuleConfig, validateSeedConfig } from '../src/shared/schema.ts'
+import { validateBirthConfig, validateEventDescriptor, validateRuleConfig } from '../src/shared/schema.ts'
 import type { SaveDocument } from '../src/shared/types.ts'
 
 const port = 4173
@@ -180,28 +180,33 @@ async function main(): Promise<void> {
   process.env.LLM_API_KEY = 'e2e-fake-key'
   const config = loadConfig({ ...process.env, PORT: String(port), HOST: '127.0.0.1' })
   const rules = validateRuleConfig(JSON.parse(await readFile(join(config.dataDir, 'sample-rules.json'), 'utf8')))
-  const rawSeed = JSON.parse(await readFile(join(config.dataDir, 'sample-seed.json'), 'utf8'))
-  const seed = validateSeedConfig(rawSeed, rules)
+  const birth = validateBirthConfig(
+    { kind: 'birth', name: '林晚', gender: '女', personality: '好奇', buffs: ['lucky'], desire: 40 },
+    rules
+  )
   const events = (
     JSON.parse(await readFile(join(config.dataDir, 'sample-events.json'), 'utf8')) as unknown[]
   ).map((event) => validateEventDescriptor(event))
 
   const repository = new SaveRepository(saveDir)
   await repository.init()
-  const source = createLifeDocument({ config: seed, rules, events, idGen: () => randomUUID() })
+  const source = createLifeDocument({ config: birth, rules, events, idGen: () => randomUUID() })
   const current = source.nodes[0]!
+  // e2e 需要 24 岁成年语境：直接把出生快照提升到介入期
+  current.gameTimeYears = 22
+  current.snapshot.protagonist.age = 22
   const nextSnapshot = JSON.parse(JSON.stringify(current.snapshot)) as typeof current.snapshot
-  nextSnapshot.history.push({ gameTimeYears: 2, text: '编辑的第一本书出版了' })
-  nextSnapshot.protagonist = { ...nextSnapshot.protagonist, age: current.snapshot.protagonist.age + 2 }
+  nextSnapshot.history.push({ gameTimeYears: 24, text: '编辑的第一本书出版了' })
+  nextSnapshot.protagonist = { ...nextSnapshot.protagonist, age: 24 }
   source.nodes.push({
     nodeId: randomUUID(),
     parentNodeId: current.nodeId,
-    gameTimeYears: current.gameTimeYears + 2,
+    gameTimeYears: 24,
     worldVersionId: current.worldVersionId,
     snapshot: nextSnapshot,
     record: {
       kind: 'creation',
-      origin: 'seed',
+      origin: 'birth',
       createdAt: new Date().toISOString(),
       summary: '第一本书出版，工作上了正轨'
     }
@@ -214,7 +219,6 @@ async function main(): Promise<void> {
     repository,
     sessions: new SessionStore(),
     rules,
-    seeds: [{ seedId: 'sample-seed', seed }],
     events
   })
   server.listen(port, '127.0.0.1', () => {

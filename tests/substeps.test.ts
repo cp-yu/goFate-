@@ -145,7 +145,7 @@ describe('中途失败与重试边界', () => {
 describe('请求起始年龄锁定候选池', () => {
   it('5 岁起始的 5 子步请求跨过 9 岁仍不召回成人池事件', async () => {
     const document = createLifeDocument({
-      config: { kind: 'birth', name: '小满', personality: '好奇', buffs: [], desire: 30 },
+      config: { kind: 'birth', name: '小满', gender: '女', personality: '好奇', buffs: [], desire: 30 },
       rules: sampleRules,
       events: [
         { eventId: 'evt-child', text: '儿童小事', conflictKeys: [], source: 'remake', sourceRef: '950' },

@@ -97,14 +97,37 @@ describe('生成结果结构校验', () => {
         currentEvent: { text: '摆摊遇挫', conflictKeys: ['career-crisis'] },
         narrative: '摆摊失败',
         effects: [{ category: 'fact', description: '答应帮忙' }],
-        derivedEvents: [{ text: '下次一起摆摊', conflictKeys: [] }],
-        newNpcs: [{ name: '赵青', age: 30 }]
+        derivedEvents: [{
+          text: '下次一起摆摊',
+          conflictKeys: [],
+          relatedCharacters: [],
+          cause: '本子步的即兴发挥留下了合作机会',
+          conditions: []
+        }],
+        newNpcs: [{ name: '赵青', gender: '男', age: 30, personality: '沉稳', abilities: {}, assets: [] }]
       },
       knownKeys,
       true
     )
     expect(draft.currentEvent).toEqual({ text: '摆摊遇挫', conflictKeys: ['career-crisis'] })
-    expect(draft.newNpcs).toEqual([{ name: '赵青', age: 30 }])
+    expect(draft.newNpcs).toEqual([{ name: '赵青', gender: '男', age: 30, personality: '沉稳', abilities: {}, assets: [] }])
+
+    // 新人物缺少性别/性格/能力/资产时明确报错
+    expect(() =>
+      parseGenerationResult(
+        { currentEvent: null, narrative: 'n', effects: [], derivedEvents: [], newNpcs: [{ name: '缺资料', age: 20 }] },
+        knownKeys,
+        false
+      )
+    ).toThrow(/新人物/)
+    // 衍生事件缺少保留字段时明确报错
+    expect(() =>
+      parseGenerationResult(
+        { currentEvent: null, narrative: 'n', effects: [], derivedEvents: [{ text: '缺字段', conflictKeys: [] }], newNpcs: [] },
+        knownKeys,
+        false
+      )
+    ).toThrow(/衍生事件/)
   })
 })
 
