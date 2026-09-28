@@ -1,7 +1,8 @@
 ---
 entity: element-kind
 identity: project
-contract: optional
+contract: required
+contractFormat: business-specification
 root: true
 parents: []
 children:

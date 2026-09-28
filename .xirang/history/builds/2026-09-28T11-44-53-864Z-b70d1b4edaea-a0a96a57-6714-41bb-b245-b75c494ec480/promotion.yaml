@@ -1,0 +1,9 @@
+schemaVersion: 1
+reviewDigest: b70d1b4edaeabf2b00692759fc48862b6f51bf28c49643ed739614cf0b95e6f4
+promotedAt: 2026-09-28T11:44:53.864Z
+previousFormalFingerprint: 7bd56bd18f44af10e7aa92bd0a3074dc0296dc281fe55e4264fd8b6f4badf2cf
+previous:
+  elements: previous/elements
+  metamodel: previous/metamodel
+  relationships: previous/relationships
+  views: previous/views

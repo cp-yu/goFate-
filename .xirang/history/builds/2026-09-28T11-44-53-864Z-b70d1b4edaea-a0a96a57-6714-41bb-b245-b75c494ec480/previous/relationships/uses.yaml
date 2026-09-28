@@ -1,0 +1,70 @@
+relationships:
+  - source: event.catalog
+    kind: uses
+    target: jev.judgment
+  - source: event.catalog
+    kind: uses
+    target: save.repository
+  - source: fate.roll
+    kind: uses
+    target: jev.judgment
+  - source: life.advance
+    kind: uses
+    target: event.catalog
+  - source: life.advance
+    kind: uses
+    target: fate.roll
+  - source: life.advance
+    kind: uses
+    target: jev.judgment
+  - source: life.advance
+    kind: uses
+    target: life.state
+  - source: life.advance
+    kind: uses
+    target: save.repository
+  - source: life.advance
+    kind: uses
+    target: story.generation
+  - source: life.advance
+    kind: uses
+    target: world.versions
+  - source: life.branches
+    kind: uses
+    target: life.state
+  - source: life.branches
+    kind: uses
+    target: save.repository
+  - source: life.branches
+    kind: uses
+    target: world.versions
+  - source: life.state
+    kind: uses
+    target: character.cast
+  - source: play.session
+    kind: uses
+    target: event.catalog
+  - source: play.session
+    kind: uses
+    target: life.advance
+  - source: play.session
+    kind: uses
+    target: life.branches
+  - source: play.session
+    kind: uses
+    target: save.repository
+  - source: web.app
+    kind: uses
+    target: game.service
+  - source: web.app
+    kind: uses
+    target: play.session
+  - source: world.versions
+    kind: uses
+    target: jev.judgment
+  - source: world.versions
+    kind: uses
+    target: save.repository
+  - source: world.versions
+    kind: uses
+    target: story.generation

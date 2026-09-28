@@ -8,8 +8,7 @@ schema: semantic-model
 proseLanguage: 中文
 
 # Hierarchy decomposition selection (choose exactly one branch)
-decomposition:
-  method: .xirang/references/xirang-semantic-refinement.md
+decomposition: xirang-semantic-refinement
 
 # Project context (optional)
 # This is shown to AI when creating artifacts.
