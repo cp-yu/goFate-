@@ -3,40 +3,20 @@ import { runAdvanceRequest, retryRound } from '../src/game/round.ts'
 import { createLifeDocument } from '../src/game/creation.ts'
 import { deterministicIdGen } from './support/fixtures.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
-import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
-import { sampleRules } from './support/samples.ts'
-import type { JevAnswerLike } from './support/round-fixtures.ts'
-import type { EventDescriptor } from '../src/shared/types.ts'
+import { FakeJev, FakeLlm, generationResult, twoStageHandler } from './support/ai.ts'
+import { makeRoundEnvironment, roundDocument, withStatic } from './support/round-fixtures.ts'
+import { sampleRules, testLabels } from './support/samples.ts'
+import type { EventInput } from './support/round-fixtures.ts'
 
-function autoJev(
-  options: { eligibility?: Record<string, number>; noul?: number; needsCurrent?: boolean } = {}
-) {
-  return (_state: unknown, questions: { id: string }[]) => {
-    const result: Record<string, JevAnswerLike> = {}
-    for (const question of questions) {
-      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
-      else if (question.id === 'weights') {
-        // 只给儿童池事件权重，用于观察成人池事件是否被召回
-        result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
-      } else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.9)
-      else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-      else if (question.id.startsWith('elig.')) {
-        const eventId = question.id.slice('elig.'.length)
-        result[question.id] = noulAnswer(options.eligibility?.[eventId] ?? 0.9)
-      } else if (question.id === 'needsCurrentEventGeneration')
-        result[question.id] = noulAnswer(options.needsCurrent ? 1 : 0)
-      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-    }
-    return result
-  }
+function autoJev(options: { noul?: number; derived?: boolean } = {}) {
+  return twoStageHandler({ p: options.noul ?? 0.9, autonomous: (ids) => ids.find((id) => id !== 'no_event') ?? 'no_event', derived: options.derived })
 }
 
 function autoLlm() {
   return new FakeLlm(() => generationResult({ narrative: '平凡的一年' }))
 }
 
-function oneEvent(): EventDescriptor[] {
+function oneEvent(): EventInput[] {
   return [{ eventId: 'evt-a', text: '一件小事', conflictKeys: [], source: 'remake', sourceRef: '930' }]
 }
 
@@ -85,10 +65,10 @@ describe('中途失败与重试边界', () => {
     const llm = new FakeLlm(() => {
       generationCalls += 1
       if (generationCalls === 3) throw new Error('叙事生成失败')
-      return generationResult({ currentEvent: { text: `第 ${generationCalls} 件小事`, conflictKeys: [] }, narrative: `第 ${generationCalls} 段经历` })
+      return generationResult({ narrative: `第 ${generationCalls} 段经历` })
     })
     const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(autoJev({ noul: 0.8, needsCurrent: true })),
+      jev: new FakeJev(autoJev({ noul: 0.8, derived: true })),
       llm,
       random: sequenceRandom(Array.from({ length: 24 }, () => 0.4))
     })
@@ -120,9 +100,9 @@ describe('中途失败与重试边界', () => {
       return generationResult({ currentEvent: { text: '补齐的小事', conflictKeys: [] }, narrative: '补齐的经历' })
     })
     const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(autoJev({ noul: 0.6, needsCurrent: true })),
+      jev: new FakeJev(twoStageHandler({ p: 0.6 })),
       llm,
-      random: sequenceRandom([0.55, 0.55, 0.55, 0.55])
+      random: sequenceRandom([0.55])
     })
     await expect(startPlayerRound(env)).rejects.toThrow('生成失败')
     const failed = env.current()
@@ -136,7 +116,7 @@ describe('中途失败与重试边界', () => {
   async function startPlayerRound(env: ReturnType<typeof makeRoundEnvironment>) {
     return runAdvanceRequest(
       env.current(),
-      { text: '做一件小事', constraints: [], timespanId: 'y1' },
+      { text: '做一件小事', timespanId: 'y1' },
       env.env
     )
   }
@@ -150,20 +130,12 @@ describe('请求起始年龄锁定候选池', () => {
       events: [
         { eventId: 'evt-child', text: '儿童小事', conflictKeys: [], source: 'remake', sourceRef: '950' },
         { eventId: 'evt-adult', text: '成年工作事务', conflictKeys: [], source: 'remake', sourceRef: '951' }
-      ],
+      ].map((event) => withStatic(event as never)),
+      labels: testLabels,
       idGen: deterministicIdGen('b')
     })
     const pools = { 'child-observation': ['evt-child'], intervention: ['evt-adult'] }
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, JevAnswerLike> = {}
-      for (const question of questions) {
-        if (question.id === 'weights') result.weights = choiceAnswer('evt-child', { 'evt-child': 1 })
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
-      return result
-    })
+    const jev = new FakeJev(twoStageHandler({ autonomous: 'evt-child' }))
     const llm = new FakeLlm(() => generationResult({ narrative: '平凡的一年' }))
     const env = makeRoundEnvironment(document, {
       jev,
@@ -182,11 +154,11 @@ describe('请求起始年龄锁定候选池', () => {
 
     // 5 个子步全部提交；跨过 9 岁的子步也只询问了儿童池事件
     expect(committed.nodes.length).toBe(11)
-    const askedInRequest = jev.requests
+    const offered = jev.requests
       .slice(requestsBefore)
-      .flatMap((request) => request.questions.filter((question) => question.id.startsWith('elig.')).map((question) => question.id))
-    expect(askedInRequest.length).toBe(5)
-    expect(askedInRequest.every((id) => id === 'elig.evt-child')).toBe(true)
+      .flatMap((request) => request.questions.filter((question) => question.id === 'pick.autonomous'))
+      .map((question) => Object.keys(question.criteria as Record<string, string>).sort())
+    expect(offered).toEqual(Array.from({ length: 5 }, () => ['evt-child', 'no_event']))
     const perStep = committed.nodes.slice(6).map((node) =>
       node.record.kind === 'round' ? node.record.autonomousEventIds : null
     )

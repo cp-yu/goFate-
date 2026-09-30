@@ -20,7 +20,7 @@ function makeManager(document: SaveDocument) {
 }
 
 function generateFor(text: string) {
-  return async () => ({ text })
+  return async () => ({ text, summary: `${text}摘要` })
 }
 
 describe('载入离开与共享读取的取消边界', () => {
@@ -57,7 +57,7 @@ describe('载入离开与共享读取的取消边界', () => {
       ownerSession: 'session-B',
       generate: async () => {
         // 模拟共享读取发生：读取不调用任何取消路径。
-        return { text: 'B 的世界' }
+        return { text: 'B 的世界', summary: 'B' }
       }
     })
     manager.cancelOwnedBy('session-A', document.branchId)
@@ -73,7 +73,7 @@ describe('载入离开与共享读取的取消边界', () => {
       ownerSession: 'session-A',
       generate: async () => {
         late.manager.cancelOwnedBy('session-A', document2.branchId)
-        return { text: '取消后的迟到世界' }
+        return { text: '取消后的迟到世界', summary: '迟到' }
       }
     })
     await cancelled
@@ -97,12 +97,10 @@ describe('恢复分支不继承任务与未提交数据', () => {
       worldVersionId: document.worldVersions[0]!.worldVersionId,
       adoptedWorldVersionId: null,
       poolId: null,
-      eventEligibility: null,
-      eventWeights: null,
-      needsCurrentEventGeneration: null,
+      profile: null,
+      recalled: null,
       needsDerivedEvents: null,
       needsWorldGeneration: null,
-      autonomousEventIds: null,
       matchSuccessEventId: null,
       matchFailureEventId: null,
       check: null,
@@ -111,8 +109,9 @@ describe('恢复分支不继承任务与未提交数据', () => {
       narration: null,
       llmEffects: null,
       derivedEvents: null,
+      newLabels: null,
       newNpcs: null,
-      contributions: null,
+      appliedEffects: null,
       snapshotB: null
     }
     const { manager } = makeManager(document)
@@ -154,7 +153,7 @@ describe('服务级装配：显式载入取消本人旧上下文任务', () => {
         const user = String(body.messages?.[1]?.content ?? '{}')
         let content: string
         if (user.includes('worldGeneration')) {
-          content = JSON.stringify({ text: '迟到才完成的世界' })
+          content = JSON.stringify({ text: '迟到才完成的世界', summary: '迟到' })
           worldWorldVersions.push(1)
           response.writeHead(200, { 'content-type': 'application/json' })
           setTimeout(() => {
@@ -199,13 +198,14 @@ describe('服务级装配：显式载入取消本人旧上下文任务', () => {
         LLM_MODEL: 'fake',
         LLM_API_KEY: 'k'
       })
-      const { sampleBirth, sampleEvents, sampleRules } = await import('./support/samples.ts')
+      const { sampleBirth, sampleEvents, sampleLabels, sampleRules } = await import('./support/samples.ts')
       const server = createApp({
         config,
         repository,
         sessions: new SessionStore(),
         rules: sampleRules,
             events: sampleEvents,
+            labels: sampleLabels(),
         worldTasks
       })
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))

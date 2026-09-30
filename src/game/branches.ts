@@ -41,7 +41,7 @@ function cloneSnapshot(snapshot: Snapshot): Snapshot {
 }
 
 export function copyLife(input: CopyLifeInput): SaveDocument {
-  const source = validateSaveDocument(input.source)
+  const source = validateSaveDocument(input.source, { allowCompat: true })
   const targetNodeId = input.nodeId ?? source.currentNodeId
   const chain = ancestryOf(source.nodes, targetNodeId)
   const now = input.now ?? new Date()
@@ -86,6 +86,7 @@ export function copyLife(input: CopyLifeInput): SaveDocument {
     eventCatalog: source.eventCatalog
       .filter((event) => reachableEventIds.has(event.eventId))
       .map((event) => ({ ...event })),
+    eventLabels: source.eventLabels.map((label) => ({ ...label })),
     pendingRound: null
   }
 }

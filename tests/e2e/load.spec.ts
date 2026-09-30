@@ -106,3 +106,14 @@ test('进行中页面可以阅读历史但不能原地跳回', async ({ browser 
 
   await context.close()
 })
+
+test('历史兼容而输入收敛：旧约束文字仍可显示，新一轮只能提交单一文本', async ({ browser }) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await loadSource(page, 'latest')
+  await expect(page.locator('.declaration')).toContainText('把第一本书写完')
+  await expect(page.locator('.legacy-limits')).toContainText('不接商业稿')
+  await expect(page.locator('.advance textarea')).toHaveCount(1)
+  await expect(page.getByLabel('限制（可选）')).toHaveCount(0)
+  await context.close()
+})

@@ -33,22 +33,3 @@ export function randomInt(random: RandomSource, min: number, maxInclusive: numbe
   const span = maxInclusive - min + 1
   return min + Math.min(span - 1, Math.floor(random.next() * span))
 }
-
-export function sampleIndex(random: RandomSource, weights: number[]): number {
-  const total = weights.reduce((sum, weight) => sum + weight, 0)
-  if (total <= 0) {
-    if (weights.length === 0) {
-      throw new Error('空候选集不能抽样')
-    }
-    return randomInt(random, 0, weights.length - 1)
-  }
-  const threshold = random.next() * total
-  let cumulative = 0
-  for (let index = 0; index < weights.length; index += 1) {
-    cumulative += weights[index]!
-    if (threshold < cumulative) {
-      return index
-    }
-  }
-  return weights.length - 1
-}

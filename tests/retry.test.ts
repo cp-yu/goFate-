@@ -2,26 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { startRound, retryRound } from '../src/game/round.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
+import { FakeJev, FakeLlm, generationResult, twoStageHandler } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
-import { sampleRules } from './support/samples.ts'
 import { withTempDir } from './support/fixtures.ts'
 import type { RoundEnvironment } from './support/round-fixtures.ts'
 
-function jevAnswers(options: { noul?: number; failAt?: 'none' } = {}) {
-  return (_state: unknown, questions: { id: string }[]) => {
-    const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer> | ReturnType<typeof scoreAnswer>> = {}
-    for (const question of questions) {
-      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
-      else if (question.id === 'success') result.success = noulAnswer(options.noul ?? 0.8)
-      else if (question.id === 'weights') result.weights = choiceAnswer('', {})
-      else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-      else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-      else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(1)
-      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-    }
-    return result
-  }
+function jevAnswers(options: { noul?: number } = {}) {
+  return twoStageHandler({ p: options.noul ?? 0.8 })
 }
 
 function narrationLlm(options: { failNarrationTimes?: number } = {}) {
@@ -60,7 +47,7 @@ describe('失败后从缺失阶段继续', () => {
     })
     const jev = new FakeJev(jevAnswers({ noul: 0.8 }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.2, 0.5, 0.2]) })
-    await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
+    await expect(startRound(document, { text: '开工坊', timespanId: 'y1' }, env.env)).rejects.toThrow(
       /补全服务/
     )
     const pendingAfterFail = env.current().pendingRound!
@@ -81,7 +68,7 @@ describe('失败后从缺失阶段继续', () => {
     const llm = narrationLlm({ failNarrationTimes: 1 })
     const jev = new FakeJev(jevAnswers())
     const env = makeRoundEnvironment(document, { jev, llm: llm.llm, random: sequenceRandom([0.3, 0.5, 0.4]) })
-    await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
+    await expect(startRound(document, { text: '开工坊', timespanId: 'y1' }, env.env)).rejects.toThrow(
       /叙事服务/
     )
     expect(env.current().pendingRound!.phase).toBe('补全')
@@ -115,7 +102,7 @@ describe('失败后从缺失阶段继续', () => {
       }
     }
     await expect(
-      startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, failingEnv)
+      startRound(document, { text: '开工坊', timespanId: 'y1' }, failingEnv)
     ).rejects.toThrow(/底层文件/)
     const pending = env.current().pendingRound!
     expect(pending.phase).toBe('提交')
@@ -142,7 +129,7 @@ describe('失败后从缺失阶段继续', () => {
         persist: (mutator) => repository.update(document.saveId, mutator)
       }
       await expect(
-        startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, persistRoundEnv)
+        startRound(document, { text: '开工坊', timespanId: 'y1' }, persistRoundEnv)
       ).rejects.toThrow()
       const reopened = await repository.read(document.saveId)
       expect(reopened.pendingRound).not.toBeNull()
@@ -153,39 +140,31 @@ describe('失败后从缺失阶段继续', () => {
   })
 })
 
-describe('贡献判断失败不产骰', () => {
-  it('主批贡献答案缺失时判断失败、不落骰值，重试重跑判断', async () => {
-    const document = roundDocument([
-      { eventId: 'evt-job', text: '项目', conflictKeys: [], source: 'sample' }
-    ])
-    let omitContrib = true
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, unknown> = {}
-      for (const question of questions) {
-        if (question.id.startsWith('contrib.')) {
-          if (omitContrib) continue
-          result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-        } else if (question.id === 'match.success' || question.id === 'match.failure') {
-          result[question.id] = choiceAnswer('evt-job', { 'evt-job': 1, no_match: 0 })
-        } else if (question.id === 'success') result.success = noulAnswer(0.8)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
+describe('第二轮失败不产骰', () => {
+  it('第二轮答案缺失时保留首轮画像与召回、不落骰值；重试不重做首轮也不重算 P', async () => {
+    const document = roundDocument([{ eventId: 'evt-job', text: '项目', conflictKeys: [], source: 'sample' }])
+    let omitMatch = true
+    const answer = twoStageHandler({ p: 0.8, success: 'evt-job', failure: 'evt-job' })
+    const jev = new FakeJev((state, questions) => {
+      const result = answer(state, questions)
+      if (omitMatch) delete result['match.success']
       return result
     })
     const llm = new FakeLlm(() => ({ narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
-    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) })
-    await expect(startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)).rejects.toThrow(
-      /贡献判断/
-    )
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3]) })
+    await expect(startRound(document, { text: '开工坊', timespanId: 'y1' }, env.env)).rejects.toThrow(/match\.success/)
     const pending = env.current().pendingRound!
     expect(pending.phase).toBe('判断')
     expect(pending.check).toBeNull()
-    expect(pending.error).toContain('贡献判断')
+    expect(pending.profile).toMatchObject({ p: 0.8 })
+    expect(pending.recalled?.success?.map((ref) => ref.eventId)).toEqual(['evt-job'])
 
-    omitContrib = false
+    omitMatch = false
     const committed = await retryRound(env.current(), env.env)
     expect(committed.pendingRound).toBeNull()
     const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.check?.r).toBeTypeOf('number')
+    expect(record.kind === 'round' && record.check).toMatchObject({ p: 0.8, r: 0.3 })
+    const profileRequests = jev.requests.filter((request) => request.questions.some((question) => question.id === 'success'))
+    expect(profileRequests).toHaveLength(1)
   })
 })

@@ -6,7 +6,7 @@ import { SessionStore } from '../src/server/session.ts'
 import { loadConfig } from '../src/server/config.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { startTypeSafeFake } from './support/ai.ts'
-import { sampleBirth, sampleEvents, sampleRules } from './support/samples.ts'
+import { sampleBirth, sampleEvents, sampleLabels, sampleRules } from './support/samples.ts'
 import type { AddressInfo } from 'node:net'
 import type { IncomingMessage } from 'node:http'
 
@@ -47,7 +47,7 @@ async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: n
     respond: (body) => {
       const answers: Record<string, unknown> = {}
       for (const [id, question] of Object.entries(body.questions as Record<string, { type: string; criteria?: unknown }>)) {
-        if (options.failJudgment && id === 'needsCurrentEventGeneration') {
+        if (options.failJudgment && id === 'needsDerivedEvents') {
           answers[id] = { type: 'noul' }
           continue
         }
@@ -78,7 +78,7 @@ async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: n
           }).then(() => {
             setTimeout(() => {
               response.writeHead(200, { 'content-type': 'application/json' })
-              response.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ text: '延迟的新世界' }) } }] }))
+              response.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ text: '延迟的新世界', summary: '延迟' }) } }] }))
             }, options.worldDelayMs)
           })
         })
@@ -106,6 +106,7 @@ async function boot(options: { noulFor: (id: string) => number; worldDelayMs?: n
     sessions: new SessionStore(),
     rules: sampleRules,
     events: sampleEvents,
+    labels: sampleLabels(),
     worldTasks
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))

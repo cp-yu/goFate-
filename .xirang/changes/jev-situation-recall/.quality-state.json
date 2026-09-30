@@ -1,0 +1,182 @@
+{
+  "kind": "review",
+  "timestamp": "2026-09-30T07:11:02.292Z",
+  "result": "PASS_WITH_WARNINGS",
+  "issues": [
+    {
+      "severity": "WARNING",
+      "message": "导入世界摘要使用固定的 120 字符截断规则，设计仅明确规定旧数据兼容摘要可由完整文本派生，未明确将新导入文本截断作为正式摘要策略。",
+      "section": "world.versions — 开局世界与导入文本",
+      "task": "Task 1 C4",
+      "recommendation": "在契约中明确导入文本摘要允许使用固定截断，或要求导入时提供语义摘要。",
+      "evidenceCitations": [
+        "src/game/creation.ts:54-64",
+        "src/shared/schema.ts:404-407",
+        ".xirang/changes/jev-situation-recall/elements/world.versions.md:27-29"
+      ]
+    }
+  ],
+  "tasksFileHash": "da22caf5d8d238d4976f0d40204f81b90cd4e4ea5734af05f886bb3d315b552b",
+  "verificationContext": {
+    "contractVersion": "1.0",
+    "evidenceFiles": [
+      "data/event-profiles.json",
+      "scripts/prepare-event-profiles.ts",
+      "src/ai/jev.ts",
+      "src/ai/prompts.ts",
+      "src/ai/questions.ts",
+      "src/game/creation.ts",
+      "src/game/events.ts",
+      "src/game/round.ts",
+      "src/game/state.ts",
+      "src/game/world.ts",
+      "src/server/app.ts",
+      "src/server/config.ts",
+      "src/shared/schema.ts",
+      "src/shared/types.ts",
+      "src/storage/event-files.ts",
+      "src/storage/saves.ts",
+      "src/web/Life.tsx",
+      "src/web/api.ts",
+      "tests/creation.test.ts",
+      "tests/e2e/load.spec.ts",
+      "tests/e2e/play.spec.ts",
+      "tests/event-files.test.ts",
+      "tests/jev-events.test.ts",
+      "tests/jev.test.ts",
+      "tests/prompts.test.ts",
+      "tests/round.test.ts",
+      "tests/saves.test.ts",
+      "tests/selection.test.ts",
+      "tests/state.test.ts",
+      "tests/world.test.ts"
+    ],
+    "evidenceFingerprint": "eeac221ff6a9f0213cc7d05ca2d0647860b8846af6195d988f3bd24318f637fa",
+    "evidenceFingerprintEntries": [
+      {
+        "path": "data/event-profiles.json",
+        "hash": "388fc82c30ce9f2c7b7396a672bfd7dde093ac299f843c149e5356cb00a2503f"
+      },
+      {
+        "path": "scripts/prepare-event-profiles.ts",
+        "hash": "99c0f87d593af44cbd8eec7c66229be6b9fc9f8c029155732d0323a99d386f79"
+      },
+      {
+        "path": "src/ai/jev.ts",
+        "hash": "b444db301aebe81f7c33fb39dea65cce63aa9dde7f6fc64bb4559933798425fe"
+      },
+      {
+        "path": "src/ai/prompts.ts",
+        "hash": "292068c35560597ea195376c92e072962c585293b7e14f09b8d96edab40ec3ac"
+      },
+      {
+        "path": "src/ai/questions.ts",
+        "hash": "4bb8462c4a291a3ca911890b63c19024af76638cb8e5f5ddfdf46792ac5ff4cf"
+      },
+      {
+        "path": "src/game/creation.ts",
+        "hash": "72a1bbc48db15ce55787389fe24a0e9fa28c424559235780058e324b2638c3a2"
+      },
+      {
+        "path": "src/game/events.ts",
+        "hash": "a851cd59660983c746dcbd2468bce560e0053966a3d3088f380bf0127db058cd"
+      },
+      {
+        "path": "src/game/round.ts",
+        "hash": "5c9763c8d8b3dab11fee1fc56dfd3c7ebc1fd4a0df2d84ea3e31e014f26c66c5"
+      },
+      {
+        "path": "src/game/state.ts",
+        "hash": "ca217087719410aa2dc82c25ec91b8c808dd4e631fd2965360aad96c8f29b3d9"
+      },
+      {
+        "path": "src/game/world.ts",
+        "hash": "033d512fc18fa3d48e03a29879418ad42155d59602a6fca1ba3bfb13cc6ca4cc"
+      },
+      {
+        "path": "src/server/app.ts",
+        "hash": "adaed213204f17f0795f9bd3f1de2a7db9934618dac16fc4e89a1bc6cc388ccc"
+      },
+      {
+        "path": "src/server/config.ts",
+        "hash": "baddab7b7a48e437f6a0a1fc8f61013c6abd507febb45622d8be069b16a9a3bb"
+      },
+      {
+        "path": "src/shared/schema.ts",
+        "hash": "c4882571fc67d443cb74aa229a1cf55be9a7fa394803c638311b38020bd995a2"
+      },
+      {
+        "path": "src/shared/types.ts",
+        "hash": "6ac258e7f439783bd750d5877eb932e801bc80b1edd211789efcf37d84d1379a"
+      },
+      {
+        "path": "src/storage/event-files.ts",
+        "hash": "c4460308273e0b28b8dbd094461d531ce215b241f8388d955bcce2e4fc8c1568"
+      },
+      {
+        "path": "src/storage/saves.ts",
+        "hash": "15bf62aac09fe5ba2a3d166f66aa74d6dbb0f9f0b24b2f37986692a0e2a8f6a1"
+      },
+      {
+        "path": "src/web/api.ts",
+        "hash": "ab26f04194d160ded5ff08b5ecb1009396e6389cdd592f1c173e9d36163aaa1f"
+      },
+      {
+        "path": "src/web/Life.tsx",
+        "hash": "d8f6ee07650199edd24d1cca3045391008176b7a821501740dfbca0fc8b8797c"
+      },
+      {
+        "path": "tests/creation.test.ts",
+        "hash": "0c9af85a8d810311d6a8757bbdbc2ba8a0f0ae031789c37c6741ccc7b3289bbe"
+      },
+      {
+        "path": "tests/e2e/load.spec.ts",
+        "hash": "250245701e18b1b927280698d7cf1e7c8f4aee1476472531b6e522afb4a6275e"
+      },
+      {
+        "path": "tests/e2e/play.spec.ts",
+        "hash": "9d8369b55b179265f8297fe7194f1453b14a712cc7575a4ff421fae64a786c15"
+      },
+      {
+        "path": "tests/event-files.test.ts",
+        "hash": "9b2b2667e5d4166b732e476cbd9321c3fc219427aa7124556388dd3cb471ae21"
+      },
+      {
+        "path": "tests/jev-events.test.ts",
+        "hash": "e1e187f7fb9f9daa5c88899210ac5f0f793e26dd0a7d12cd12611e91989b7df7"
+      },
+      {
+        "path": "tests/jev.test.ts",
+        "hash": "d2d00c40ca3d8e3f22a5a7d884ded832edafc348fdadffed47e41b59c0da8ef4"
+      },
+      {
+        "path": "tests/prompts.test.ts",
+        "hash": "56fbe5b6a0c239ad6306a6cd158f6db2dc10c330338379abe514f438db9afbab"
+      },
+      {
+        "path": "tests/round.test.ts",
+        "hash": "31a7ac7d112ab2ec9e4d41ad382475000e0186dec63885b99d21016e3e4dd435"
+      },
+      {
+        "path": "tests/saves.test.ts",
+        "hash": "2d929600bcc289062ef0b3b7f4663c1cd43b7bdc17003cf4a990453e127fe8fb"
+      },
+      {
+        "path": "tests/selection.test.ts",
+        "hash": "0fd29eb1aea42da24c38fdb8dc300584f66b8aa5757152a3b7b0e20bcd1ef5dd"
+      },
+      {
+        "path": "tests/state.test.ts",
+        "hash": "78983843357380dce06efff278b8c4c0046171a94f8d1be5321263c64b439705"
+      },
+      {
+        "path": "tests/world.test.ts",
+        "hash": "fe2993f852763378602eaccdfe2c6eb9101c34268e4e2919c218e7b85bbd8a51"
+      }
+    ],
+    "skippedEvidenceFiles": [],
+    "gitHeadCommit": "0bb32c548f9baf6620f54cc7bd5055a0807507c9",
+    "gitDiffSummary": "Validated baseCommit 63a8ef88976fd3c0db4571c7186a0ae30a64d48c. xirang validate passed with 66 semantic changes; npm run typecheck passed; npm test passed 22 files and 155 tests; node scripts/prepare-event-profiles.ts --validate passed for 95 labels, 3 sample events, and 1561 remake events; full E2E passed 14/14 in 11.9 minutes; git diff --check passed; removal checks for legacy contribution, weight, and independent constraint mechanisms passed. Worktree contains the declared implementation and test changes.",
+    "timestamp": "2026-09-30T07:11:02.292Z"
+  }
+}

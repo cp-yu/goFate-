@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { synthesizeSnapshot } from '../src/game/state.ts'
 import { deterministicIdGen } from './support/fixtures.ts'
-import { sampleBirth, sampleRules } from './support/samples.ts'
+import { sampleBirth, sampleRules, testLabels } from './support/samples.ts'
 import { createLifeDocument } from '../src/game/creation.ts'
 import type { RoundSynthesisPlan } from '../src/game/state.ts'
-import type { ContributionAnswer, LlmEffect } from '../src/shared/types.ts'
+import type { LlmEffect } from '../src/shared/types.ts'
 
 function baseSnapshot() {
   return createLifeDocument({
     config: sampleBirth,
     rules: sampleRules,
     events: [],
+    labels: testLabels,
     idGen: deterministicIdGen('s')
   }).nodes[0]!.snapshot
 }
@@ -19,7 +20,7 @@ function plan(overrides: Partial<RoundSynthesisPlan> = {}): RoundSynthesisPlan {
   return {
     timespanYears: 1,
     gameTimeYears: 25,
-    contributions: [],
+    effects: {},
     llmEffects: [],
     newNpcs: [],
     narrative: '推进了一年',
@@ -28,24 +29,18 @@ function plan(overrides: Partial<RoundSynthesisPlan> = {}): RoundSynthesisPlan {
   }
 }
 
-describe('能力贡献与本轮效果统一合成', () => {
-  it('贡献映射只应用一次，P/R 与能力变化互不覆盖', () => {
+describe('事件效果只应用一次', () => {
+  it('多维静态整数效果各维一次结算，并按维度边界钳制', () => {
     const snapshot = baseSnapshot()
-    const contributions: ContributionAnswer[] = [
-      { dimensionId: 'intellect', score: 4, appliedDelta: sampleRules.contributionDeltas[4]! }
-    ]
-    const synthesized = synthesizeSnapshot(snapshot, sampleRules, plan({ contributions }))
-    expect(synthesized.protagonist.abilities.intellect).toBe(snapshot.protagonist.abilities.intellect + 2)
-  })
-
-  it('越界贡献被夹取到维度边界', () => {
-    const snapshot = baseSnapshot()
-    const maxed = baseSnapshot()
-    maxed.protagonist.abilities.intellect = 10
-    const contributions: ContributionAnswer[] = [{ dimensionId: 'intellect', score: 4, appliedDelta: 2 }]
-    const synthesized = synthesizeSnapshot(maxed, sampleRules, plan({ contributions }))
-    expect(synthesized.protagonist.abilities.intellect).toBe(10)
-    void snapshot
+    snapshot.protagonist.abilities.intellect = 9
+    const synthesized = synthesizeSnapshot(snapshot, sampleRules, plan({ effects: { intellect: 3, wealth: -2, joy: 1 } }))
+    expect(synthesized.protagonist.abilities).toMatchObject({
+      intellect: 10,
+      wealth: snapshot.protagonist.abilities.wealth! - 2,
+      joy: snapshot.protagonist.abilities.joy! + 1,
+      physique: snapshot.protagonist.abilities.physique
+    })
+    expect(() => synthesizeSnapshot(snapshot, sampleRules, plan({ effects: { luck: 1 } }))).toThrow(/luck/)
   })
 
   it('资源、关系与未兑现事实按类别落地，不重复计入能力', () => {
@@ -76,7 +71,7 @@ describe('能力贡献与本轮效果统一合成', () => {
         timespanYears: 3,
         gameTimeYears: 27,
         narrative: '三年过去',
-        input: { text: '开工坊', constraints: ['不能借债'], timespanId: 'y3' }
+        input: { text: '开工坊', timespanId: 'y3' }
       })
     )
     expect(synthesized.protagonist.age).toBe(snapshot.protagonist.age + 3)

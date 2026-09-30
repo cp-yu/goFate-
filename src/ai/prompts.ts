@@ -1,10 +1,13 @@
-import type { DerivedEventDraft, EventDescriptor, LlmEffect, NewNpcInput, RoundInput, Snapshot } from '../shared/types.ts'
+import { ValidationError, validateLabelLibrary, validateStaticData } from '../shared/schema.ts'
+import type { DerivedEventDraft, EventDescriptor, EventLabel, LlmEffect, NewNpcInput, RoundInput, Snapshot } from '../shared/types.ts'
 import { LlmError } from './ports.ts'
 
 export interface GenerationDraft {
   currentEvent: { text: string; conflictKeys: string[] } | null
   effects: LlmEffect[]
   derivedEvents: DerivedEventDraft[]
+  /** 衍生事件确需的新标签：只追加且须指定持久父位置 */
+  newLabels: EventLabel[]
   newNpcs: NewNpcInput[]
 }
 
@@ -15,10 +18,12 @@ const GENERATION_SYSTEM = [
   'generateCurrentEvent 为真时必须给出承接被采用侧的新事件 currentEvent（completionSide 标明是成功侧还是失败侧；贴合原始意图与当前条件，不扩展或替换成功判据）；为假时 currentEvent 输出 null。',
   'generateDerivedEvents 为真时给出未来才可能发生的衍生事件候选；为假时 derivedEvents 输出空数组。',
   '不输出轮次叙事：结果叙事由游戏程序按固定句式与事件原文拼接。',
-  'effects 的数值类别只允许 resource / relationship / fact，能力数值由系统按贡献判断计算。',
+  'effects 的数值类别只允许 resource / relationship / fact；即时事件不改变能力数值。',
+  '每个衍生事件必须给出完整静态数据：contextProfile（适用处境）与 outcomeProfile（行动与结果）各含六轴 stage/capability/resources/relations/pressure/change，每轴为 0–10 的整数闭区间 [min,max] 或 null（不限）；labels 为 eventLabels 中最具体的标签 id（不同时列出祖先）；effects 必须以 effectsTemplate 为模板逐一给出全部能力 id 的最终整数增减，没有变化的维度写 0，不得省略任何维度。',
+  '优先复用 eventLabels；只有既有标签确实无法表达衍生事件语义时，才在 newLabels 中新增标签，并以 parentId 指定其在既有层级中的父标签（或 null 作为新根）。不得修改已有标签或已有事件。',
   'relationship 的 target 必须是本轮实际登场、已建档或由 newNpcs 新建的人物姓名；未登场对象一律用 fact。',
   'conflictKeys 必须从提供的受控词表中选择（可为空数组），不得造新词。',
-  '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[], "relatedCharacters": string[], "cause": string, "conditions": string[]}], "newNpcs": [{"name": string, "gender": string, "age": number, "personality": string, "abilities": {"<维度id>": number}, "assets": string[]}]}。'
+  '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[], "relatedCharacters": string[], "cause": string, "conditions": string[], "contextProfile": {六轴}, "outcomeProfile": {六轴}, "labels": string[], "effects": {"<维度id>": integer}}], "newLabels": [{"id": string, "name": string, "parentId": string | null}], "newNpcs": [{"name": string, "gender": string, "age": number, "personality": string, "abilities": {"<维度id>": number}, "assets": string[]}]}。'
 ].join('\n')
 
 export interface GenerationPromptContext {
@@ -34,9 +39,12 @@ export interface GenerationPromptContext {
   protagonist: Snapshot['protagonist']
   npcs: Snapshot['npcs']
   relationships: Snapshot['relationships']
-  recentHistory: string[]
+  /** 全部已保存历史与历次玩家输入：不按最近条数截断 */
+  history: Snapshot['history']
+  declarations: { text: string; madeAtGameTimeYears: number }[]
   world: string
   knownConflictKeys: { key: string; meaning: string }[]
+  eventLabels: EventLabel[]
   dimensions: { id: string; name: string }[]
 }
 
@@ -48,7 +56,6 @@ export function generationPrompt(context: GenerationPromptContext): { system: st
       generateDerivedEvents: context.generateDerivedEvents,
       completionSide: context.completionSide,
       intent: context.input?.text ?? null,
-      constraints: context.input?.constraints ?? [],
       determinedOutcome: context.success,
       fixedCheck: context.p === null ? null : { p: context.p, r: context.r },
       gameTimeYears: context.gameTimeYears,
@@ -56,19 +63,29 @@ export function generationPrompt(context: GenerationPromptContext): { system: st
       protagonist: context.protagonist,
       npcs: context.npcs,
       relationships: context.relationships,
-      recentHistory: context.recentHistory,
+      history: context.history,
+      declarations: context.declarations,
       world: context.world,
       knownConflictKeys: context.knownConflictKeys,
-      dimensions: context.dimensions
+      eventLabels: context.eventLabels,
+      dimensions: context.dimensions,
+      effectsTemplate: Object.fromEntries(context.dimensions.map((dimension) => [dimension.id, 0]))
     }
   }
 }
 
+export interface GenerationKnowledge {
+  conflictKeys: string[]
+  labels: EventLabel[]
+  dimensionIds: string[]
+}
+
 export function parseGenerationResult(
   raw: unknown,
-  knownKeys: string[],
+  known: GenerationKnowledge,
   requireCurrentEvent: boolean
 ): GenerationDraft {
+  const knownKeys = known.conflictKeys
   if (!raw || typeof raw !== 'object') throw new LlmError('生成结果不是对象')
   const value = raw as Record<string, unknown>
   let currentEvent: { text: string; conflictKeys: string[] } | null = null
@@ -107,6 +124,14 @@ export function parseGenerationResult(
     }
   })
   if (!Array.isArray(value.derivedEvents)) throw new LlmError('生成结果缺少衍生事件数组')
+  const newLabels = value.newLabels === undefined ? [] : value.newLabels
+  let staticContext: Parameters<typeof validateStaticData>[1]
+  try {
+    const library = validateLabelLibrary([...known.labels, ...(newLabels as unknown[])])
+    staticContext = { labels: library, dimensionIds: known.dimensionIds }
+  } catch (error) {
+    throw new LlmError(`生成的新标签不合法：${error instanceof Error ? error.message : String(error)}`)
+  }
   const derivedEvents = value.derivedEvents.map((item) => {
     if (!item || typeof item !== 'object') throw new LlmError('衍生事件不是对象')
     const derived = item as Record<string, unknown>
@@ -125,12 +150,19 @@ export function parseGenerationResult(
     if (!Array.isArray(derived.conditions) || derived.conditions.some((key) => typeof key !== 'string')) {
       throw new LlmError(`衍生事件「${derived.text}」缺少适用条件`)
     }
+    let staticData: ReturnType<typeof validateStaticData>
+    try {
+      staticData = validateStaticData(derived, staticContext, `衍生事件「${derived.text}」`)
+    } catch (error) {
+      throw new LlmError(error instanceof ValidationError ? error.message : String(error))
+    }
     return {
       text: derived.text,
       conflictKeys: derived.conflictKeys as string[],
       relatedCharacters: derived.relatedCharacters as string[],
       cause: derived.cause,
-      conditions: derived.conditions as string[]
+      conditions: derived.conditions as string[],
+      ...staticData
     }
   })
   if (!Array.isArray(value.newNpcs)) throw new LlmError('生成结果缺少新人物数组')
@@ -156,7 +188,7 @@ export function parseGenerationResult(
       assets: npc.assets as string[]
     }
   })
-  return { currentEvent, effects, derivedEvents, newNpcs }
+  return { currentEvent, effects, derivedEvents, newLabels: newLabels as EventLabel[], newNpcs }
 }
 
 export function knownConflictKeys(catalog: EventDescriptor[]): { key: string; meaning: string }[] {
@@ -169,9 +201,6 @@ export function knownConflictKeys(catalog: EventDescriptor[]): { key: string; me
   return [...keys.entries()].map(([key, meaning]) => ({ key, meaning }))
 }
 
-export function historyTexts(snapshot: Snapshot, count: number): string[] {
-  return snapshot.history.slice(-count).map((entry) => entry.text)
-}
 
 export function worldGenerationPrompt(context: {
   previousWorld: string
@@ -182,7 +211,8 @@ export function worldGenerationPrompt(context: {
       '你是人生模拟游戏的世界生成器。',
       '基于已提交的人生结果，生成一个完整的新世界文本版本：社会、地区、组织与环境的整体描述。',
       '世界文本只是准备内容，不直接改变主角的资产、关系或经历。',
-      '只输出 JSON：{"text": string}。'
+      '同时给出供判断模型比较与画像使用的简短摘要 summary，概括社会环境与主要变化，不替代完整文本。',
+      '只输出 JSON：{"text": string, "summary": string}。'
     ].join('\n'),
     user: { worldGeneration: true, previousWorld: context.previousWorld, sourceSummary: context.sourceSummary }
   }

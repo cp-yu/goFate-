@@ -1,11 +1,13 @@
-import { validateBirthConfig, validateEventDescriptor, validateRuleConfig } from '../shared/schema.ts'
-import type { CreationConfig, EventDescriptor, RuleConfig, SaveDocument } from '../shared/types.ts'
+import { deriveSummary, validateBirthConfig, validateEventDescriptor, validateLabelLibrary, validateRuleConfig } from '../shared/schema.ts'
+import type { CreationConfig, EventDescriptor, EventLabel, RuleConfig, SaveDocument } from '../shared/types.ts'
 import { buildInitialSnapshot } from './state.ts'
 
 export interface CreateLifeInput {
   config: CreationConfig
   rules: RuleConfig
   events: EventDescriptor[]
+  /** 事件标签层级：随本局持久化，事件标签必须引用其中条目 */
+  labels: EventLabel[]
   idGen: () => string
   now?: () => Date
   /** 创建时导入的世界文本：成为本局第一个生效版本；缺省使用默认世界 */
@@ -26,7 +28,9 @@ export function createLifeDocument(input: CreateLifeInput): SaveDocument {
   if (rules.dimensions.length === 0) {
     throw Object.assign(new Error('规则配置必须声明至少一个能力维度'), { code: 'invalid_config' })
   }
-  const events = input.events.map((event) => validateEventDescriptor(event))
+  const labels = validateLabelLibrary(input.labels)
+  const dimensionIds = rules.dimensions.map((dimension) => dimension.id)
+  const events = input.events.map((event) => validateEventDescriptor(event, { labels, dimensionIds }))
   const now = (input.now ?? (() => new Date()))()
   const createdAt = now.toISOString()
   const nodeId = input.idGen()
@@ -50,7 +54,9 @@ export function createLifeDocument(input: CreateLifeInput): SaveDocument {
     worldVersions: [
       {
         worldVersionId,
-        text: input.worldText?.trim() ? input.worldText : rules.startWorld.text,
+        ...(input.worldText?.trim()
+          ? { text: input.worldText, summary: deriveSummary(input.worldText) }
+          : { text: rules.startWorld.text, summary: rules.startWorld.summary }),
         sourceBranchId: saveId,
         sourceNodeId: nodeId,
         createdAt,
@@ -73,6 +79,7 @@ export function createLifeDocument(input: CreateLifeInput): SaveDocument {
       }
     ],
     eventCatalog: events,
+    eventLabels: input.labels.map((label) => ({ ...label })),
     pendingRound: null
   }
   return document

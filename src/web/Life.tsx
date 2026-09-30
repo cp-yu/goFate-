@@ -17,7 +17,6 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
   const [detail, setDetail] = useState<RestorePointView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [intent, setIntent] = useState('')
-  const [constraints, setConstraints] = useState('')
   const [granularityId, setGranularityId] = useState('')
   const [totalId, setTotalId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -90,12 +89,10 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
     try {
       await api.advance(branchId, {
         text: withIntent ? intent : undefined,
-        constraints: withIntent && constraints.trim() ? constraints.split(/[,，;；]/).map((item) => item.trim()).filter(Boolean) : undefined,
         timespanId: granularityId,
         totalTimespanId: totalId
       })
       setIntent('')
-      setConstraints('')
       await refresh()
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : '推进失败')
@@ -198,21 +195,12 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
           </>
         )}
         <label>
-          期待（自然语言）
+          期待与限制（自然语言）
           <textarea
             value={intent}
             disabled={!canIntervene || busy}
-            placeholder={canIntervene ? '这段时间想做什么？' : '观察期内（9 岁前）不能介入'}
+            placeholder={canIntervene ? '这段时间想做什么？有什么限制也一并写下，例如：开一家小店，但不能借债' : '观察期内（9 岁前）不能介入'}
             onChange={(event) => setIntent(event.target.value)}
-          />
-        </label>
-        <label>
-          限制（可选）
-          <input
-            value={constraints}
-            disabled={!canIntervene || busy}
-            placeholder="例如：不能借债"
-            onChange={(event) => setConstraints(event.target.value)}
           />
         </label>
         <div className="advance-buttons">
@@ -260,6 +248,16 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
       <div className="history">
         <h3>人生历史（只读）</h3>
         <Timeline history={history} onView={setDetail} />
+        {state.declarations.length > 0 && (
+          <ul className="declarations">
+            {state.declarations.map((declaration, index) => (
+              <li className="declaration" key={index}>
+                <span className="age font-mono">{declaration.madeAtGameTimeYears} 岁</span> 想要：{declaration.text}
+                {declaration.legacyLimits.length > 0 && <span className="legacy-limits">（当时的限制：{declaration.legacyLimits.join('、')}）</span>}
+              </li>
+            ))}
+          </ul>
+        )}
         {detail && (
           <div className="history-detail">
             <h4>{detail.gameTimeYears} 岁时的记录</h4>

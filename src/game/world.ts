@@ -12,7 +12,7 @@ export interface WorldTriggerRequest {
   branchId: string
   sourceNodeId: string
   ownerSession: string
-  generate: () => Promise<{ text: string }>
+  generate: () => Promise<{ text: string; summary: string }>
 }
 
 export interface WorldPersistence {
@@ -53,6 +53,7 @@ export class WorldTaskManager {
               {
                 worldVersionId,
                 text: result.text,
+                summary: result.summary,
                 sourceBranchId: request.branchId,
                 sourceNodeId: request.sourceNodeId,
                 createdAt: new Date().toISOString(),

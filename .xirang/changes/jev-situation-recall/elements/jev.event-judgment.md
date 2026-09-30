@@ -4,15 +4,15 @@ entity: element-declaration
 identity: jev.event-judgment
 kind: c4.code
 parent: jev.judgment
-title: 事件前提与权重判断
-definition: 事件前提与权重判断是 Jev 组件内把首轮画像和程序召回结果转为第二轮有限 Choice 的代码细节，表达自主与玩家双侧候选以及世界摘要选择；不调用 LLM、不投骰或写入存档。
+title: 两阶段事件判断问题
+definition: 两阶段事件判断问题是 Jev 组件内把首轮画像和程序召回结果转为第二轮有限 Choice 的代码细节，表达自主与玩家双侧候选以及世界摘要选择；不调用 LLM、不投骰或写入存档。
 ---
 
 ## MODIFIED Sections
 
 ### Section: Business Logic
 
-事件前提与权重判断 SHALL 构造两阶段的事件问题，而非为全量候选逐项询问发生前提、权重和能力贡献。首轮构造当前处境画像；有玩家输入时构造成功、失败结果画像和原意图 P。程序在首轮返回后执行画像检索。
+两阶段事件判断问题 SHALL 构造两阶段的事件问题，而非为全量候选逐项询问发生前提、权重和能力贡献。首轮构造当前处境画像；有玩家输入时构造成功、失败结果画像和原意图 P。程序在首轮返回后执行画像检索。
 
 第二轮 SHALL 为无输入轮构造包含至多 K 个候选与 `no_event` 的 Choice；为玩家轮构造成功、失败各自包含至多 K 个候选与 `no_match` 的 Choice。每个候选显示事件原文、适用条件、相关人物、缘起和是否为 `labelFallback`。第二轮问题使用完整当前世界和完整状态，不要求或消费逐候选能力贡献答案。
 

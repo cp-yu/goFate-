@@ -2,10 +2,8 @@ import type { ProviderConfig } from '../server/config.ts'
 import type { JevAnswer, JevPort, JevQuestion } from './ports.ts'
 import { JevError } from './ports.ts'
 
-const MAX_OPTIONS_PER_CHOICE = 255
-
-// choice 分布允许的归一误差：模型对大量选项（上限 255）取整必然产生漂移，
-// 0.001 会把正常取整误判为垃圾；下游抽样按相对权重归一，此门仅拦截整体失真的分布。
+// choice 分布允许的归一误差：模型对大量选项取整必然产生漂移，
+// 0.001 会把正常取整误判为垃圾；此门仅拦截整体失真的分布。
 const PROBABILITY_TOLERANCE = 0.05
 
 // 瞬态失败（网络抖动/429/5xx）重试：供应商连接不稳定不应直接杀死整轮模拟。
@@ -132,5 +130,3 @@ function validateAnswers(raw: RawResponse, questions: JevQuestion[]): Record<str
   }
   return result
 }
-
-export { MAX_OPTIONS_PER_CHOICE }

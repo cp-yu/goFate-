@@ -4,15 +4,15 @@ import { stat } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { createLifeDocument } from '../game/creation.ts'
 import { copyLife } from '../game/branches.ts'
-import { getSnapshot, recordTitle } from '../game/state.ts'
+import { declarationViews, getSnapshot, recordTitle } from '../game/state.ts'
 import { runAdvanceRequest, retryRound, describePending, RoundError, type RoundEnvironment } from '../game/round.ts'
 import { cryptoRandomSource } from '../game/random.ts'
 import { TypeSafeJev } from '../ai/jev.ts'
 import { ChatCompletionsLlm } from '../ai/llm.ts'
 import { JevError, LlmError } from '../ai/ports.ts'
 import type { JevPort, LlmPort } from '../ai/ports.ts'
-import { assertSafeId, requireStringArray, validateBirthConfig } from '../shared/schema.ts'
-import type { BranchState, EventDescriptor, EventPools, RestorePointInfo, RuleConfig, SaveDocument } from '../shared/types.ts'
+import { assertSafeId, validateBirthConfig } from '../shared/schema.ts'
+import type { BranchState, EventDescriptor, EventLabel, EventPools, RestorePointInfo, RuleConfig, SaveDocument } from '../shared/types.ts'
 import type { SaveRepository } from '../storage/saves.ts'
 import { AuthError, parseCookies, SessionStore, SESSION_COOKIE, WRITE_COOKIE } from './session.ts'
 import type { AppConfig } from './config.ts'
@@ -29,6 +29,7 @@ export interface AppDeps {
   sessions: SessionStore
   rules: RuleConfig
   events: EventDescriptor[]
+  labels: EventLabel[]
   eventPools?: EventPools
   idGen?: () => string
   now?: () => Date
@@ -194,6 +195,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         config: validateBirthConfig(body.config, deps.rules),
         rules: deps.rules,
         events: deps.events,
+        labels: deps.labels,
         idGen,
         now: deps.now,
         worldText: typeof body.worldText === 'string' && body.worldText.trim() !== '' ? body.worldText : undefined
@@ -253,13 +255,12 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       }
       const body = (await readBody(request)) as Record<string, unknown>
       for (const key of Object.keys(body)) {
-        if (!['text', 'constraints', 'timespanId', 'totalTimespanId'].includes(key)) {
+        if (!['text', 'timespanId', 'totalTimespanId'].includes(key)) {
           throw new HttpError(400, 'invalid_field', `推进请求不接受字段：${key}`)
         }
       }
       const text = typeof body.text === 'string' ? body.text : ''
       if (text.length > 2000) throw new HttpError(400, 'invalid_field', '意图文本过长')
-      const constraints = body.constraints === undefined ? [] : requireStringArray(body.constraints, '限制')
       const timespanId = typeof body.timespanId === 'string' ? body.timespanId : ''
       if (!deps.rules.timespans.some((option) => option.id === timespanId)) {
         throw new HttpError(400, 'invalid_field', '未知时间跨度')
@@ -272,7 +273,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       try {
         const env = roundEnvironment(branchId)
         env.onCommit = (committed) => afterCommit(branchId, committed, session.sessionId)
-        result = await runAdvanceRequest(document, { text, constraints, timespanId, totalTimespanId }, env)
+        result = await runAdvanceRequest(document, { text, timespanId, totalTimespanId }, env)
       } catch (error) {
         if ((error as { code?: unknown }).code === 'invalid_field') {
           sendJson(response, 400, { error: { code: 'invalid_field', message: (error as Error).message } })
@@ -347,9 +348,9 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       const { sessionId, token } = credentialsOf(request)
       deps.sessions.assertCanWrite(sessionId, token, branchId)
       const body = await readBody(request)
-      const events = parseEventFile(body)
-      const result = await deps.repository.update(branchId, (current) => importEvents(current, events, idGen).document)
-      sendJson(response, 200, { branchId, imported: events.length, catalogSize: result.eventCatalog.length })
+      const file = parseEventFile(body)
+      const result = await deps.repository.update(branchId, (current) => importEvents(current, file, idGen).document)
+      sendJson(response, 200, { branchId, imported: file.events.length, catalogSize: result.eventCatalog.length })
       return
     }
 
@@ -414,6 +415,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         currentNodeId: document.currentNodeId,
         gameTimeYears: snapshot.protagonist.age,
         snapshot,
+        declarations: declarationViews(snapshot),
         currentWorldText: previousWorldText(document, document.currentNodeId),
         pending: document.pendingRound ? { phase: document.pendingRound.phase, error: document.pendingRound.error } : null
       }
@@ -469,11 +471,14 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
         generate: async () => {
           const prompt = worldGenerationPrompt({ previousWorld, sourceSummary })
           const raw = await new ChatCompletionsLlm(deps.config.llm!).completeJson(prompt.system, prompt.user)
-          const text = (raw as { text?: unknown }).text
-          if (typeof text !== 'string' || text.trim() === '') {
+          const result = raw as { text?: unknown; summary?: unknown }
+          if (typeof result.text !== 'string' || result.text.trim() === '') {
             throw new LlmError('世界生成缺少文本')
           }
-          return { text }
+          if (typeof result.summary !== 'string' || result.summary.trim() === '') {
+            throw new LlmError('世界生成缺少摘要')
+          }
+          return { text: result.text, summary: result.summary }
         }
       })
       .then(() => {
@@ -493,6 +498,9 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       jev: deps.config.typeSafeApi ? new TypeSafeJev(deps.config.typeSafeApi) : unconfiguredJev,
       llm: deps.config.llm ? new ChatCompletionsLlm(deps.config.llm) : unconfiguredLlm,
       random: cryptoRandomSource(),
+      recallRandom: cryptoRandomSource(),
+      recallK: deps.config.recallK,
+      maxRequestChars: deps.config.maxRequestChars,
       idGen: () => globalThis.crypto.randomUUID(),
       now: () => new Date(),
       persist

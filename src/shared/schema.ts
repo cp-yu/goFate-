@@ -1,10 +1,13 @@
 import type {
   BirthConfig,
-  BuffDefinition,
   CompletedNode,
   EventPools,
   EventDescriptor,
+  EventLabel,
+  EventStaticData,
   PendingRound,
+  ProfileAxis,
+  RangeProfile,
   RuleConfig,
   SaveDocument,
   Snapshot
@@ -82,10 +85,6 @@ export function validateRuleConfig(value: unknown): RuleConfig {
     requireString(buff.description, 'Buff 描述')
   }
   requireInt(value.desireMax, '心想事成度上限', 1, 100)
-  const deltas = value.contributionDeltas
-  if (!Array.isArray(deltas) || deltas.length < 2 || deltas.length > 10 || deltas.some((item) => typeof item !== 'number' || !Number.isInteger(item))) {
-    throw new ValidationError('invalid_field', '贡献等级映射必须是有序整数数组（2–10 项）')
-  }
   if (!Array.isArray(value.timespans)) throw new ValidationError('invalid_field', '时间跨度必须是数组')
   for (const timespan of value.timespans) {
     if (!isRecord(timespan)) throw new ValidationError('invalid_field', '时间跨度必须是对象')
@@ -93,12 +92,10 @@ export function validateRuleConfig(value: unknown): RuleConfig {
     requireString(timespan.name, '时间跨度名称')
     requireInt(timespan.years, '时间跨度年数', 1, 100)
   }
-  if (typeof value.eventEligibilityThreshold !== 'number' || !Number.isFinite(value.eventEligibilityThreshold) || value.eventEligibilityThreshold < 0 || value.eventEligibilityThreshold > 1) {
-    throw new ValidationError('invalid_field', '事件发生前提阈值必须是 0 到 1 之间的数值')
-  }
   if (!isRecord(value.startWorld)) throw new ValidationError('invalid_field', '起始世界必须是对象')
   assertSafeId(value.startWorld.id, '起始世界 id')
   requireString(value.startWorld.text, '起始世界描述')
+  requireString(value.startWorld.summary, '起始世界摘要')
   return value as unknown as RuleConfig
 }
 
@@ -191,7 +188,7 @@ function validateNode(value: unknown, document: SaveDocumentShape, seen: Map<str
   return node
 }
 
-export function validateSaveDocument(value: unknown): SaveDocument {
+export function validateSaveDocument(value: unknown, options: { allowCompat?: boolean } = {}): SaveDocument {
   if (!isRecord(value)) throw new ValidationError('invalid_format', '存档必须是 JSON 对象')
   if (value.formatVersion !== 1) {
     throw new ValidationError('unsupported_format', `不支持的存档格式版本 ${String(value.formatVersion)}`)
@@ -214,6 +211,7 @@ export function validateSaveDocument(value: unknown): SaveDocument {
     const worldVersionId = assertSafeId(world.worldVersionId, '世界版本 id')
     if (worldIds.has(worldVersionId)) throw new ValidationError('reference', `世界版本 ${worldVersionId} 重复`)
     requireString(world.text, '世界文本')
+    requireString(world.summary, `世界 ${worldVersionId} 摘要`)
     assertSafeId(world.sourceBranchId, '世界来源分支')
     assertSafeId(world.sourceNodeId, '世界来源节点')
     requireString(world.createdAt, '世界创建时间')
@@ -222,9 +220,15 @@ export function validateSaveDocument(value: unknown): SaveDocument {
   }
   const catalog = value.eventCatalog
   if (!Array.isArray(catalog)) throw new ValidationError('invalid_field', '事件目录必须是数组')
+  const labels = validateLabelLibrary(value.eventLabels)
+  const staticContext: StaticContext = {
+    labels,
+    dimensionIds: Array.isArray(value.nodes) ? saveDimensionIds(value as unknown as SaveDocument) : [],
+    allowCompat: options.allowCompat === true
+  }
   const catalogIds = new Set<string>()
   for (const event of catalog) {
-    const descriptor = validateEventDescriptor(event)
+    const descriptor = validateEventDescriptor(event, staticContext)
     if (catalogIds.has(descriptor.eventId)) {
       throw new ValidationError('reference', `事件 ${descriptor.eventId} 重复`)
     }
@@ -254,7 +258,7 @@ export function validateSaveDocument(value: unknown): SaveDocument {
   return value as unknown as SaveDocument
 }
 
-export function validateEventDescriptor(value: unknown): EventDescriptor {
+export function validateEventDescriptor(value: unknown, context?: StaticContext): EventDescriptor {
   if (!isRecord(value)) throw new ValidationError('invalid_field', '事件描述必须是对象')
   const eventId = assertSafeId(value.eventId, '事件 id')
   requireString(value.text, '事件文本')
@@ -262,6 +266,7 @@ export function validateEventDescriptor(value: unknown): EventDescriptor {
   if (value.source !== 'sample' && value.source !== 'derived' && value.source !== 'imported' && value.source !== 'remake') {
     throw new ValidationError('invalid_field', `事件 ${eventId} 来源不合法`)
   }
+  if (context) validateStaticData(value, context, `事件 ${eventId} `)
   return value as unknown as EventDescriptor
 }
 
@@ -284,24 +289,162 @@ export function validateEventPools(value: unknown, catalogIds: ReadonlySet<strin
   return result as EventPools
 }
 
-export function validateBuffDefinition(value: unknown, rules: RuleConfig): BuffDefinition {
-  if (!isRecord(value)) throw new ValidationError('invalid_field', 'Buff 定义必须是对象')
-  assertSafeId(value.id, 'Buff id')
-  requireString(value.name, 'Buff 名称')
-  requireString(value.description, 'Buff 描述')
-  if (value.adjustments !== undefined) {
-    if (!isRecord(value.adjustments)) throw new ValidationError('invalid_field', 'Buff 能力调整必须是对象')
-    const dimensionIds = new Set(rules.dimensions.map((dimension) => dimension.id))
-    for (const [dimensionId, amount] of Object.entries(value.adjustments)) {
-      if (!dimensionIds.has(dimensionId)) {
-        throw new ValidationError('invalid_field', `Buff 调整引用未知能力维度：${dimensionId}`)
-      }
-      if (typeof amount !== 'number' || !Number.isInteger(amount)) {
-        throw new ValidationError('invalid_field', `Buff 调整 ${dimensionId} 必须是整数`)
-      }
+
+export const PROFILE_AXES: readonly ProfileAxis[] = ['stage', 'capability', 'resources', 'relations', 'pressure', 'change']
+export const AXIS_MAX = 10
+
+/** 校验标签库：id 唯一、父引用存在且无环；返回按 id 索引的标签 */
+export function validateLabelLibrary(value: unknown): Map<string, EventLabel> {
+  if (!Array.isArray(value)) throw new ValidationError('invalid_field', '标签层级必须是数组')
+  const labels = new Map<string, EventLabel>()
+  for (const item of value) {
+    if (!isRecord(item)) throw new ValidationError('invalid_field', '标签必须是对象')
+    const id = assertSafeId(item.id, '标签 id')
+    if (labels.has(id)) throw new ValidationError('reference', `标签 ${id} 重复`)
+    requireString(item.name, `标签 ${id} 名称`)
+    if (item.parentId !== null) assertSafeId(item.parentId, `标签 ${id} 父标签`)
+    labels.set(id, item as unknown as EventLabel)
+  }
+  for (const label of labels.values()) {
+    const seen = new Set<string>([label.id])
+    let parentId = label.parentId
+    while (parentId !== null) {
+      const parent = labels.get(parentId)
+      if (!parent) throw new ValidationError('reference', `标签 ${label.id} 的父标签 ${parentId} 不存在`)
+      if (seen.has(parentId)) throw new ValidationError('reference', `标签 ${label.id} 的父链成环`)
+      seen.add(parentId)
+      parentId = parent.parentId
     }
   }
-  if (value.sourceRef !== undefined) requireString(value.sourceRef, 'Buff 来源引用')
-  return value as unknown as BuffDefinition
+  return labels
 }
 
+/** 标签及其全部祖先（由持久化父引用推导） */
+export function labelLineage(labels: ReadonlyMap<string, EventLabel>, id: string): string[] {
+  const lineage: string[] = []
+  for (let cursor: string | null = id; cursor !== null; cursor = labels.get(cursor)?.parentId ?? null) {
+    lineage.push(cursor)
+  }
+  return lineage
+}
+
+export interface StaticContext {
+  labels: ReadonlyMap<string, EventLabel>
+  dimensionIds: readonly string[]
+  allowCompat?: boolean
+}
+
+export function validateRangeProfile(value: unknown, label: string): RangeProfile {
+  if (!isRecord(value)) throw new ValidationError('invalid_field', `${label}缺失`)
+  for (const axis of PROFILE_AXES) {
+    const range = value[axis]
+    if (range === null) continue
+    if (
+      !Array.isArray(range) ||
+      range.length !== 2 ||
+      range.some((bound) => typeof bound !== 'number' || !Number.isInteger(bound) || bound < 0 || bound > AXIS_MAX) ||
+      range[0] > range[1]
+    ) {
+      throw new ValidationError('invalid_field', `${label}的 ${axis} 必须是不限或 0–${AXIS_MAX} 内的有效整数区间`)
+    }
+  }
+  return value as unknown as RangeProfile
+}
+
+/** leafOnly：新写入事件须引用当前叶子；已持久化目录在标签库生长后只校验引用与最具体集合 */
+export function validateLeafLabels(value: unknown, labels: ReadonlyMap<string, EventLabel>, label: string, leafOnly = true): string[] {
+  const ids = requireStringArray(value, label)
+  const parents = new Set([...labels.values()].map((item) => item.parentId))
+  for (const id of ids) {
+    if (!labels.has(id)) throw new ValidationError('reference', `${label}引用了不存在的标签 ${id}`)
+    if (leafOnly && parents.has(id)) throw new ValidationError('invalid_field', `${label}须引用叶子标签：${id} 仍有子标签`)
+  }
+  if (new Set(ids).size !== ids.length) throw new ValidationError('invalid_field', `${label}包含重复标签`)
+  for (const id of ids) {
+    const ancestors = labelLineage(labels, id).slice(1)
+    const redundant = ids.find((other) => ancestors.includes(other))
+    if (redundant) {
+      throw new ValidationError('invalid_field', `${label}须只保存最具体标签：${redundant} 是 ${id} 的祖先`)
+    }
+  }
+  return ids
+}
+
+/** 校验可复用事件的静态数据；兼容事件仅在 allowCompat 时接受且必须是明确默认值 */
+export function validateStaticData(value: Record<string, unknown>, context: StaticContext, label: string): EventStaticData {
+  const contextProfile = validateRangeProfile(value.contextProfile, `${label}处境画像`)
+  const outcomeProfile = validateRangeProfile(value.outcomeProfile, `${label}结果画像`)
+  const labels = validateLeafLabels(value.labels, context.labels, `${label}标签`, true)
+  if (!isRecord(value.effects)) throw new ValidationError('invalid_field', `${label}能力效果缺失`)
+  const effects = value.effects
+  const keys = Object.keys(effects)
+  if (keys.length !== context.dimensionIds.length || context.dimensionIds.some((id) => !keys.includes(id))) {
+    throw new ValidationError('invalid_field', `${label}能力效果必须恰好覆盖全部能力维度`)
+  }
+  for (const [id, amount] of Object.entries(effects)) {
+    if (typeof amount !== 'number' || !Number.isInteger(amount)) {
+      throw new ValidationError('invalid_field', `${label}能力效果 ${id} 必须是整数`)
+    }
+  }
+  if (value.compat !== undefined) {
+    const isDefault =
+      value.compat === true &&
+      labels.length === 0 &&
+      PROFILE_AXES.every((axis) => contextProfile[axis] === null && outcomeProfile[axis] === null) &&
+      Object.values(effects).every((amount) => amount === 0)
+    if (!context.allowCompat || !isDefault) {
+      throw new ValidationError('invalid_field', `${label}不是可写入的兼容事件`)
+    }
+  } else if (labels.length === 0) {
+    throw new ValidationError('invalid_field', `${label}至少需要一个标签`)
+  }
+  return { contextProfile, outcomeProfile, labels, effects: effects as Record<string, number> }
+}
+
+export function deriveSummary(text: string): string {
+  const trimmed = text.trim()
+  return trimmed.length > 120 ? `${trimmed.slice(0, 120)}…` : trimmed
+}
+
+function openProfile(): RangeProfile {
+  return Object.fromEntries(PROFILE_AXES.map((axis) => [axis, null])) as RangeProfile
+}
+
+/** 读取旧存档：仅为整体缺失的新增字段填入明确兼容默认值；部分缺失留给严格校验拒绝 */
+export function normalizeLegacySave(value: unknown): unknown {
+  if (!isRecord(value)) return value
+  const document: Record<string, unknown> = { ...value }
+  if (document.eventLabels === undefined) document.eventLabels = []
+  if (Array.isArray(document.worldVersions)) {
+    document.worldVersions = document.worldVersions.map((world) =>
+      isRecord(world) && world.summary === undefined && typeof world.text === 'string'
+        ? { ...world, summary: deriveSummary(world.text) }
+        : world
+    )
+  }
+  const firstNode = Array.isArray(document.nodes) ? document.nodes[0] : undefined
+  const abilities = isRecord(firstNode) && isRecord(firstNode.snapshot) && isRecord(firstNode.snapshot.protagonist)
+    ? firstNode.snapshot.protagonist.abilities
+    : undefined
+  const dimensionIds = isRecord(abilities) ? Object.keys(abilities) : []
+  if (Array.isArray(document.eventCatalog)) {
+    document.eventCatalog = document.eventCatalog.map((event) =>
+      isRecord(event) && ['contextProfile', 'outcomeProfile', 'labels', 'effects'].every((key) => event[key] === undefined)
+        ? {
+            ...event,
+            contextProfile: openProfile(),
+            outcomeProfile: openProfile(),
+            labels: [],
+            effects: Object.fromEntries(dimensionIds.map((id) => [id, 0])),
+            compat: true
+          }
+        : event
+    )
+  }
+  return document
+}
+
+/** 存档能力维度集合：取出生节点主角能力键 */
+export function saveDimensionIds(document: Pick<SaveDocument, 'nodes'>): string[] {
+  return Object.keys(document.nodes[0]?.snapshot.protagonist.abilities ?? {})
+}

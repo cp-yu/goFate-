@@ -14,6 +14,8 @@ export interface AppConfig {
   webDist: string
   typeSafeApi: ProviderConfig | null
   llm: ProviderConfig | null
+  recallK: number
+  maxRequestChars: number
 }
 
 function pick(env: NodeJS.ProcessEnv, ...keys: string[]): string | undefined {
@@ -54,6 +56,11 @@ export function readDotEnv(path = '.env'): NodeJS.ProcessEnv {
   return values
 }
 
+function positiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? '', 10)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number.parseInt(env.PORT ?? '3000', 10),
@@ -71,6 +78,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       url: ['LLM_BASE_URL', 'llm_api_url'],
       model: ['LLM_MODEL', 'llm_model'],
       key: ['LLM_API_KEY', 'llm_api']
-    })
+    }),
+    recallK: positiveInt(env.RECALL_K, 32),
+    maxRequestChars: positiveInt(env.MAX_REQUEST_CHARS, 400_000)
   }
 }

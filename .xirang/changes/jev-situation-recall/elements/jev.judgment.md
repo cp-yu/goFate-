@@ -84,7 +84,7 @@ Jev 类型化判断 SHALL 对供应商请求的瞬态失败（连接失败、HTT
 
 #### Acceptance Case: 世界路由与事件路由独立
 
-- **WHEN** `needsWorldGeneration` 为真而当前事件生成为假
+- **WHEN** `needsWorldGeneration` 为真而本轮无需即时补全或衍生事件
 - **THEN** 本轮已有事件按常规路径处理，提交后单独启动后台世界生成，不为此额外生成当前事件
 
 #### Acceptance Case: 瞬态失败后重试成功

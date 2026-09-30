@@ -27,6 +27,10 @@ function snapshotOf(overrides: Partial<Snapshot>): Snapshot {
   }
 }
 
+function open() {
+  return { stage: null, capability: null, resources: null, relations: null, pressure: null, change: null }
+}
+
 interface MultiNodeFixture {
   document: SaveDocument
   nodeIds: [string, string, string]
@@ -44,6 +48,7 @@ function makeMultiNodeDocument(idGen: () => string): MultiNodeFixture {
   const worldVersion = (worldVersionId: string) => ({
     worldVersionId,
     text: `世界 ${worldVersionId}`,
+    summary: `摘要 ${worldVersionId}`,
     sourceBranchId: branchId,
     sourceNodeId: n1,
     createdAt,
@@ -82,9 +87,14 @@ function makeMultiNodeDocument(idGen: () => string): MultiNodeFixture {
       eventId,
       text: `事件 ${eventId}`,
       conflictKeys: [],
-      source: 'sample' as const
+      source: 'sample' as const,
+      contextProfile: open(),
+      outcomeProfile: open(),
+      labels: ['social'],
+      effects: { intellect: 0 }
     })),
-    pendingRound: { roundId: 'round-1', startNodeId: n3, phase: '判断', updatedAt: createdAt }
+    eventLabels: [{ id: 'life', name: '生活', parentId: null }, { id: 'social', name: '社交', parentId: 'life' }],
+    pendingRound: { roundId: 'round-1', startNodeId: n3, phase: '判断', updatedAt: createdAt } as never
   }
   return { document, nodeIds: [n1, n2, n3], worldIds: [w1, w2, w3], eventIds: [e1, e2, e3] }
 }
@@ -106,6 +116,7 @@ describe('载入副本只复制恢复点可达内容', () => {
     expect(copy.currentNodeId).toBe(copy.nodes[2]!.nodeId)
     expect(copy.nodes[2]!.gameTimeYears).toBe(6)
     expect(copy.pendingRound).toBeNull()
+    expect(copy.eventLabels).toEqual(source.eventLabels)
     expect(source).toEqual(validateSaveDocument(fixture.document))
   })
 
@@ -129,6 +140,7 @@ describe('载入副本只复制恢复点可达内容', () => {
     source.worldVersions.push({
       worldVersionId: 'w-late',
       text: '后来的世界',
+      summary: '后来的世界摘要',
       sourceBranchId: source.branchId,
       sourceNodeId: fixture.nodeIds[2],
       createdAt: '2030-06-01T00:00:00.000Z',
@@ -212,6 +224,90 @@ describe('无法解释的存档被明确拒绝', () => {
       const bytes = await readFile(`${dir}/badref.json`, 'utf8')
       expect(bytes).toBe(JSON.stringify(broken))
       await expect(repository.read('../escape')).rejects.toMatchObject({ code: 'invalid_id' })
+    })
+  })
+})
+
+describe('无效标签引用不能入库', () => {
+  it('越界轴、倒置区间、缺失标签、循环父链、不完整效果与非叶子标签都拒绝写入且文件不变', async () => {
+    await withTempDir(async (dir) => {
+      const repository = new SaveRepository(dir)
+      const fixture = makeMultiNodeDocument(deterministicIdGen('src'))
+      fixture.document.eventLabels.push({ id: 'work', name: '职业', parentId: 'life' })
+      fixture.document.eventCatalog[0] = { ...fixture.document.eventCatalog[0]!, labels: ['work'] }
+      await repository.create(fixture.document)
+      const path = `${dir}/${fixture.document.saveId}.json`
+      const before = await readFile(path, 'utf8')
+      const mutations: ((document: SaveDocument) => SaveDocument)[] = [
+        (d) => ({ ...d, eventCatalog: d.eventCatalog.map((e, i) => (i ? e : { ...e, contextProfile: { ...open(), stage: [0, 11] } })) }),
+        (d) => ({ ...d, eventCatalog: d.eventCatalog.map((e, i) => (i ? e : { ...e, outcomeProfile: { ...open(), change: [8, 3] } })) }),
+        (d) => ({ ...d, eventCatalog: d.eventCatalog.map((e, i) => (i ? e : { ...e, labels: ['ghost'] })) }),
+        (d) => ({ ...d, eventCatalog: d.eventCatalog.map((e, i) => (i ? e : { ...e, labels: ['life'] })) }),
+        (d) => ({ ...d, eventLabels: [{ id: 'life', name: '生活', parentId: 'loop' }, { id: 'loop', name: '环', parentId: 'life' }] }),
+        (d) => ({ ...d, eventCatalog: d.eventCatalog.map((e, i) => (i ? e : { ...e, effects: {} })) }),
+        (d) => ({ ...d, worldVersions: d.worldVersions.map((w, i) => (i ? w : { ...w, summary: '' })) })
+      ]
+      for (const mutate of mutations) {
+        await expect(repository.update(fixture.document.saveId, mutate)).rejects.toBeInstanceOf(ArchiveError)
+        expect(await readFile(path, 'utf8')).toBe(before)
+      }
+    })
+  })
+})
+
+describe('旧存档恢复不调用模型', () => {
+  it('缺少画像、标签层级与世界摘要的旧存档读为明确兼容默认值且不改写文件', async () => {
+    await withTempDir(async (dir) => {
+      const repository = new SaveRepository(dir)
+      const fixture = makeMultiNodeDocument(deterministicIdGen('old'))
+      const legacy = JSON.parse(JSON.stringify(fixture.document)) as Record<string, unknown>
+      delete legacy.eventLabels
+      legacy.worldVersions = (legacy.worldVersions as Record<string, unknown>[]).map(({ summary: _s, ...world }) => world)
+      legacy.eventCatalog = (legacy.eventCatalog as Record<string, unknown>[]).map(
+        ({ contextProfile: _c, outcomeProfile: _o, labels: _l, effects: _e, ...event }) => event
+      )
+      const raw = JSON.stringify(legacy)
+      await writeFile(`${dir}/${fixture.document.saveId}.json`, raw, 'utf8')
+      const restored = await repository.read(fixture.document.saveId)
+      expect(restored.eventLabels).toEqual([])
+      for (const event of restored.eventCatalog) {
+        expect(event).toMatchObject({ compat: true, labels: [], contextProfile: open(), outcomeProfile: open(), effects: { intellect: 0 } })
+      }
+      for (const world of restored.worldVersions) {
+        expect(world.summary.trim()).not.toBe('')
+        expect(world.text.startsWith(world.summary.replace(/…$/, ''))).toBe(true)
+      }
+      expect(await readFile(`${dir}/${fixture.document.saveId}.json`, 'utf8')).toBe(raw)
+    })
+  })
+})
+
+describe('静态工件跨重启保留', () => {
+  it('已校验的衍生事件、新标签与世界版本写入后，新仓储实例完整恢复', async () => {
+    await withTempDir(async (dir) => {
+      const fixture = makeMultiNodeDocument(deterministicIdGen('restart'))
+      await new SaveRepository(dir).create(fixture.document)
+      const derived = {
+        eventId: 'evt-derived',
+        text: '老顾客邀请合作',
+        conflictKeys: [],
+        source: 'derived' as const,
+        contextProfile: { ...open(), stage: [5, 7] as [number, number] },
+        outcomeProfile: { ...open(), relations: [6, 9] as [number, number] },
+        labels: ['market'],
+        effects: { intellect: 1 }
+      }
+      const world = { ...fixture.document.worldVersions[0]!, worldVersionId: 'w-new', text: '新世界全文', summary: '新世界摘要' }
+      await new SaveRepository(dir).update(fixture.document.saveId, (document) => ({
+        ...document,
+        eventLabels: [...document.eventLabels, { id: 'market', name: '集市', parentId: 'life' }],
+        eventCatalog: [...document.eventCatalog, derived],
+        worldVersions: [...document.worldVersions, world]
+      }))
+      const restored = await new SaveRepository(dir).read(fixture.document.saveId)
+      expect(restored.eventCatalog.find((event) => event.eventId === 'evt-derived')).toEqual(derived)
+      expect(restored.eventLabels).toContainEqual({ id: 'market', name: '集市', parentId: 'life' })
+      expect(restored.worldVersions.find((item) => item.worldVersionId === 'w-new')).toMatchObject({ text: '新世界全文', summary: '新世界摘要' })
     })
   })
 })

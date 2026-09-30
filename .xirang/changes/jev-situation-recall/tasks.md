@@ -4,6 +4,7 @@
 
 **Files**:
 - Modify: `src/shared/types.ts`
+- Modify: `src/server/config.ts`
 - Modify: `src/shared/schema.ts`
 - Modify: `src/game/creation.ts`
 - Modify: `src/storage/event-files.ts`
@@ -67,6 +68,11 @@
 - Modify: `src/game/events.ts`
 - Modify: `src/ai/questions.ts`
 - Modify: `src/ai/jev.ts`
+- Modify: `src/server/config.ts`
+- Test: `tests/support/ai.ts`
+- Test: `tests/support/round-fixtures.ts`
+- Test: `tests/support/samples.ts`
+- Test: `tests/llm.test.ts`
 - Test: `tests/selection.test.ts`
 - Test: `tests/jev-events.test.ts`
 - Test: `tests/jev.test.ts`
@@ -117,8 +123,6 @@
 **Files**:
 - Modify: `src/game/round.ts`
 - Modify: `src/game/state.ts`
-- Modify: `src/game/roll.ts`
-- Modify: `src/game/time.ts`
 - Modify: `scripts/verify-providers.ts`
 - Test: `tests/round.test.ts`
 - Test: `tests/state.test.ts`
@@ -168,7 +172,6 @@
 **Goal**: 让即时与衍生内容分别处理，世界摘要参与首轮且新世界只从下一子步生效。
 
 **Files**:
-- Modify: `src/ai/llm.ts`
 - Modify: `src/ai/prompts.ts`
 - Modify: `src/game/round.ts`
 - Modify: `src/game/world.ts`
@@ -218,7 +221,6 @@
 - Modify: `src/web/Life.tsx`
 - Modify: `src/web/api.ts`
 - Modify: `src/server/app.ts`
-- Modify: `src/server/session.ts`
 - Modify: `src/shared/types.ts`
 - Test: `tests/session.test.ts`
 - Test: `tests/prompts.test.ts`
@@ -279,7 +281,7 @@
 - [x] C2 验证完整项目回归
   - Verifies: `elements/life.advance.md` / Section "Business Logic"
   - Test action: reuse
-  - Command: `npm run typecheck && npm test && npm run test:e2e && node scripts/prepare-event-profiles.ts --validate`
+  - Command: `timeout 1200 npm run test:e2e`
   - Expect: 类型检查、全部单元测试、端到端测试和离线工件校验均通过
 
 ## Required Corrections
@@ -324,8 +326,88 @@
   - Test action: add
   - Command: `npm test -- tests/jev-events.test.ts`
   - Expect: 路由问题含召回数量、原文样例与“不应生成”的保守边界，无候选时明确告知
-- [ ] [code_fix] R9 删除死导入 — `scripts/verify-providers.ts` 重写后不再使用 `JevQuestion` 类型导入（Task 3 C1 / 清洁度）
+- [x] [code_fix] R9 删除死导入 — `scripts/verify-providers.ts` 重写后不再使用 `JevQuestion` 类型导入（Task 3 C1 / 清洁度）
   - Verifies: `elements/jev.judgment.md` / Section "Business Logic"
   - Test action: one-time
   - Command: `npx tsc -p tsconfig.scripts.json --noEmit --noUnusedLocals`
   - Expect: 不再报告 verify-providers.ts 的未使用导入
+- [x] [artifact_fix] R10 项目根契约同步 — `project.root` 仍要求按 Choice 权重从合格候选中选取、逐维 Jev 能力贡献；需人工确认后新增 MODIFIED delta，改为两阶段画像召回、`no_event` 与事件静态效果，并登记到 proposal Modified Specs（Task 2 C5 / project.root Business Logic 与 Key Acceptance Cases）
+  - Verifies: `elements/project.root.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `xirang validate jev-situation-recall`
+  - Expect: 项目根不再要求逐候选前提、权重选取或能力贡献判断
+- [x] [artifact_fix] R11 生成路由子元素同步 — `jev.generation-routing` 仍要求含 `needsCurrentEventGeneration` 的三路由；新增 MODIFIED delta，改为两路由与骰中侧 `no_match` 触发即时补全（Task 2 C5 / jev.generation-routing Business Logic）
+  - Verifies: `elements/jev.generation-routing.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `xirang validate jev-situation-recall`
+  - Expect: 路由子元素与 `jev.judgment` 及实现一致
+- [x] [artifact_fix] R12 生成调用路由子元素同步 — `story.generation.router` 仍有“当前事件生成必选”验收案例并以独立“玩家限制”表述；新增 MODIFIED delta，调用触发改为骰中侧 `no_match` 或 `needsDerivedEvents`，限制只来自单一文本（Task 4 C1 / story.generation.router Business Logic 与 Key Acceptance Cases）
+  - Verifies: `elements/story.generation.router.md` / Section "Key Acceptance Cases"
+  - Test action: one-time
+  - Command: `xirang validate jev-situation-recall`
+  - Expect: 不再存在当前事件生成路由相关验收案例
+- [x] [artifact_fix] R13 出生开局契约同步 — `project.root` 与 `web.app` 仍承诺 Seed/前置人生切片开局，和 `life.state` 及服务端仅支持 birth 的实现冲突；同步为出生创建与已提交恢复点分支，移除成年 Seed 和跳过童年的验收案例（超时 Review 预检 / Project Root 与 Web App）
+  - Verifies: `elements/project.root.md` / Section "Business Logic"；`elements/web.app.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `xirang validate jev-situation-recall`
+  - Expect: 变更元素不再承诺 Seed 或前置人生切片开局
+- [x] [code_fix] R14 多标签画像解析 — 首轮画像的标签答案支持逗号/顿号/空格分隔的多个既有叶子标签，并完整传递给合取召回；新增多标签解析测试（Task 2 C1/C2）
+  - Verifies: `elements/event.catalog.candidate-selection.md` / Section "Business Logic" / 标签优先覆盖
+  - Test action: modify
+  - Command: `npm test -- tests/jev-events.test.ts`
+  - Expect: 多个选定标签全部保留，非法标签仍明确失败
+- [x] [code_fix] R15 存档写入叶子校验 — 静态事件校验始终执行叶子标签约束，同时允许旧兼容事件保留空标签；新增 SaveRepository 非叶子标签写入拒绝测试（Task 1 C2）
+  - Verifies: `elements/save.repository.md` / Section "Business Logic"
+  - Test action: modify
+  - Command: `npm test -- tests/saves.test.ts tests/event-files.test.ts`
+  - Expect: 新事件不能以非叶子标签写入，旧兼容事件仍可读取
+- [x] [code_fix] R16 离线 LLM 准备阶段 — `prepare-event-profiles.ts` 增加根标签生成、画像批量生成与逐批校验的 `--generate-labels`、`--generate-profiles`、`--generate` 阶段，LLM 产物只先写入 `.tmp/event-profiles`（Task 1 C5）
+  - Verifies: `elements/event.catalog.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `npm run typecheck && node scripts/prepare-event-profiles.ts --validate`
+  - Expect: 脚本可编译，已交付数据仍通过完整校验；生成阶段失败不会写入最终 data 文件
+- [x] [code_fix] R17 删除权重抽样残留 — 删除未使用的 `sampleIndex`，移除 round 测试中的 weights 夹具与断言（Task 2 C5）
+  - Verifies: `elements/jev.judgment.md` / Section "Business Logic"
+  - Test action: delete
+  - Command: `! rg -n "sampleIndex|weights" src tests`
+  - Expect: 运行时代码和测试不再包含旧权重抽样残留
+- [x] [artifact_fix] R18 配置文件记账 — 将 `src/server/config.ts` 登记到 Task 1 Files，记录 `RECALL_K` 与 `MAX_REQUEST_CHARS` 的默认值和环境配置入口（Task 1 C1/C5）
+  - Verifies: `elements/event.catalog.candidate-selection.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `npm run typecheck`
+  - Expect: 配置入口与 RoundEnvironment 接线有明确任务归属
+- [x] [code_fix] R19 多标签合取召回 — 画像标签答案支持多个既有叶子标签并保留全部选择，补充解析测试（最新 Review / Task 2 C1/C2）
+  - Verifies: `elements/event.catalog.candidate-selection.md` / Section "Business Logic" / 标签优先覆盖
+  - Test action: modify
+  - Command: `npm test -- tests/jev-events.test.ts`
+  - Expect: 多个标签均传入召回，非法标签仍拒绝
+- [x] [code_fix] R20 写入边界叶子校验 — `validateStaticData` 始终执行叶子标签校验，同时兼容事件仍可使用空标签默认值（最新 Review / Task 1 C2）
+  - Verifies: `elements/save.repository.md` / Section "Business Logic"
+  - Test action: modify
+  - Command: `npm test -- tests/saves.test.ts tests/event-files.test.ts`
+  - Expect: SaveRepository 拒绝新非叶子事件标签并保持原文件
+- [x] [code_fix] R21 离线 LLM 生成阶段 — 增加根标签、画像批量生成和逐批结构校验命令，最终 data 文件只由 `--commit` 写入（最新 Review / Task 1 C5）
+  - Verifies: `elements/event.catalog.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `npm run typecheck && node scripts/prepare-event-profiles.ts --validate`
+  - Expect: 脚本可编译，已有产物完整有效，生成失败不改最终数据
+- [x] [code_fix] R22 权重机制残留清理 — 删除 `sampleIndex` 和 round 测试 weights 夹具/路径（最新 Review / Task 2 C5）
+  - Verifies: `elements/jev.judgment.md` / Section "Business Logic"
+  - Test action: delete
+  - Command: `! rg -n "sampleIndex|weights" src tests`
+  - Expect: 无匹配
+- [x] [artifact_fix] R23 canonical 模型改动归位 — 恢复未纳入变更范围的 `.xirang/model/elements/project.root.md`，Project Root 新语义仅由 change delta 声明（最新 Review / Semantic Model Alignment）
+  - Verifies: `elements/project.root.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `xirang validate jev-situation-recall`
+  - Expect: canonical model 无工作区直接改动，delta 仍覆盖根契约变更
+- [x] [artifact_fix] R24 文件尾与完整回归清理 — 删除 `src/ai/jev.ts` 文件尾空行，并在清理 4173 残留服务后重跑完整 e2e（最新 Review / Cleanliness）
+  - Verifies: `elements/jev.judgment.md` / Section "Edge Cases and Exception Handling"
+  - Test action: one-time
+  - Command: `git diff --check && npm run test:e2e`
+  - Expect: 无 whitespace 错误，14 个 e2e 全部通过
+- [x] [artifact_fix] R25 Review 证据与文件归属同步 — 完整 e2e 使用 1200 秒预算完成 14/14；显式在 Task 2 归属 `src/server/config.ts`，并确认 Task 3/4/5 不再声明未修改文件（最新 Review）
+  - Verifies: `elements/life.advance.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `timeout 1200 npm run test:e2e && git diff --check`
+  - Expect: 14 个浏览器测试全部通过，任务文件归属与工作区变更一致

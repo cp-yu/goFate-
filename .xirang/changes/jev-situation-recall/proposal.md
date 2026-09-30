@@ -33,6 +33,10 @@ None。
 - `play.session`: 接收统一玩家输入并保持服务端轮次边界。
 - `web.app`: 移除独立约束输入操作。
 - `web.play.presentation`: 呈现统一玩家输入与服务端结果。
+- `project.root`: 同步根契约中的两阶段画像召回、`no_event`、静态事件效果和世界下一子步生效语义。
+- `jev.generation-routing`: 移除当前事件生成路由，保留衍生事件、世界生成和采用侧 `no_match` 即时补全边界。
+- `story.generation.router`: 将结构化生成触发收敛为衍生事件路由或采用侧 `no_match`，并只传递单一自然语言玩家输入。
+- `src/server/config.ts`: 提供召回 K 与 Jev 请求体量上限的环境配置，默认值保持 32 与 400000。
 
 ### Architecture Source
 

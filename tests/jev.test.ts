@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { TypeSafeJev } from '../src/ai/jev.ts'
-import { askCandidateWeights, buildStateContext, successQuestion, worldQuestion } from '../src/ai/questions.ts'
+import { MAX_REQUEST_CHARS, buildJudgmentState, successQuestion, worldQuestion } from '../src/ai/questions.ts'
 import type { JevQuestion } from '../src/ai/ports.ts'
 import { startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, startTypeSafeFake, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeLlm, startTypeSafeFake, twoStageJev } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
-import { sampleRules } from './support/samples.ts'
-import type { EventDescriptor } from '../src/shared/types.ts'
 
 describe('TypeSafe 适配器请求与响应', () => {
   it('发送 state/model/questions 与 Bearer 头，按 id 取回答案', async () => {
@@ -93,104 +91,24 @@ describe('TypeSafe 适配器请求与响应', () => {
     const answer = { type: 'noul' as const, noul: 0.42, confidence: 0.9 }
     expect(answer.noul).toBe(0.42)
     expect(answer.confidence).not.toBe(answer.noul)
-    const short = JSON.stringify(successQuestion({ text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, 1).instructions)
-    const long = JSON.stringify(successQuestion({ text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }, 5).instructions)
+    const context = { buffs: [], desire: 40, desireMax: 100 }
+    const input = { text: '开工坊，但不能借债', timespanId: 'y1' }
+    const short = JSON.stringify(successQuestion(input, { ...context, timespanYears: 1 }).instructions)
+    const long = JSON.stringify(successQuestion(input, { ...context, timespanYears: 5 }).instructions)
+    expect(short).toContain('不能借债')
     expect(short).toContain('1 年')
     expect(long).toContain('5 年')
     expect(short).not.toBe(long)
   })
 })
 
-describe('候选超过单个 Choice 上限时覆盖全部候选', () => {
-  it('分组树覆盖 300 个候选且叶权重按路径组合', async () => {
-    const candidates: EventDescriptor[] = Array.from({ length: 300 }, (_, index) => ({
-      eventId: `evt-${String(index).padStart(3, '0')}`,
-      text: `事件 ${index}`,
-      conflictKeys: [],
-      source: 'sample' as const
-    }))
-    const fake = await startTypeSafeFake({
-      respond: (body) => {
-        const questionIds = Object.keys(body.questions)
-        if (questionIds.includes('weights.groups')) {
-          return {
-            payload: {
-              model: 'm',
-              answers: { 'weights.groups': { type: 'choice', choice: 'g0', probabilities: { g0: 0.6, g1: 0.4 }, confidence: 0.8 } }
-            }
-          }
-        }
-        const answers: Record<string, unknown> = {}
-        for (const id of questionIds.filter((item) => item !== 'weights.groups')) {
-          const criteria = (body.questions as Record<string, { criteria?: Record<string, unknown> }>)[id]!.criteria ?? {}
-          const optionIds = Object.keys(criteria as Record<string, unknown>)
-          const probabilities: Record<string, number> = {}
-          for (const optionId of optionIds) probabilities[optionId] = 1 / optionIds.length
-          answers[id] = { type: 'choice', choice: optionIds[0], probabilities, confidence: 0.7 }
-        }
-        return { payload: { model: 'm', answers } }
-      }
-    })
-    const jev = new TypeSafeJev({ url: fake.url, model: 'm', key: 'k' })
-    const weights = await askCandidateWeights({ protagonist: null } as never, jev, candidates)
-    expect(Object.keys(weights)).toHaveLength(300)
-    const total = Object.values(weights).reduce((sum, value) => sum + value, 0)
-    expect(total).toBeCloseTo(1, 5)
-    expect(weights['evt-000']).toBeCloseTo(0.6 / 255, 8)
-    expect(weights['evt-255']).toBeCloseTo(0.4 / 45, 8)
-    await fake.close()
-  })
-})
-
-describe('同请求问题独立、单批合并', () => {
-  it('判断批单次请求携带匹配、P、逐候选贡献与路由，贡献按被采用事件取用', async () => {
-    const document = roundDocument([
-      { eventId: 'evt-job', text: '项目', conflictKeys: [], source: 'sample' }
-    ])
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof scoreAnswer>> = {}
-      for (const question of questions) {
-        if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('evt-job', { 'evt-job': 1, no_match: 0 })
-        else if (question.id === 'success') result.success = { type: 'noul', noul: 0.8 }
-        else if (question.id === 'weights') result.weights = choiceAnswer('evt-job', { 'evt-job': 1 })
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
-      return result
-    })
-    const llm = new FakeLlm(() => ({ narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
-    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1, 0.5, 0.2]) })
-    const committed = await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
-    // 整轮仅一次 Jev 请求；玩家轮含匹配、P、逐候选贡献与路由
-    expect(jev.requests.length).toBe(1)
-    const firstIds = jev.requests[0]!.questions.map((question) => question.id)
-    expect(firstIds).toContain('match.success')
-    expect(firstIds).toContain('match.failure')
-    expect(firstIds).toContain('success')
-    expect(firstIds.some((id) => id.startsWith('contrib.evt-job.'))).toBe(true)
-    const contribQuestion = jev.requests[0]!.questions.find((question) => question.id.startsWith('contrib.evt-job.'))!
-    expect(JSON.stringify(contribQuestion.instructions)).toContain('项目')
-    // 玩家轮采用 evt-job，成功提交且贡献来自该候选答案
-    const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.check?.result).toBe('success')
-  })
-
+describe('两阶段判断语境', () => {
   it('原意图 P 问题携带开局 Buff 与心想事成度', async () => {
     const document = roundDocument([])
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, ReturnType<typeof choiceAnswer> | ReturnType<typeof noulAnswer>> = {}
-      for (const question of questions) {
-        if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
-        else if (question.id === 'success') result.success = noulAnswer(0.8)
-        else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(1)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
-      return result
-    })
-    const llm = new FakeLlm(() => ({ currentEvent: { text: '即兴事件', conflictKeys: [] }, narrative: '推进', effects: [], derivedEvents: [], newNpcs: [] }))
+    const jev = twoStageJev({ p: 0.8 })
+    const llm = new FakeLlm(() => ({ currentEvent: { text: '即兴事件', conflictKeys: [] }, effects: [], derivedEvents: [], newNpcs: [] }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.1]) })
-    await startRound(document, { text: '开工坊', constraints: [], timespanId: 'y1' }, env.env)
+    await startRound(document, { text: '开工坊', timespanId: 'y1' }, env.env)
     const successQuestionPayload = jev.requests[0]!.questions.find((question) => question.id === 'success')!
     const instructions = successQuestionPayload.instructions as Record<string, unknown>
     expect(Array.isArray(instructions.buffs)).toBe(true)
@@ -198,22 +116,36 @@ describe('同请求问题独立、单批合并', () => {
     expect(JSON.stringify(instructions)).toMatch(/Buff|心想事成度/)
   })
 
-  it('状态上下文携带主角、人物、关系、历史、声明、颗粒度与世界', () => {
+  it('世界问题以 ready 世界摘要比较', () => {
+    const question = worldQuestion([{ worldVersionId: 'w-b', text: '完整的荒漠商栈世界', summary: '荒漠商栈' }])
+    expect((question.criteria as Record<string, string>)['w-b']).toBe('荒漠商栈')
+  })
+})
+
+describe('历史不会静默截断', () => {
+  it('两次请求均携带全部历史与历次玩家输入，首轮用世界摘要、第二轮用完整世界', () => {
     const snapshot = roundDocument([]).nodes[0]!.snapshot
-    const state = buildStateContext(snapshot, '小城', 3)
-    expect(state.world).toBe('小城')
-    expect(state.granularityYears).toBe(3)
-    expect(state.protagonist.name).toBe('林晚')
-    expect(Array.isArray(state.npcs)).toBe(true)
-    expect(Array.isArray(state.relationships)).toBe(true)
-    expect(Array.isArray(state.recentHistory)).toBe(true)
-    expect(Array.isArray(state.recentDeclarations)).toBe(true)
+    snapshot.history = Array.from({ length: 40 }, (_, index) => ({ gameTimeYears: index, text: `第 ${index} 年的经历` }))
+    snapshot.declarations = Array.from({ length: 12 }, (_, index) => ({ text: `第 ${index} 次输入`, constraints: ['旧约束'], madeAtGameTimeYears: index }))
+    const world = { text: '完整世界全文', summary: '世界摘要' }
+    const profile = buildJudgmentState({ stage: 'profile', snapshot, world, granularityYears: 3, input: null })
+    const judgment = buildJudgmentState({ stage: 'judgment', snapshot, world, granularityYears: 3, input: null })
+    expect(profile.history).toHaveLength(40)
+    expect(profile.declarations).toHaveLength(12)
+    expect(JSON.stringify(profile.declarations)).not.toContain('旧约束')
+    expect(profile.world).toBe('世界摘要')
+    expect(judgment.world).toBe('完整世界全文')
+    expect(judgment.history).toHaveLength(40)
   })
 
-  it('世界问题携带完整文本，不截断', () => {
-    const long = '荒漠边缘的商栈与商队路线发生了显著变化，水源重新分布。'.repeat(10)
-    const question = worldQuestion([{ worldVersionId: 'w-b', text: long }])
-    const criteria = question.criteria as Record<string, string>
-    expect(criteria['w-b']).toBe(long)
+  it('超出服务能力时报告可重试体量错误并保留 pending，不截断后继续', async () => {
+    const document = roundDocument([])
+    document.nodes[0]!.snapshot.history = [{ gameTimeYears: 1, text: 'x'.repeat(MAX_REQUEST_CHARS) }]
+    const jev = twoStageJev()
+    const env = makeRoundEnvironment(document, { jev, random: sequenceRandom([]) })
+    const failure = await startRound(document, { timespanId: 'y1' }, env.env).catch((error: unknown) => error)
+    expect((failure as Error).message).toMatch(/超出服务能力，不进行截断/)
+    expect(jev.requests).toHaveLength(0)
+    expect(env.current().pendingRound).toMatchObject({ phase: '判断', error: expect.stringMatching(/超出服务能力/) })
   })
 })

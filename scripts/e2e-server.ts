@@ -10,6 +10,7 @@ import { SaveRepository } from '../src/storage/saves.ts'
 import { createLifeDocument } from '../src/game/creation.ts'
 import { validateBirthConfig, validateEventDescriptor, validateRuleConfig } from '../src/shared/schema.ts'
 import type { SaveDocument } from '../src/shared/types.ts'
+import type { EventProfileFile } from '../src/storage/event-files.ts'
 
 const port = 4173
 
@@ -46,9 +47,6 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
         if (id === 'success') {
           answers[id] = { type: 'noul', noul: control.noul }
           control.noul = 1
-        } else if (id === 'needsCurrentEventGeneration') {
-          const hasMatch = Object.keys(body.questions as Record<string, unknown>).some((key) => key === 'match')
-          answers[id] = { type: 'noul', noul: hasMatch ? 1 : 0 }
         } else if (id === 'needsDerivedEvents') {
           answers[id] = { type: 'noul', noul: 0 }
         } else if (question.type === 'score') {
@@ -102,7 +100,7 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
         void (async () => {
           if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
           response.writeHead(200, { 'content-type': 'application/json' })
-          response.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ text: '生成的全新世界：浮空群岛与商路' }) } }] }))
+          response.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ text: '生成的全新世界：浮空群岛与商路', summary: '浮空群岛与商路' }) } }] }))
         })()
         return
       }
@@ -112,13 +110,25 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
         response.end(JSON.stringify({ error: { message: 'fake narration failure' } }))
         return
       }
+      const open = { stage: null, capability: null, resources: null, relations: null, pressure: null, change: null }
+      const derivedEvent = {
+        text: '有人来打听你的计划',
+        conflictKeys: ['social'],
+        relatedCharacters: [],
+        cause: '你的行动被旁人注意到',
+        conditions: ['计划仍在进行'],
+        contextProfile: { ...open, stage: [5, 8] },
+        outcomeProfile: { ...open, relations: [4, 8] },
+        labels: ['social-friends'],
+        effects: { intellect: 0, physique: 0, wealth: 0, charm: 0, joy: 1 }
+      }
       let content: string
       if (user.includes('knownConflictKeys')) {
         content = JSON.stringify({
           currentEvent: { text: '即兴情境：你把想法付诸行动。', conflictKeys: [] },
           narrative: '这段时间的生活按你的想法展开了。',
           effects: [{ category: 'fact', description: '有人注意到了你的行动' }],
-          derivedEvents: [{ text: '有人来打听你的计划', conflictKeys: ['social'] }],
+          derivedEvents: [derivedEvent],
           newNpcs: []
         })
       } else {
@@ -126,7 +136,7 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
           currentEvent: null,
           narrative: '这段时间的生活按你的想法展开了。',
           effects: [{ category: 'fact', description: '有人注意到了你的行动' }],
-          derivedEvents: [{ text: '有人来打听你的计划', conflictKeys: ['social'] }],
+          derivedEvents: [derivedEvent],
           newNpcs: []
         })
       }
@@ -187,21 +197,24 @@ async function main(): Promise<void> {
   const events = (
     JSON.parse(await readFile(join(config.dataDir, 'sample-events.json'), 'utf8')) as unknown[]
   ).map((event) => validateEventDescriptor(event))
+  const labels = (JSON.parse(await readFile(join(config.dataDir, 'event-profiles.json'), 'utf8')) as EventProfileFile).labels
 
   const repository = new SaveRepository(saveDir)
   await repository.init()
-  const source = createLifeDocument({ config: birth, rules, events, idGen: () => randomUUID() })
+  const source = createLifeDocument({ config: birth, rules, events, labels, idGen: () => randomUUID() })
   const current = source.nodes[0]!
   // e2e 需要 24 岁成年语境：直接把出生快照提升到介入期
-  current.gameTimeYears = 22
-  current.snapshot.protagonist.age = 22
+  current.gameTimeYears = 24
+  current.snapshot.protagonist.age = 24
   const nextSnapshot = JSON.parse(JSON.stringify(current.snapshot)) as typeof current.snapshot
-  nextSnapshot.history.push({ gameTimeYears: 24, text: '编辑的第一本书出版了' })
-  nextSnapshot.protagonist = { ...nextSnapshot.protagonist, age: 24 }
+  nextSnapshot.history.push({ gameTimeYears: 26, text: '编辑的第一本书出版了' })
+  // 旧存档形态：历次输入带独立限制字段，仅供历史展示兼容验证
+  nextSnapshot.declarations.push({ text: '把第一本书写完', constraints: ['不接商业稿'], madeAtGameTimeYears: 24 })
+  nextSnapshot.protagonist = { ...nextSnapshot.protagonist, age: 26 }
   source.nodes.push({
     nodeId: randomUUID(),
     parentNodeId: current.nodeId,
-    gameTimeYears: 24,
+    gameTimeYears: 26,
     worldVersionId: current.worldVersionId,
     snapshot: nextSnapshot,
     record: {
@@ -219,7 +232,8 @@ async function main(): Promise<void> {
     repository,
     sessions: new SessionStore(),
     rules,
-    events
+    events,
+    labels
   })
   server.listen(port, '127.0.0.1', () => {
     console.log(`e2e 服务已启动：http://127.0.0.1:${port}`)

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { readdir } from 'node:fs/promises'
 import { createLifeDocument } from '../src/game/creation.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
-import { validateSaveDocument } from '../src/shared/schema.ts'
+import { normalizeLegacySave, validateSaveDocument } from '../src/shared/schema.ts'
+import { copyLife } from '../src/game/branches.ts'
 import { deterministicIdGen, withTempDir } from './support/fixtures.ts'
 import type { RuleConfig } from '../src/shared/types.ts'
-import { sampleEvents, sampleRules } from './support/samples.ts'
+import { sampleEvents, sampleLabels, sampleRules, staticData, testLabels } from './support/samples.ts'
 
 const birthConfig = {
   kind: 'birth' as const,
@@ -22,6 +23,7 @@ describe('出生开局', () => {
       config: birthConfig,
       rules: sampleRules,
       events: sampleEvents,
+      labels: sampleLabels(),
       idGen: deterministicIdGen('b')
     })
     const snapshot = validateSaveDocument(document).nodes[0]!.snapshot
@@ -42,12 +44,15 @@ describe('出生开局', () => {
       config: birthConfig,
       rules: sampleRules,
       events: sampleEvents,
+      labels: sampleLabels(),
       idGen: deterministicIdGen('b')
     })
     expect(document.eventCatalog.map((event) => event.eventId)).toEqual(sampleEvents.map((event) => event.eventId))
     const node = document.nodes[0]!
     expect(node.worldVersionId).toBe(document.worldVersions[0]!.worldVersionId)
     expect(document.worldVersions[0]!.text).toBe(sampleRules.startWorld.text)
+    expect(document.worldVersions[0]!.summary).toBe(sampleRules.startWorld.summary)
+    expect(document.eventLabels).toEqual(sampleLabels())
     expect(node.snapshot.candidateEventIds).toEqual(sampleEvents.map((event) => event.eventId))
     expect(node.snapshot.reachableWorldVersionIds).toEqual([document.worldVersions[0]!.worldVersionId])
     expect(node.record).toMatchObject({ kind: 'creation', origin: 'birth' })
@@ -60,6 +65,7 @@ describe('开局世界与导入文本', () => {
       config: birthConfig,
       rules: sampleRules,
       events: sampleEvents,
+      labels: sampleLabels(),
       idGen: deterministicIdGen('w'),
       worldText: '边境荒漠中的商栈，水源稀缺，商队路线刚刚改变。'
     })
@@ -74,6 +80,7 @@ describe('开局世界与导入文本', () => {
       config: birthConfig,
       rules: sampleRules,
       events: sampleEvents,
+      labels: sampleLabels(),
       idGen: deterministicIdGen('w')
     })
     expect(document.worldVersions[0]!.text).toBe(sampleRules.startWorld.text)
@@ -88,6 +95,7 @@ describe('保存后读取一致', () => {
         config: birthConfig,
         rules: sampleRules,
         events: sampleEvents,
+      labels: sampleLabels(),
         idGen: deterministicIdGen('b')
       })
       await repository.create(document)
@@ -101,7 +109,7 @@ describe('保存后读取一致', () => {
 describe('非法输入不产生损坏存档', () => {
   it('越界心想事成度、超量 Buff、未知 Buff、缺性别都被拒绝且不写文件', async () => {
     await withTempDir(async (dir) => {
-      const base = { rules: sampleRules, events: sampleEvents, idGen: deterministicIdGen('bad') }
+      const base = { rules: sampleRules, events: sampleEvents, labels: sampleLabels(), idGen: deterministicIdGen('bad') }
       expect(() =>
         createLifeDocument({ ...base, config: { ...birthConfig, desire: sampleRules.desireMax + 1 } })
       ).toThrow(/心想事成度/)
@@ -121,6 +129,7 @@ describe('非法输入不产生损坏存档', () => {
         config: birthConfig,
         rules: broken,
         events: sampleEvents,
+      labels: sampleLabels(),
         idGen: deterministicIdGen('bad')
       })
     ).toThrow(/恰好 10 个/)
@@ -131,6 +140,7 @@ describe('非法输入不产生损坏存档', () => {
       config: { ...birthConfig, personality: '神秘而反复无常' },
       rules: sampleRules,
       events: sampleEvents,
+      labels: sampleLabels(),
       idGen: deterministicIdGen('b')
     })
     const snapshot = validateSaveDocument(document).nodes[0]!.snapshot
@@ -144,8 +154,45 @@ describe('非法输入不产生损坏存档', () => {
         config: birthConfig,
         rules: broken,
         events: sampleEvents,
+      labels: sampleLabels(),
         idGen: deterministicIdGen('bad')
       })
     ).toThrow(/维度/)
+  })
+})
+
+describe('静态事件带完整语义', () => {
+  const base = { config: birthConfig, rules: sampleRules, labels: testLabels, idGen: deterministicIdGen('s') }
+  const event = { eventId: 'evt-a', text: '新事件', conflictKeys: [], source: 'sample' as const }
+
+  it('六轴、叶子标签与完整整数效果齐备的事件可建局，缺失任一项被拒绝', () => {
+    expect(createLifeDocument({ ...base, events: [{ ...event, ...staticData({ labels: ['layoff', 'social'] }) }] }).eventCatalog).toHaveLength(1)
+    const { outcomeProfile: _o, ...noOutcome } = { ...event, ...staticData() }
+    const { labels: _l, ...noLabels } = { ...event, ...staticData() }
+    for (const broken of [noOutcome, noLabels, { ...event, ...staticData({ effects: { intellect: 1 } }) }]) {
+      expect(() => createLifeDocument({ ...base, events: [broken as never] })).toThrow()
+    }
+  })
+
+  it('兼容事件不能作为新的可复用事件建局', () => {
+    expect(() =>
+      createLifeDocument({ ...base, events: [{ ...event, ...staticData({ labels: [] }), compat: true }] })
+    ).toThrow()
+  })
+})
+
+describe('旧存档恢复不调用模型', () => {
+  it('旧存档经兼容默认后可载入为新分支，兼容事件仍保持候选身份', () => {
+    const document = createLifeDocument({ ...{ config: birthConfig, rules: sampleRules, labels: testLabels, idGen: deterministicIdGen('o') }, events: [{ eventId: 'evt-old', text: '旧事件', conflictKeys: [], source: 'sample', ...staticData() }] })
+    const legacy = JSON.parse(JSON.stringify(document)) as Record<string, unknown>
+    delete legacy.eventLabels
+    legacy.worldVersions = (legacy.worldVersions as Record<string, unknown>[]).map(({ summary: _s, ...world }) => world)
+    legacy.eventCatalog = (legacy.eventCatalog as Record<string, unknown>[]).map(
+      ({ contextProfile: _c, outcomeProfile: _o, labels: _l, effects: _e, ...rest }) => rest
+    )
+    const restored = validateSaveDocument(normalizeLegacySave(legacy), { allowCompat: true })
+    const copy = validateSaveDocument(copyLife({ source: restored, idGen: deterministicIdGen('c') }), { allowCompat: true })
+    expect(copy.eventCatalog[0]).toMatchObject({ eventId: 'evt-old', compat: true, labels: [] })
+    expect(copy.eventCatalog[0]!.effects).toEqual(Object.fromEntries(sampleRules.dimensions.map((d) => [d.id, 0])))
   })
 })
