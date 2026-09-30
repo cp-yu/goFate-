@@ -2,5 +2,6 @@
   "method": "branch",
   "branchName": "jev-situation-recall",
   "originalBranch": "master",
-  "baseCommit": "63a8ef88976fd3c0db4571c7186a0ae30a64d48c"
+  "baseCommit": "63a8ef88976fd3c0db4571c7186a0ae30a64d48c",
+  "optimizationBaselineCommit": "98c016ef2eb23c8844f94508159f5a512fee81e0"
 }

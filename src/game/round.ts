@@ -250,10 +250,17 @@ function refsOf(candidates: RecalledCandidate[]): RecalledRef[] {
   return candidates.map(({ event, labelFallback }) => ({ eventId: event.eventId, labelFallback }))
 }
 
-function resolveRefs(document: SaveDocument, refs: RecalledRef[] | undefined): RecalledCandidate[] | undefined {
+function eventIndex(document: SaveDocument): Map<string, SaveDocument['eventCatalog'][number]> {
+  return new Map(document.eventCatalog.map((event) => [event.eventId, event]))
+}
+
+function resolveRefs(
+  index: Map<string, SaveDocument['eventCatalog'][number]>,
+  refs: RecalledRef[] | undefined
+): RecalledCandidate[] | undefined {
   if (refs === undefined) return undefined
   return refs.map((ref) => {
-    const event = document.eventCatalog.find((item) => item.eventId === ref.eventId)
+    const event = index.get(ref.eventId)
     if (!event) throw new RoundError('判断', `召回候选 ${ref.eventId} 不在事件目录中`)
     return { event, labelFallback: ref.labelFallback, distance: 0 }
   })
@@ -261,6 +268,7 @@ function resolveRefs(document: SaveDocument, refs: RecalledRef[] | undefined): R
 
 /** 判断阶段：首轮画像 → 程序召回 → 第二轮裁决 → 投骰；每步结果先持久化，重试从已完成步继续 */
 async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
+  const index = eventIndex(document)
   let pending = document.pendingRound!
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
@@ -305,9 +313,9 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
   }
 
   const sides: CandidateSides = {
-    autonomous: resolveRefs(document, pending.recalled!.autonomous),
-    success: resolveRefs(document, pending.recalled!.success),
-    failure: resolveRefs(document, pending.recalled!.failure)
+    autonomous: resolveRefs(index, pending.recalled!.autonomous),
+    success: resolveRefs(index, pending.recalled!.success),
+    failure: resolveRefs(index, pending.recalled!.failure)
   }
   const judgment = parseJudgmentAnswers(
     await askJev(env.jev, stateFor('judgment'), judgmentQuestions(pending.input, sides), env.maxRequestChars),
@@ -319,7 +327,7 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
     const result = rollCheck(profile.p!, env.random)
     const eventRef = (eventId: string | null): CheckEventRef => {
       if (eventId === null) return { source: 'none', text: null }
-      return { source: 'existing', text: document.eventCatalog.find((event) => event.eventId === eventId)!.text, eventId }
+      return { source: 'existing', text: index.get(eventId)!.text, eventId }
     }
     check = {
       intent: pending.input.text,
@@ -414,6 +422,7 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
   const pending = document.pendingRound!
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
+  const index = eventIndex(document)
 
   // 叙事由程序按固定句式拼接：玩家轮用检定与被采用侧事件；自主轮为事件原文或平淡模板
   let narrative: string
@@ -430,7 +439,7 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
     const generatedText = pending.generatedEvent?.text ?? null
     const selectedText =
       (pending.selectedAutonomousIds ?? [])
-        .map((eventId) => document.eventCatalog.find((event) => event.eventId === eventId)?.text)
+        .map((eventId) => index.get(eventId)?.text)
         .find((text) => text !== undefined) ?? null
     narrative = generatedText ?? selectedText ?? `这是平淡的 ${pending.timespanYears} 年，什么都没发生。`
   }
@@ -446,26 +455,28 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
 }
 
 /** 最终采用的既有事件才带静态能力效果；即时补全与平淡时间不改变能力 */
-function adoptedEffects(document: SaveDocument, pending: PendingRound): Record<string, number> {
+function adoptedEffects(index: Map<string, SaveDocument['eventCatalog'][number]>, pending: PendingRound): Record<string, number> {
   const adopted = pending.check ? (pending.check.result === 'success' ? pending.check.successEvent : pending.check.failureEvent) : null
   const eventId = adopted ? (adopted.source === 'existing' ? adopted.eventId : undefined) : pending.selectedAutonomousIds?.[0]
-  return { ...(document.eventCatalog.find((event) => event.eventId === eventId)?.effects ?? {}) }
+  return { ...(index.get(eventId ?? '')?.effects ?? {}) }
 }
 
 async function runSynthesis(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
   const pending = document.pendingRound!
+  const index = eventIndex(document)
+  const effects = adoptedEffects(index, pending)
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshotB = synthesizeSnapshot(startNode.snapshot, env.rules, {
     adoptWorldVersionId: pending.adoptedWorldVersionId,
     timespanYears: pending.timespanYears,
     gameTimeYears: startNode.gameTimeYears + pending.timespanYears,
-    effects: adoptedEffects(document, pending),
+    effects,
     llmEffects: pending.llmEffects ?? [],
     newNpcs: pending.newNpcs ?? [],
     narrative: pending.narration ?? '',
     input: pending.input
   })
-  const updated: PendingRound = { ...pending, snapshotB, appliedEffects: adoptedEffects(document, pending), error: null, phase: '提交' }
+  const updated: PendingRound = { ...pending, snapshotB, appliedEffects: effects, error: null, phase: '提交' }
   return await persistPending(withPending(document, updated), env)
 }
 

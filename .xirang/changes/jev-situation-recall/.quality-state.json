@@ -1,14 +1,14 @@
 {
   "kind": "review",
-  "timestamp": "2026-09-30T07:11:02.292Z",
+  "timestamp": "2026-09-30T07:36:47.370Z",
   "result": "PASS_WITH_WARNINGS",
   "issues": [
     {
       "severity": "WARNING",
-      "message": "导入世界摘要使用固定的 120 字符截断规则，设计仅明确规定旧数据兼容摘要可由完整文本派生，未明确将新导入文本截断作为正式摘要策略。",
-      "section": "world.versions — 开局世界与导入文本",
+      "message": "Imported world summaries use a fixed 120-character truncation, while the design only explicitly defines derived summaries as a legacy compatibility strategy.",
+      "section": "world.versions — opening world and imported text",
       "task": "Task 1 C4",
-      "recommendation": "在契约中明确导入文本摘要允许使用固定截断，或要求导入时提供语义摘要。",
+      "recommendation": "Document fixed truncation as the supported import-summary policy, or require an explicit semantic summary when importing world text.",
       "evidenceCitations": [
         "src/game/creation.ts:54-64",
         "src/shared/schema.ts:404-407",
@@ -51,7 +51,7 @@
       "tests/state.test.ts",
       "tests/world.test.ts"
     ],
-    "evidenceFingerprint": "eeac221ff6a9f0213cc7d05ca2d0647860b8846af6195d988f3bd24318f637fa",
+    "evidenceFingerprint": "697074bb137ddc5cd96a821a609f85d58b25cbb28fe188a5f6e08e40eacd73c4",
     "evidenceFingerprintEntries": [
       {
         "path": "data/event-profiles.json",
@@ -83,7 +83,7 @@
       },
       {
         "path": "src/game/round.ts",
-        "hash": "5c9763c8d8b3dab11fee1fc56dfd3c7ebc1fd4a0df2d84ea3e31e014f26c66c5"
+        "hash": "3c023b56955b24e7cd1ec546866693e688855f2875db6bbd58ff6cff9002b038"
       },
       {
         "path": "src/game/state.ts",
@@ -175,8 +175,130 @@
       }
     ],
     "skippedEvidenceFiles": [],
-    "gitHeadCommit": "0bb32c548f9baf6620f54cc7bd5055a0807507c9",
-    "gitDiffSummary": "Validated baseCommit 63a8ef88976fd3c0db4571c7186a0ae30a64d48c. xirang validate passed with 66 semantic changes; npm run typecheck passed; npm test passed 22 files and 155 tests; node scripts/prepare-event-profiles.ts --validate passed for 95 labels, 3 sample events, and 1561 remake events; full E2E passed 14/14 in 11.9 minutes; git diff --check passed; removal checks for legacy contribution, weight, and independent constraint mechanisms passed. Worktree contains the declared implementation and test changes.",
-    "timestamp": "2026-09-30T07:11:02.292Z"
+    "gitHeadCommit": "98c016ef2eb23c8844f94508159f5a512fee81e0",
+    "gitDiffSummary": "Validated baseCommit 63a8ef88976fd3c0db4571c7186a0ae30a64d48c. Semantic validation passed with 66 changes. The worktree contains the declared implementation and tests plus a narrow event-index optimization in src/game/round.ts. npm run typecheck passed; npm test passed 22 files and 155 tests; offline profile validation passed for 95 labels, 3 sample events, and 1561 remake events; npm run test:e2e passed all 14 tests; git diff --check passed; legacy contribution, weight, and independent-constraint residue searches returned no matches.",
+    "timestamp": "2026-09-30T07:36:47.370Z"
+  },
+  "optimization": {
+    "directions": [
+      {
+        "location": {
+          "files": [
+            "src/game/round.ts",
+            "src/game/events.ts"
+          ],
+          "symbols": [
+            "resolveRefs",
+            "adoptedEffects",
+            "runJudgment",
+            "recallCandidates"
+          ]
+        },
+        "opportunity": "The round hot path repeatedly scans the full event catalog with Array.find when resolving recalled references, constructing selected-event text, and retrieving static effects. Candidate recall materializes event objects, but persisted pending state stores only IDs, causing repeated O(catalog size) lookups per round.",
+        "impact": "Replace repeated catalog scans with one eventId-to-event index per round, reducing lookup work from multiple linear scans to one index construction plus constant-time resolution, without changing candidate ordering or semantic decisions.",
+        "evidence": [
+          "src/game/round.ts: resolveRefs scans eventCatalog for every recalled reference.",
+          "src/game/round.ts: eventRef scans eventCatalog for selected event text.",
+          "src/game/round.ts: autonomous narration and adoptedEffects scan eventCatalog again."
+        ],
+        "recommendation": "Build a local Map<string, EventDescriptor> once per round and pass it to ID-resolution helpers, preserving explicit missing-reference errors.",
+        "keyDesign": "Create an event index from document.eventCatalog keyed only by eventId. Use Map.get for recalled refs, selected event text, autonomous narration, and adopted effects. Keep recallByPool and recallCandidates unchanged.",
+        "preservationConstraints": [
+          "Event identity remains eventId.",
+          "Duplicate event IDs remain rejected by document validation; indexing must not mask invalid persisted data.",
+          "Missing recalled or selected IDs still fail explicitly in the same phase.",
+          "Candidate ordering, labelFallback values, distances, tie randomization, and K remain unchanged.",
+          "Selected text and effects come from the persisted catalog entry.",
+          "Do not mutate pending state, snapshots, or eventCatalog."
+        ],
+        "implementationOutline": [
+          "Construct a Map from document.eventCatalog once when entering round processing.",
+          "Pass the index to resolveRefs and use Map.get while preserving existing errors.",
+          "Use the index for selected-event text, autonomous narration, and adopted static effects.",
+          "Leave recall filtering and ordering logic untouched.",
+          "Add focused tests for reference resolution and missing IDs."
+        ],
+        "validation": [
+          "npm run typecheck",
+          "npm test -- tests/round.test.ts tests/retry.test.ts",
+          "npm test -- tests/selection.test.ts tests/jev-events.test.ts"
+        ],
+        "impactLevel": "medium",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "This removes several repeated linear scans from every round with a narrow, behavior-preserving change.",
+        "id": "OPT-20260930T071643716Z-01",
+        "status": "implemented",
+        "failureCount": 0
+      },
+      {
+        "location": {
+          "files": [
+            "src/game/events.ts",
+            "src/game/round.ts"
+          ],
+          "symbols": [
+            "recallByPool",
+            "recallCandidates",
+            "runJudgment"
+          ]
+        },
+        "opportunity": "The recall path creates membership Sets and scans the entire event catalog even when a branch snapshot references a sparse candidate subset.",
+        "impact": "Iterating sparse candidate IDs through the event index can reduce work when the catalog is large and a branch has few eligible candidates.",
+        "evidence": [
+          "src/game/events.ts: recallByPool creates candidate and age-pool sets and scans all catalog events.",
+          "src/game/round.ts: runJudgment calls recallByPool before both player-side recalls."
+        ],
+        "recommendation": "As a follow-up to event indexing, intersect snapshot candidate IDs with the selected pool while preserving derived-event inclusion and source order.",
+        "keyDesign": "Use the eventId index, iterate snapshot candidate IDs once, skip duplicates, require pool membership for non-derived events, and keep eligible derived events as today. Preserve candidate source order before ranking.",
+        "preservationConstraints": [
+          "Only snapshot.candidateEventIds are eligible.",
+          "Non-derived events respect the selected age pool.",
+          "Derived events remain eligible even outside the pool.",
+          "Duplicate IDs do not duplicate candidates.",
+          "Input order remains deterministic before existing tie randomization.",
+          "Recall ranking and fallback semantics remain unchanged."
+        ],
+        "implementationOutline": [
+          "Reuse the per-round event index.",
+          "Iterate candidateEventIds instead of the whole catalog.",
+          "Apply current pool and derived-event predicates without changing membership semantics.",
+          "Preserve order and de-duplicate IDs.",
+          "Add sparse candidate, derived-outside-pool, and duplicate-ID tests."
+        ],
+        "validation": [
+          "npm test -- tests/selection.test.ts",
+          "npm test -- tests/round.test.ts tests/jev-events.test.ts",
+          "npm run typecheck"
+        ],
+        "impactLevel": "medium",
+        "confidence": "medium",
+        "risk": "medium",
+        "cost": "medium",
+        "dependencies": [
+          "OPT-20260930T071643716Z-01"
+        ],
+        "priorityReason": "This may improve sparse-branch recall performance, but depends on the first direction and careful ordering preservation.",
+        "id": "OPT-20260930T071643716Z-02",
+        "status": "pending",
+        "failureCount": 0
+      }
+    ],
+    "histories": [
+      {
+        "round": 1,
+        "timestamp": "2026-09-30T07:16:43.717Z",
+        "directions": [
+          "OPT-20260930T071643716Z-01",
+          "OPT-20260930T071643716Z-02"
+        ],
+        "selected": "OPT-20260930T071643716Z-01",
+        "outcome": "none"
+      }
+    ],
+    "directionsUsed": 1,
+    "selected": "OPT-20260930T071643716Z-01"
   }
 }
