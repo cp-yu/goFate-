@@ -86,6 +86,7 @@ export function copyLife(input: CopyLifeInput): SaveDocument {
     eventCatalog: source.eventCatalog
       .filter((event) => reachableEventIds.has(event.eventId))
       .map((event) => ({ ...event })),
+    eventLabels: source.eventLabels.map((label) => ({ ...label })),
     pendingRound: null
   }
 }

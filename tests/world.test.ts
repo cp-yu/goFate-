@@ -1,35 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { WorldTaskManager, previousWorldText } from '../src/game/world.ts'
-import { startRound } from '../src/game/round.ts'
+import { runAdvanceRequest, startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
+import { FakeJev, FakeLlm, generationResult, twoStageHandler } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import { sampleRules } from './support/samples.ts'
 import { deterministicIdGen, withTempDir } from './support/fixtures.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import type { RoundEnvironment } from '../src/game/round.ts'
-import type { JevQuestion } from '../src/ai/ports.ts'
 import type { SaveDocument, WorldVersion } from '../src/shared/types.ts'
 
-function jevWithWorld(worldChoice: string, needsCurrent = false) {
-  return (_state: unknown, questions: JevQuestion[]) => {
-    const result: Record<string, unknown> = {}
-    for (const question of questions) {
-      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
-      else if (question.id === 'success') result.success = noulAnswer(0.8)
-      else if (question.id === 'weights') result.weights = choiceAnswer('', { 'evt-bazaar': 1 })
-      else if (question.id === 'world') {
-        const criteria = (question.criteria ?? {}) as Record<string, unknown>
-        const probabilities: Record<string, number> = { [worldChoice]: 1 }
-        for (const key of Object.keys(criteria)) if (key !== worldChoice) probabilities[key] = 0
-        result.world = choiceAnswer(worldChoice, probabilities)
-      } else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-      else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-      else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(needsCurrent ? 1 : 0)
-      else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-    }
-    return result
-  }
+function jevWithWorld(worldChoice: string) {
+  return twoStageHandler({ p: 0.8, world: worldChoice, autonomous: (ids) => (ids.includes('evt-bazaar') ? 'evt-bazaar' : 'no_event') })
 }
 
 function narrationLlm() {
@@ -38,9 +20,9 @@ function narrationLlm() {
   })
 }
 
-function makeEnv(document: SaveDocument, worldChoice = 'stay', needsCurrent = false) {
+function makeEnv(document: SaveDocument, worldChoice = 'stay') {
   return makeRoundEnvironment(document, {
-    jev: new FakeJev(jevWithWorld(worldChoice, needsCurrent)),
+    jev: new FakeJev(jevWithWorld(worldChoice)),
     llm: narrationLlm(),
     random: sequenceRandom([0.1, 0.5, 0.2, 0.3, 0.5, 0.2])
   })
@@ -50,6 +32,7 @@ function readyVersion(id: string, text: string, document: SaveDocument): WorldVe
   return {
     worldVersionId: id,
     text,
+    summary: `${text}（摘要）`,
     sourceBranchId: document.branchId,
     sourceNodeId: document.currentNodeId,
     createdAt: new Date().toISOString(),
@@ -69,13 +52,20 @@ describe('世界 ready 与采用分离', () => {
         sourceNodeId: document.currentNodeId,
         ownerSession: 's1',
         generate: async () => ({
-          text: '洪水改变了下游的贸易路线，城市迎来新的移民潮。'
+          text: '洪水改变了下游的贸易路线，城市迎来新的移民潮。',
+          summary: '洪水后的移民潮城市'
         })
       })
       await generation
       const saved = await repository.read(document.branchId)
       expect(saved.worldVersions).toHaveLength(2)
-      expect(saved.worldVersions[1]).toMatchObject({ status: 'ready' })
+      expect(saved.worldVersions[1]).toMatchObject({
+        status: 'ready',
+        text: '洪水改变了下游的贸易路线，城市迎来新的移民潮。',
+        summary: '洪水后的移民潮城市',
+        sourceBranchId: document.branchId,
+        sourceNodeId: document.currentNodeId
+      })
       expect(saved.nodes).toHaveLength(1)
       expect(saved.nodes[0]!.gameTimeYears).toBe(24)
       expect(saved.currentNodeId).toBe(document.currentNodeId)
@@ -89,7 +79,7 @@ describe('世界 ready 与采用分离', () => {
     document.worldVersions.push(readyVersion('w-b', '世界 B', document))
     document.worldVersions.push(readyVersion('w-c', '世界 C', document))
     const env = makeEnv(document, 'w-b')
-    const committed = await startRound(document, { text: '出发旅行', constraints: [], timespanId: 'y1' }, env.env)
+    const committed = await startRound(document, { text: '出发旅行', timespanId: 'y1' }, env.env)
     const node = committed.nodes.at(-1)!
     expect(node.worldVersionId).toBe('w-b')
     expect(committed.worldVersions.map((world) => world.worldVersionId).sort()).toEqual(['w-b', 'w-c'].concat(document.worldVersions[0]!.worldVersionId).sort())
@@ -118,7 +108,7 @@ describe('世界 ready 与采用分离', () => {
       ownerSession: 's1',
       generate: async () => {
         await generationGate
-        return { text: '迟到的新世界' }
+        return { text: '迟到的新世界', summary: '迟到' }
       }
     })
     const committed = await startRound(document, { timespanId: 'y1' }, env.env)
@@ -134,19 +124,21 @@ describe('世界 ready 与采用分离', () => {
     void repository
   })
 
-  it('采用世界后的当轮生成使用新世界文本', async () => {
-    const document = roundDocument([
-      { eventId: 'evt-bazaar', text: '商栈集市开市', conflictKeys: [], source: 'sample' }
-    ])
+  it('切换不影响当前轮：两次 Jev 请求与即时补全仍用旧世界，下一子步首轮才使用新世界摘要', async () => {
+    const document = roundDocument([])
+    const oldWorld = document.worldVersions[0]!
     document.worldVersions.push(readyVersion('w-b', '边境荒漠中的商栈', document))
-    const env = makeEnv(document, 'w-b', true)
+    const jev = new FakeJev(jevWithWorld('w-b'))
     const llm = narrationLlm()
-    const env2: RoundEnvironment = { ...env.env, llm }
-    await startRound(document, { timespanId: 'y1' }, env2)
-    expect(llm.requests.length).toBeGreaterThan(0)
-    const generationUser = llm.requests[0]!.user as Record<string, unknown>
-    expect(JSON.stringify(generationUser)).toContain('边境荒漠中的商栈')
-    expect(generationUser.worldVersionUsed === undefined).toBe(true)
+    const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.9]) })
+    const committed = await runAdvanceRequest(document, { text: '出发旅行', timespanId: 'y1', totalTimespanId: 'y3' }, env.env)
+    const worlds = jev.requests.map((request) => (request.state as { world: string }).world)
+    expect(worlds.slice(0, 2)).toEqual([oldWorld.summary, oldWorld.text])
+    expect(JSON.stringify(llm.requests[0]!.user)).toContain(oldWorld.text)
+    expect(JSON.stringify(llm.requests[0]!.user)).not.toContain('边境荒漠中的商栈')
+    expect(committed.nodes[1]!.worldVersionId).toBe('w-b')
+    expect(worlds[2]).toBe('边境荒漠中的商栈（摘要）')
+    expect(worlds[3]).toBe('边境荒漠中的商栈')
   })
 
   it('主动等待不消耗游戏时间也不跳过判断', async () => {
@@ -159,13 +151,38 @@ describe('世界 ready 与采用分离', () => {
       branchId: document.branchId,
       sourceNodeId: document.currentNodeId,
       ownerSession: 's1',
-      generate: async () => ({ text: '等待期间完成的世界' })
+      generate: async () => ({ text: '等待期间完成的世界', summary: '等待' })
     })
     const ready = await manager.waitReady(document.branchId, 1000)
     await task
     expect(ready).toBe(true)
     expect(document.nodes[0]!.snapshot.protagonist.age).toBe(ageBefore)
     expect(document.nodes).toHaveLength(1)
+  })
+})
+
+describe('世界摘要随版本保存', () => {
+  it('开局世界同时具有完整文本与摘要', () => {
+    const world = roundDocument([]).worldVersions[0]!
+    expect(world.text).toBe(sampleRules.startWorld.text)
+    expect(world.summary).toBe(sampleRules.startWorld.summary)
+  })
+
+  it('生成结果缺少摘要时拒绝写入，任务失败且不产生版本', async () => {
+    await withTempDir(async (dir) => {
+      const repository = new SaveRepository(dir)
+      const document = roundDocument([])
+      await repository.create(document)
+      const manager = new WorldTaskManager(repository)
+      await manager.trigger('no-summary', {
+        branchId: document.branchId,
+        sourceNodeId: document.currentNodeId,
+        ownerSession: 's1',
+        generate: async () => ({ text: '只有全文的世界', summary: ' ' })
+      })
+      expect((await repository.read(document.branchId)).worldVersions).toHaveLength(1)
+      expect(manager.list(document.branchId)[0]!.status).toBe('failed')
+    })
   })
 })
 
@@ -199,7 +216,7 @@ describe('停止推进时世界任务', () => {
         branchId: document.branchId,
         sourceNodeId: document.currentNodeId,
         ownerSession: 's1',
-        generate: async () => ({ text: '停止推进后依然完成的世界' })
+        generate: async () => ({ text: '停止推进后依然完成的世界', summary: '停止后' })
       })
       await generation
       const saved = await repository.read(document.branchId)

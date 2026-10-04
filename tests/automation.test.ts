@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { AutomationController } from '../src/game/automation.ts'
 import { createLifeDocument } from '../src/game/creation.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, twoStageHandler } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
-import { sampleRules } from './support/samples.ts'
+import { sampleRules, testLabels } from './support/samples.ts'
 import { deterministicIdGen } from './support/fixtures.ts'
 import type { JevPort, JevQuestion } from '../src/ai/ports.ts'
 import type { RoundEnvironment } from '../src/game/round.ts'
@@ -16,14 +16,7 @@ function jevSlowRelease(release: () => void): { jev: JevPort; called: () => numb
     async ask(_state, questions: JevQuestion[]) {
       calls += 1
       release()
-      const result: Record<string, unknown> = {}
-      for (const question of questions) {
-        if (question.id === 'weights') result.weights = choiceAnswer('', {})
-        else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
+      const result = twoStageHandler()(_state, questions)
       return result as never
     }
   }
@@ -35,20 +28,11 @@ function baseEnv(document: SaveDocument, rules: RuleConfig = sampleRules, maxJud
   return makeRoundEnvironment(document, {
     jev: new FakeJev((_state, questions) => {
       // 自主轮不再消耗随机数；用判断请求数上限模拟旧的终止边界，避免 promise 链饿死宏任务
-      if (questions.some((question) => question.id === 'needsCurrentEventGeneration')) {
+      if (questions.some((question) => question.id === 'needsDerivedEvents')) {
         judgmentAsks += 1
         if (judgmentAsks > maxJudgmentAsks) throw new Error('自动推进达到测试上限')
       }
-      const result: Record<string, unknown> = {}
-      for (const question of questions) {
-        if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
-        else if (question.id === 'success') result.success = noulAnswer(0.8)
-        else if (question.id === 'weights') result.weights = choiceAnswer('', {})
-        else if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
+      const result = twoStageHandler({ p: 0.8 })(_state, questions)
       return result as never
     }),
     llm: new FakeLlm((request) => {
@@ -139,6 +123,7 @@ describe('出生文档用于自动推进', () => {
       config: { kind: 'birth', name: '小满', gender: '女', personality: '好奇', buffs: [], desire: 10 },
       rules: sampleRules,
       events: [],
+      labels: testLabels,
       idGen: deterministicIdGen('b')
     })
     const env = baseEnv(document, sampleRules, 2)

@@ -1,238 +1,157 @@
 import { describe, expect, it } from 'vitest'
-import {
-  askCandidateWeights,
-  buildStateContext,
-  eventEligibilityQuestion,
-  generationRoutingQuestions,
-  routingFromAnswers,
-  successQuestion
-} from '../src/ai/questions.ts'
-import type { JevQuestion } from '../src/ai/ports.ts'
+import { judgmentQuestions, parseJudgmentAnswers, parseProfileAnswers, profileQuestions } from '../src/ai/questions.ts'
+import type { RecalledCandidate } from '../src/game/events.ts'
 import type { EventDescriptor } from '../src/shared/types.ts'
-import { FakeJev, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
-import { roundDocument } from './support/round-fixtures.ts'
-import type { JevAnswerLike } from './support/round-fixtures.ts'
-import type { Snapshot } from '../src/shared/types.ts'
+import { choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { withStatic } from './support/round-fixtures.ts'
+import { testLabels } from './support/samples.ts'
 
-function childSnapshot(): Snapshot {
-  const snapshot = roundDocument([]).nodes[0]!.snapshot
-  return {
-    ...snapshot,
-    protagonist: { ...snapshot.protagonist, name: '小满', age: 5 },
-    npcs: [{ name: '妈妈', age: 30 }],
-    relationships: [{ npcName: '妈妈', description: '母女', sinceGameTimeYears: 0 }]
-  }
+function recalled(eventId: string, text: string, labelFallback = false): RecalledCandidate {
+  const event: EventDescriptor = withStatic({ eventId, text, conflictKeys: [], source: 'remake', conditions: `${text}的条件` })
+  return { event, labelFallback, distance: 0 }
 }
 
-function candidate(eventId: string, text: string): EventDescriptor {
-  return { eventId, text, conflictKeys: [], source: 'remake', sourceRef: eventId.replace('evt-', '') }
-}
+const input = { text: '辞职去开一家书店，但不能向家里借钱', timespanId: 'y1' }
 
-describe('候选事件问题覆盖完整上下文', () => {
-  it('判断批包含逐候选前提问题且指令携带事件文本与年龄语境', () => {
-    const candidates = [candidate('evt-layoff', '公司传出裁员的消息'), candidate('evt-cat', '巷口有一只受伤的流浪猫')]
-    const questions: JevQuestion[] = candidates.map(eventEligibilityQuestion)
-    expect(questions.map((question) => question.id)).toEqual(['elig.evt-layoff', 'elig.evt-cat'])
-    for (const question of questions) {
-      expect(question.type).toBe('noul')
-      expect(JSON.stringify(question.instructions)).toMatch(/裁员|流浪猫/)
-      expect(JSON.stringify(question.instructions)).toMatch(/年龄|granularityYears|world/)
+describe('首轮画像问题', () => {
+  const base = { timespanYears: 1, buffs: ['lucky'], desire: 40, desireMax: 100, labels: testLabels, readyWorlds: [] }
+
+  it('自主轮只构造处境六轴与处境标签，不含 P 或结果画像', () => {
+    const ids = profileQuestions({ ...base, input: null }).map((question) => question.id)
+    expect(ids).toEqual([
+      'context.stage', 'context.capability', 'context.resources', 'context.relations', 'context.pressure', 'context.change',
+      'context.label.layoff', 'context.label.social'
+    ])
+  })
+
+  it('玩家轮同时构造 P、成功与失败结果画像，标签只能从既有库选择', () => {
+    const questions = profileQuestions({ ...base, input })
+    const ids = questions.map((question) => question.id)
+    expect(ids).toContain('success')
+    for (const side of ['success', 'failure']) {
+      expect(ids.filter((id) => id.startsWith(`outcome.${side}.`))).toHaveLength(8)
+    }
+    const label = questions.find((question) => question.id === 'outcome.failure.label.layoff')!
+    expect(label.type).toBe('noul')
+    expect((label.instructions as { label: string }).label).toBe('生活 / 职业 / 裁员')
+    expect(JSON.stringify(questions.find((question) => question.id === 'success')!.instructions)).toContain(input.text)
+    expect(JSON.stringify(questions)).not.toMatch(/constraints/)
+    // TypeSafe Score 至多 10 档
+    for (const question of questions.filter((item) => item.type === 'score')) {
+      expect((question.criteria as string[]).length).toBeLessThanOrEqual(10)
     }
   })
 
-  it('事件权重 Choice 与行动成功 P 是不同的问题和字段', async () => {
-    const success = successQuestion({ text: '开一家小店', constraints: [], timespanId: 'y1' }, 1)
-    expect(success.id).toBe('success')
-    expect(success.type).toBe('noul')
+  it('答案解析为画像与 P；标签越出封闭库时拒绝', () => {
+    const questions = profileQuestions({ ...base, input })
+    const answers: Record<string, ReturnType<typeof noulAnswer>> = {}
+    for (const question of questions) {
+      if (question.type === 'score') answers[question.id] = scoreAnswer(question.id.endsWith('stage') ? 9 : 0, 10)
+      else if (question.id.includes('.label.')) answers[question.id] = noulAnswer(question.id.endsWith('.layoff') ? 1 : 0)
+      else if (question.id === 'success') answers[question.id] = noulAnswer(0.35)
+    }
+    const result = parseProfileAnswers(answers, { ...base, input })
+    expect(result.p).toBe(0.35)
+    // 10 档均匀映射到 0–10 轴：最高档为 10，最低档为 0
+    expect(result.context).toMatchObject({ stage: 10, pressure: 0 })
+    expect(result.success).toMatchObject({ labels: ['layoff'], outcome: { stage: 10 } })
+    expect(result.failure).toMatchObject({ labels: ['layoff'] })
+    const multi = parseProfileAnswers({ ...answers, 'context.label.social': noulAnswer(0.5) }, { ...base, input })
+    expect(multi.labels).toEqual(['layoff', 'social'])
+    const empty = parseProfileAnswers({ ...answers, 'context.label.layoff': noulAnswer(0) }, { ...base, input })
+    expect(empty.labels).toEqual([])
+    for (const invalid of [undefined, noulAnswer(Number.NaN), noulAnswer(1.1), choiceAnswer('layoff', { layoff: 1 })]) {
+      expect(() => parseProfileAnswers({ ...answers, 'context.label.layoff': invalid as never }, { ...base, input })).toThrow(/画像标签判断/)
+    }
+  })
 
-    const state = buildStateContext(childSnapshot(), '小城', 1)
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, JevAnswerLike> = {}
-      for (const question of questions) {
-        if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
-      }
-      return result
+  it('ready 世界只以当前与候选世界摘要比较', () => {
+    const questions = profileQuestions({
+      ...base,
+      input: null,
+      readyWorlds: [{ worldVersionId: 'w-b', text: '完整的新世界全文', summary: '新世界摘要' }]
     })
-    await askCandidateWeights(state, jev, [candidate('evt-a', 'A 事件')])
-    const weightsQuestion = jev.requests[0]!.questions[0]!
-    expect(weightsQuestion.id).toBe('weights')
-    expect(weightsQuestion.type).toBe('choice')
+    const world = questions.find((question) => question.id === 'world')!
+    expect(world.criteria).toEqual({ stay: '保持当前世界', 'w-b': '新世界摘要' })
   })
 })
 
-describe('三类生成路由独立可消费', () => {
-  it('路由问题为三个独立 Noul 且程序分别消费', () => {
-    const questions = generationRoutingQuestions({
-      candidateCount: 327,
-      candidateSamples: ['你在摇篮里咿呀学语', '家人轮流抱着你看窗外的雪']
-    })
-    expect(questions.map((question) => question.id)).toEqual([
-      'needsCurrentEventGeneration',
-      'needsDerivedEvents',
-      'needsWorldGeneration'
-    ])
-    for (const question of questions) {
-      expect(question.type).toBe('noul')
-    }
-    const routing = routingFromAnswers({
-      needsCurrentEventGeneration: noulAnswer(0.8),
-      needsDerivedEvents: noulAnswer(0.2),
-      needsWorldGeneration: noulAnswer(0.5)
-    })
-    expect(routing).toEqual({
-      needsCurrentEventGeneration: true,
+describe('自主轮 Choice 有明确无事件选项', () => {
+  it('18 个召回候选加 no_event，不补齐虚构事件，也不发起贡献、资格或权重问题', () => {
+    const candidates = Array.from({ length: 18 }, (_, index) => recalled(`evt-${index}`, `事件 ${index}`, index > 15))
+    const questions = judgmentQuestions(null, { autonomous: candidates })
+    const pick = questions.find((question) => question.id === 'pick.autonomous')!
+    const criteria = pick.criteria as Record<string, string>
+    expect(Object.keys(criteria)).toHaveLength(19)
+    expect(criteria.no_event).toBeTruthy()
+    expect(criteria['evt-3']).toContain('事件 3的条件')
+    expect(criteria['evt-17']).toMatch(/labelFallback|标签补位/)
+    expect(questions.map((question) => question.id).sort()).toEqual(['needsDerivedEvents', 'needsWorldGeneration', 'pick.autonomous'])
+  })
+
+  it('衍生事件路由携带候选数量、原文样例与保守默认；无候选时明确告知', () => {
+    const candidates = Array.from({ length: 18 }, (_, index) => recalled(`evt-${index}`, `事件 ${index}`))
+    const routing = String(judgmentQuestions(null, { autonomous: candidates }).find((question) => question.id === 'needsDerivedEvents')!.instructions)
+    expect(routing).toContain('18 个候选事件')
+    expect(routing).toContain('事件 3')
+    expect(routing).toContain('不应生成')
+    const empty = String(judgmentQuestions(null, { autonomous: [] }).find((question) => question.id === 'needsDerivedEvents')!.instructions)
+    expect(empty).toContain('没有任何候选事件')
+  })
+
+  it('no_event 是合法结果；候选外事件 id 被拒绝', () => {
+    const sides = { autonomous: [recalled('evt-a', 'A')] }
+    const answers = { needsDerivedEvents: noulAnswer(0), needsWorldGeneration: noulAnswer(0.7) }
+    expect(parseJudgmentAnswers({ ...answers, 'pick.autonomous': choiceAnswer('no_event', { no_event: 1 }) }, sides)).toEqual({
+      autonomousEventId: null,
+      successEventId: null,
+      failureEventId: null,
       needsDerivedEvents: false,
       needsWorldGeneration: true
     })
-  })
-
-  it('缺少路由答案时明确失败而不是伪造', () => {
-    expect(() => routingFromAnswers({})).toThrow(/needsCurrentEventGeneration/)
-  })
-
-  it('轮次判断把三个路由独立写入待提交轮次', async () => {
-    const { startRound } = await import('../src/game/round.ts')
-    const { makeRoundEnvironment } = await import('./support/round-fixtures.ts')
-    const { sequenceRandom } = await import('../src/game/random.ts')
-    const document = roundDocument([candidate('evt-a', 'A 事件')])
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, JevAnswerLike> = {}
-      for (const question of questions) {
-        if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, 5)
-        else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(0.9)
-        else if (question.id === 'needsDerivedEvents') result[question.id] = noulAnswer(0.1)
-        else if (question.id === 'needsWorldGeneration') result[question.id] = noulAnswer(0)
-      }
-      return result
-    })
-    const { env, current } = makeRoundEnvironment(document, { jev, random: sequenceRandom([0.5, 0.5, 0.5, 0.5, 0.5]) })
-    // 让轮次在判断后失败，读取 pending 中的路由结果
-    let failed: unknown = null
-    try {
-      await startRound(document, { timespanId: 'y1' }, env)
-    } catch (error) {
-      failed = error
-    }
-    expect(failed).not.toBeNull()
-    const pending = current().pendingRound
-    expect(pending).not.toBeNull()
-    expect(pending!.needsCurrentEventGeneration).toBe(true)
-    expect(pending!.needsDerivedEvents).toBe(false)
-    expect(pending!.needsWorldGeneration).toBe(false)
-    // 路由要求生成当前事件：生成事件是必选事件，同批前提与权重不消费
-    expect(pending!.eventEligibility).toEqual({})
-    expect(pending!.eventWeights).toEqual({})
+    expect(() => parseJudgmentAnswers({ ...answers, 'pick.autonomous': choiceAnswer('evt-x', { 'evt-x': 1 }) }, sides)).toThrow(/evt-x/)
   })
 })
 
-describe('大量候选单请求全覆盖', () => {
-  it('全部候选一次性提问、逐候选覆盖、缺失答案报原错误', async () => {
-    const { startRound } = await import('../src/game/round.ts')
-    const { makeRoundEnvironment } = await import('./support/round-fixtures.ts')
-    const { sequenceRandom } = await import('../src/game/random.ts')
-    const candidates = Array.from({ length: 250 }, (_, index) =>
-      candidate(`evt-${index}`, `事件 ${index}`)
-    )
-    const document = roundDocument(candidates)
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, JevAnswerLike> = {}
-      for (const question of questions) {
-        if (question.id === 'weights') result.weights = choiceAnswer('evt-0', { 'evt-0': 1 })
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.5)
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, 5)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
-      return result
+describe('玩家两侧各有独立 no_match', () => {
+  it('成功、失败分别构造 Choice，只显示对应侧候选', () => {
+    const questions = judgmentQuestions(input, {
+      success: [recalled('evt-win', '书店开业')],
+      failure: [recalled('evt-lose', '资金链断裂', true), recalled('evt-back', '回到原公司')]
     })
-    const { env } = makeRoundEnvironment(document, { jev, random: sequenceRandom([0.5]) })
-    const committed = await startRound(document, { timespanId: 'y1' }, env)
-    // SystemOne 同一上下文支持多问题单次提问：判断批单请求覆盖全部候选前提
-    expect(jev.requests.length).toBe(1)
-    const askedIds = jev.requests[0]!.questions.map((question) => question.id)
-    for (const candidateEvent of candidates) {
-      expect(askedIds).toContain(`elig.${candidateEvent.eventId}`)
-    }
-    const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['evt-0'])
+    const keys = (id: string) => Object.keys(questions.find((question) => question.id === id)!.criteria as Record<string, string>).sort()
+    expect(keys('match.success')).toEqual(['evt-win', 'no_match'])
+    expect(keys('match.failure')).toEqual(['evt-back', 'evt-lose', 'no_match'])
+    expect(questions.some((question) => question.id === 'pick.autonomous')).toBe(false)
+    const parsed = parseJudgmentAnswers(
+      {
+        'match.success': choiceAnswer('no_match', { no_match: 1 }),
+        'match.failure': choiceAnswer('evt-lose', { 'evt-lose': 1 }),
+        needsDerivedEvents: noulAnswer(0),
+        needsWorldGeneration: noulAnswer(0)
+      },
+      { success: [recalled('evt-win', '书店开业')], failure: [recalled('evt-lose', '资金链断裂')] }
+    )
+    expect(parsed).toMatchObject({ successEventId: null, failureEventId: 'evt-lose' })
   })
 
-  it('任一候选缺失答案时明确拒绝且文案不变', async () => {
-    const { startRound } = await import('../src/game/round.ts')
-    const { makeRoundEnvironment } = await import('./support/round-fixtures.ts')
-    const { sequenceRandom } = await import('../src/game/random.ts')
-    const candidates = Array.from({ length: 30 }, (_, index) =>
-      candidate(`evt-${index}`, `事件 ${index}`)
-    )
-    const document = roundDocument(candidates)
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, JevAnswerLike> = {}
-      for (const question of questions) {
-        if (question.id === 'elig.evt-7') continue
-        if (question.id === 'weights') result.weights = choiceAnswer('evt-0', { 'evt-0': 1 })
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.5)
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, 5)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
-      return result
-    })
-    const { env } = makeRoundEnvironment(document, { jev, random: sequenceRandom([0.5]) })
-    await expect(startRound(document, { timespanId: 'y1' }, env)).rejects.toThrow('缺少 evt-7 的发生前提判断')
+  it('一侧答案引用另一侧候选时拒绝，不跨侧复用', () => {
+    expect(() =>
+      parseJudgmentAnswers(
+        {
+          'match.success': choiceAnswer('evt-lose', { 'evt-lose': 1 }),
+          'match.failure': choiceAnswer('no_match', { no_match: 1 }),
+          needsDerivedEvents: noulAnswer(0),
+          needsWorldGeneration: noulAnswer(0)
+        },
+        { success: [recalled('evt-win', '书店开业')], failure: [recalled('evt-lose', '资金链断裂')] }
+      )
+    ).toThrow(/evt-lose/)
   })
-})
 
-describe('状态体量断言记忆化', () => {
-  it('同一 state 引用重复断言结果一致且超限文案不变', async () => {
-    const { buildStateContext, MAX_STATE_CHARS } = await import('../src/ai/questions.ts')
-    const state = buildStateContext(childSnapshot(), '小城', 1)
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, JevAnswerLike> = {}
-      for (const question of questions) {
-        if (question.id === 'weights') result.weights = choiceAnswer('evt-0', { 'evt-0': 1 })
-        else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-      }
-      return result
-    })
-    const candidates = Array.from({ length: 200 }, (_, index) =>
-      candidate(`evt-${index}`, `事件 ${index}`)
-    )
-    // 同一引用跨多次请求复用：结果稳定
-    await askCandidateWeights(state, jev, candidates)
-    const second = await askCandidateWeights(state, jev, candidates)
-    expect(second['evt-0']).toBe(1)
-
-    const oversized = { bulk: 'x'.repeat(MAX_STATE_CHARS + 1) }
-    const { JevError } = await import('../src/ai/ports.ts')
-    const { assertStateSize } = await import('../src/ai/questions.ts')
-    const capture = async (): Promise<string> => {
-      try {
-        await Promise.resolve(assertStateSize(oversized))
-        return '<no-throw>'
-      } catch (error) {
-        return error instanceof JevError ? error.message : `<wrong-type: ${String(error)}>`
-      }
-    }
-    const expectedMessage = `本轮状态约 ${JSON.stringify(oversized).length} 字符，超出服务能力，不进行截断`
-    const first = await capture()
-    expect(first).toBe(expectedMessage)
-    // 第二次走记忆化命中路径：仍必须以逐字相同的文案抛出
-    const secondCall = await capture()
-    expect(secondCall).toBe(expectedMessage)
-  })
-})
-
-describe('生成路由题携带候选证据', () => {
-  it('指令包含候选数量、样例与保守默认措辞', () => {
-    const questions = generationRoutingQuestions({ candidateCount: 327, candidateSamples: ['你在摇篮里咿呀学语'] })
-    const current = questions.find((question) => question.id === 'needsCurrentEventGeneration')!
-    expect(String(current.instructions)).toContain('327 个候选事件')
-    expect(String(current.instructions)).toContain('摇篮里咿呀学语')
-    expect(String(current.instructions)).toContain('不应生成')
-    const derived = questions.find((question) => question.id === 'needsDerivedEvents')!
-    expect(String(derived.instructions)).toContain('候选证据')
-    // 无候选时仍能构造
-    const empty = generationRoutingQuestions()
-    expect(String(empty[0]!.instructions)).toContain('没有任何候选事件')
+  it('缺少生成路由答案时明确失败而不是伪造', () => {
+    expect(() =>
+      parseJudgmentAnswers({ 'pick.autonomous': choiceAnswer('no_event', { no_event: 1 }) }, { autonomous: [] })
+    ).toThrow(/needsDerivedEvents/)
   })
 })

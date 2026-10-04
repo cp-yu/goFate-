@@ -1,0 +1,524 @@
+{
+  "kind": "optimize",
+  "timestamp": "2026-10-04T12:49:11.923Z",
+  "result": "PASS_WITH_WARNINGS",
+  "issues": [
+    {
+      "severity": "WARNING",
+      "message": "R9 check command exits non-zero due to 4 pre-existing unused type imports (schema.ts PendingRound; state.ts HistoryEntry/Npc/Relationship) that predate baseCommit; R9's actual target verify-providers.ts has zero unused imports, so its specific claim holds but the recorded command cannot exit 0",
+      "section": "Cleanliness (Required Correction R9 command)",
+      "task": "R9",
+      "recommendation": "Delete the four dead type imports (one-line cleanup) and re-run the R9 command, or reword R9's Command/Expect to scope noUnusedLocals to scripts so the check can pass as written",
+      "evidenceCitations": [
+        "src/shared/schema.ts:7-16",
+        "src/game/state.ts:4-13",
+        "scripts/verify-providers.ts:1-227"
+      ]
+    },
+    {
+      "severity": "SUGGESTION",
+      "message": "scripts/verify-providers.ts:201,204 still writes its report into the prior change's directory .xirang/changes/expand-event-driven-life/verification/; confirmed pre-existing at baseCommit 63a8ef8, not introduced by this change",
+      "section": "Cleanliness",
+      "task": null,
+      "recommendation": "Point the report path at the active change directory in a future hygiene pass",
+      "evidenceCitations": [
+        "scripts/verify-providers.ts:201-204"
+      ]
+    },
+    {
+      "severity": "SUGGESTION",
+      "message": "tasks.md R15/R20 prose says old compat events may keep empty labels, but final code uniformly requires >=1 leaf label (validateStaticData rejects empty labels); stricter code matches the delta contracts (save.repository/life.state), so the correction-note wording is stale",
+      "section": "Completeness (artifact prose drift)",
+      "task": "R15/R20",
+      "recommendation": "Optionally reword R15/R20 to match final behavior; no code change needed",
+      "evidenceCitations": [
+        "src/shared/schema.ts:390-396",
+        "tests/creation.test.ts:189",
+        "tests/saves.test.ts:248-265"
+      ]
+    }
+  ],
+  "tasksFileHash": "ad3b9f63890c007516243667e57aff7924d9548e4ed1449fd0e44873c7781377",
+  "verificationContext": {
+    "contractVersion": "1.0",
+    "evidenceFiles": [
+      ".xirang/changes/jev-situation-recall/design.md",
+      ".xirang/changes/jev-situation-recall/elements/event.catalog.candidate-selection.md",
+      ".xirang/changes/jev-situation-recall/elements/event.catalog.md",
+      ".xirang/changes/jev-situation-recall/elements/fate.roll.md",
+      ".xirang/changes/jev-situation-recall/elements/jev.event-judgment.md",
+      ".xirang/changes/jev-situation-recall/elements/jev.generation-routing.md",
+      ".xirang/changes/jev-situation-recall/elements/jev.judgment.md",
+      ".xirang/changes/jev-situation-recall/elements/life.advance.md",
+      ".xirang/changes/jev-situation-recall/elements/life.branches.md",
+      ".xirang/changes/jev-situation-recall/elements/life.state.md",
+      ".xirang/changes/jev-situation-recall/elements/play.session.md",
+      ".xirang/changes/jev-situation-recall/elements/project.root.md",
+      ".xirang/changes/jev-situation-recall/elements/save.repository.md",
+      ".xirang/changes/jev-situation-recall/elements/save.store.md",
+      ".xirang/changes/jev-situation-recall/elements/story.generation.md",
+      ".xirang/changes/jev-situation-recall/elements/story.generation.router.md",
+      ".xirang/changes/jev-situation-recall/elements/web.app.md",
+      ".xirang/changes/jev-situation-recall/elements/web.play.presentation.md",
+      ".xirang/changes/jev-situation-recall/elements/world.versions.md",
+      ".xirang/changes/jev-situation-recall/proposal.md",
+      ".xirang/changes/jev-situation-recall/tasks.md",
+      "data/event-profiles.json",
+      "scripts/e2e-server.ts",
+      "scripts/prepare-event-profiles.ts",
+      "scripts/verify-providers.ts",
+      "src/ai/jev.ts",
+      "src/ai/prompts.ts",
+      "src/ai/questions.ts",
+      "src/game/branches.ts",
+      "src/game/creation.ts",
+      "src/game/events.ts",
+      "src/game/random.ts",
+      "src/game/round.ts",
+      "src/game/state.ts",
+      "src/game/world.ts",
+      "src/server/app.ts",
+      "src/server/config.ts",
+      "src/server/main.ts",
+      "src/shared/schema.ts",
+      "src/shared/types.ts",
+      "src/storage/event-files.ts",
+      "src/storage/saves.ts",
+      "src/web/Life.tsx",
+      "src/web/api.ts",
+      "tests/characters.test.ts",
+      "tests/e2e/load.spec.ts",
+      "tests/e2e/play.spec.ts",
+      "tests/jev-events.test.ts",
+      "tests/prompts.test.ts",
+      "tests/round.test.ts",
+      "tests/saves.test.ts",
+      "tests/selection.test.ts",
+      "tests/session.test.ts",
+      "tests/state.test.ts",
+      "tests/world-routing.test.ts",
+      "tests/world-session.test.ts"
+    ],
+    "evidenceFingerprint": "ce691650230fd7c4a0ea3dc44e5039ae437eb03e5d625a3caa19e0e314945d6a",
+    "evidenceFingerprintEntries": [
+      {
+        "path": ".xirang/changes/jev-situation-recall/design.md",
+        "hash": "6c7ea42d17c0275843da6b1c756138ee1253a9843917aaeeaa0f923315b5e324"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/event.catalog.candidate-selection.md",
+        "hash": "332a290ed5877faf8a346cf1c2f3f1fea098855d3f17517cdd2c68deffbeace6"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/event.catalog.md",
+        "hash": "41096bc6cbdd66555209e88c8d1ad9451954156bcd590adb44026aa7acf3cc2a"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/fate.roll.md",
+        "hash": "4a28787c2f1b0399ef66e38db80331978004d5c2b93a009a54e5c1b48144d46a"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/jev.event-judgment.md",
+        "hash": "d53a3da13946fa04e47f45852d52e31fcb03d40ec0ce8a253cd512420b546341"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/jev.generation-routing.md",
+        "hash": "adefca855a92e554325dddc0ac311bb46ea7b7a9f5841aec494e0e9d6a982d30"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/jev.judgment.md",
+        "hash": "9733e52299e11e1862cab42aa987392d7ce44b07c086496f1abeb20b2f08fe89"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/life.advance.md",
+        "hash": "02c773844d2380336b05f1dbb183edbc9820a5e75e22a9091aad36899ed85da5"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/life.branches.md",
+        "hash": "28ad2c0fd340c10b4aca45cc2ca069356f5b21be499b96810cce2b2db97c2534"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/life.state.md",
+        "hash": "84dac328484997324f2862f56aeda6ff5cdf1380cc1189d80baf4184be6181b8"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/play.session.md",
+        "hash": "0b4c8a384d69bd668dbe34576661f936bfeab8a0257a45224915931eb7b8a64d"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/project.root.md",
+        "hash": "0f72e5f2d9d88889ec10e90df7d2d07cec4ce0af695b8a002bf21ee5c12a4c9b"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/save.repository.md",
+        "hash": "13b68b233be35993c4780e8d19e84479f1b5e5663b9d30f8f63bf11ab2a51b1a"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/save.store.md",
+        "hash": "0bb7bfd03590563d97cf192838466748ec409ea3ec583da28f990b2778a312a3"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/story.generation.md",
+        "hash": "dbdad487c99bbb0c235dd29684569562fdacc9260476c13f3b89d771d7f6dfff"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/story.generation.router.md",
+        "hash": "773d2c0c15e653c9ab65170da5f2a42aa5caa928e9bb0140b2eee43793fa5c7e"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/web.app.md",
+        "hash": "fdfb23ec52016f4fc8b53f1d800773d5560a3676d748f06df3b6d0e0af4e074a"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/web.play.presentation.md",
+        "hash": "19a46e80200be36158e60d3444463f299adc2398aaab5a793bdcba4ec1bd7421"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/world.versions.md",
+        "hash": "8b4e8aa17b901375f4d749c34bbbbcec81fcc377e6e42ecdbbffcdc3c031363f"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/proposal.md",
+        "hash": "0ebac287b8bf7b3177192d39c0f492258b24f12d8ff686126e37b100d3a183e1"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/tasks.md",
+        "hash": "ad3b9f63890c007516243667e57aff7924d9548e4ed1449fd0e44873c7781377"
+      },
+      {
+        "path": "data/event-profiles.json",
+        "hash": "388fc82c30ce9f2c7b7396a672bfd7dde093ac299f843c149e5356cb00a2503f"
+      },
+      {
+        "path": "scripts/e2e-server.ts",
+        "hash": "a0839699e2d92f27b2989e01c396a04364c64881bab159b2c372339265c850d9"
+      },
+      {
+        "path": "scripts/prepare-event-profiles.ts",
+        "hash": "99c0f87d593af44cbd8eec7c66229be6b9fc9f8c029155732d0323a99d386f79"
+      },
+      {
+        "path": "scripts/verify-providers.ts",
+        "hash": "58426135560725367077e4a8e48d95feb32d0ceb0903f16f46c6e6c2a320b961"
+      },
+      {
+        "path": "src/ai/jev.ts",
+        "hash": "b444db301aebe81f7c33fb39dea65cce63aa9dde7f6fc64bb4559933798425fe"
+      },
+      {
+        "path": "src/ai/prompts.ts",
+        "hash": "e3fa3465cfe9899be3c322264ae782de97edb41a9df7e3488bac4775728a3988"
+      },
+      {
+        "path": "src/ai/questions.ts",
+        "hash": "72b84a56c0f545b37dfa9a76f8a38c6642dda9fdd56d5821e75f00a24daeb1a6"
+      },
+      {
+        "path": "src/game/branches.ts",
+        "hash": "aa0d194dd017d4655d4306c75ee0beeca790f0c49267c17efe6e7a1757656c0e"
+      },
+      {
+        "path": "src/game/creation.ts",
+        "hash": "72a1bbc48db15ce55787389fe24a0e9fa28c424559235780058e324b2638c3a2"
+      },
+      {
+        "path": "src/game/events.ts",
+        "hash": "a851cd59660983c746dcbd2468bce560e0053966a3d3088f380bf0127db058cd"
+      },
+      {
+        "path": "src/game/random.ts",
+        "hash": "99dc233800c102eb86e0ecee4a31d2afe6fe65af150f5b736599c3f2ef0ac526"
+      },
+      {
+        "path": "src/game/round.ts",
+        "hash": "4b98a10ee7436f79a1b42d1de705f40f9b304369c4ab19c87f30776a0a7be93c"
+      },
+      {
+        "path": "src/game/state.ts",
+        "hash": "8350d586307a66efc8b81f71cf847cb0c3168d3bb24e37e35063690763c90c9d"
+      },
+      {
+        "path": "src/game/world.ts",
+        "hash": "033d512fc18fa3d48e03a29879418ad42155d59602a6fca1ba3bfb13cc6ca4cc"
+      },
+      {
+        "path": "src/server/app.ts",
+        "hash": "adaed213204f17f0795f9bd3f1de2a7db9934618dac16fc4e89a1bc6cc388ccc"
+      },
+      {
+        "path": "src/server/config.ts",
+        "hash": "baddab7b7a48e437f6a0a1fc8f61013c6abd507febb45622d8be069b16a9a3bb"
+      },
+      {
+        "path": "src/server/main.ts",
+        "hash": "927e6c3a083c856d6a54de98f517705b69f4a87a043d8030d96ad6d5ae7c3386"
+      },
+      {
+        "path": "src/shared/schema.ts",
+        "hash": "22d742113fd41e49719bbd1aef1dc468a62aa42899c982fb91f6df4f0646e998"
+      },
+      {
+        "path": "src/shared/types.ts",
+        "hash": "38708be70e83cdb9ed1cf5cd337dd4847de7eabb15ef0e337eabc57c8c2c39b4"
+      },
+      {
+        "path": "src/storage/event-files.ts",
+        "hash": "61733c6660ba1f252e91095e483377fbefc2c62275b203b024a4072de127fded"
+      },
+      {
+        "path": "src/storage/saves.ts",
+        "hash": "7f169987376fada728727086ce9ff38d030efed698c985b5511429d155d47ad9"
+      },
+      {
+        "path": "src/web/api.ts",
+        "hash": "ab26f04194d160ded5ff08b5ecb1009396e6389cdd592f1c173e9d36163aaa1f"
+      },
+      {
+        "path": "src/web/Life.tsx",
+        "hash": "147302dccd792a0c07147ec5a4f1efdd88f60dfc6558643852cd72e7936fafb2"
+      },
+      {
+        "path": "tests/characters.test.ts",
+        "hash": "3b9f3991f7162122f8579f2c3058560f12fe7f510480d31a01e1928fbc984ce5"
+      },
+      {
+        "path": "tests/e2e/load.spec.ts",
+        "hash": "59182de1ecf957c7ebbaf4da5dfe64de6a2c95245824e6bb813cdd0a8d64b28e"
+      },
+      {
+        "path": "tests/e2e/play.spec.ts",
+        "hash": "9d8369b55b179265f8297fe7194f1453b14a712cc7575a4ff421fae64a786c15"
+      },
+      {
+        "path": "tests/jev-events.test.ts",
+        "hash": "b9332a6a4b757a9e51065ebd5df5ea2171980c1bfee059828f3df0560c56d752"
+      },
+      {
+        "path": "tests/prompts.test.ts",
+        "hash": "13e05a13181f9f714dfb8c91aee06a20f995443e8752faf8055770d50117fa86"
+      },
+      {
+        "path": "tests/round.test.ts",
+        "hash": "88d2bddcd10b9987b68803a79cf6292bd3e59f02ba9140d0cc53f27ace2f92e3"
+      },
+      {
+        "path": "tests/saves.test.ts",
+        "hash": "ba8d978cee70a8b9ac20253a82924919fed5efd2ea73bfaa5195025f689db9fd"
+      },
+      {
+        "path": "tests/selection.test.ts",
+        "hash": "fcafaf464da9e34944c12c061ef1329023f1c81004220cde8f2ce2a2f0ddb167"
+      },
+      {
+        "path": "tests/session.test.ts",
+        "hash": "54e257a80b5a4c6bfcf0b2186d7f44a1814adae35fa7634a6abc0332c977fc1b"
+      },
+      {
+        "path": "tests/state.test.ts",
+        "hash": "78983843357380dce06efff278b8c4c0046171a94f8d1be5321263c64b439705"
+      },
+      {
+        "path": "tests/world-routing.test.ts",
+        "hash": "d3ec8969201bb19d15effc4a4979c3566908076c89642dde74beea05d2b02f8c"
+      },
+      {
+        "path": "tests/world-session.test.ts",
+        "hash": "fc9fec63035890309c8b9289c0d6a8db1eba695c90312e49d2cbb0a6de4e68a1"
+      }
+    ],
+    "skippedEvidenceFiles": [],
+    "gitHeadCommit": "be5e990eb4bd9141b3878c4223395d87db260ae6",
+    "gitDiffSummary": "Scope = union of git diff 63a8ef8...HEAD --name-only (76 paths) and git status --short (3 uncommitted: src/shared/schema.ts OPT-02 label-derivation cache, .quality-log.jsonl, .quality-state.json). All paths attributed to task Files, Check Command files, or change artifacts; zero untracked, zero unaccounted; .xirang/model/ untouched. Evidence commands: npm run typecheck (pass), npx vitest run (158/158 pass), node scripts/prepare-event-profiles.ts --validate (pass: 95 labels, 3 sample + 1561 remake events), xirang validate jev-situation-recall (Passed +0 ~71 -0), negative rg checks for contrib/constraints/sampleIndex|weights/validateBuffDefinition (all empty), git diff --check (clean), npx tsc -p tsconfig.scripts.json --noEmit --noUnusedLocals (exit 1: 4 pre-existing unused imports, verify-providers.ts itself clean), npm run test:e2e (14/14 passed, 11.1m).",
+    "timestamp": "2026-10-04T12:48:48.365Z"
+  },
+  "optimization": {
+    "directions": [
+      {
+        "location": {
+          "files": [
+            "src/storage/saves.ts"
+          ],
+          "symbols": [
+            "SaveRepository.list",
+            "SaveRepository.read"
+          ]
+        },
+        "opportunity": "GET /api/saves listing reads and fully validates every save file sequentially; each read is a full multi-megabyte parse plus complete structural validation because every save embeds the full 1564-event static catalog. Load-screen latency grows as the sum of all branch files.",
+        "impact": "Listing wall time drops from sum(N files) to approximately max(one file) once N>=2 saves exist; endpoint, errors, and output stay byte-identical.",
+        "evidence": [
+          "src/storage/saves.ts:58-77 list() awaits this.read per entry sequentially",
+          "src/storage/saves.ts:88-120 read() does full readFile+parse+validate per save",
+          "src/game/creation.ts:42 every document seeds candidateEventIds with the full catalog (~1.3MB per save)",
+          "tests/saves.test.ts:223 pins corrupt-file list() rejection"
+        ],
+        "recommendation": "Read all save files concurrently inside list() while preserving per-file full validation and deterministic first-failure-by-directory-order semantics; keep the final sort as the only ordering authority.",
+        "keyDesign": "Map directory entries to this.read promises executed concurrently, then: if any rejected, throw the first rejection in readdir order; otherwise build summaries and sort by updatedAt desc exactly as today. No caching, no skipped validation, no changes to read().",
+        "preservationConstraints": [
+          "Every listed file still fully read, parsed and validated via this.read",
+          "Corrupt file still rejects the whole listing with same ArchiveError code and message; first failure in readdir order wins",
+          "Output remains sorted by updatedAt desc; summary fields unchanged",
+          "No writes; per-branch update locking untouched",
+          "Non-.json entries ignored; ENOENT races surface as today"
+        ],
+        "implementationOutline": [
+          "Collect .json saveIds in readdir order",
+          "Issue all this.read promises concurrently and await settled results",
+          "Scan settled results in entry order and throw the first rejection verbatim",
+          "Build summaries and keep existing updatedAt-desc sort",
+          "Keep read()/update() untouched"
+        ],
+        "validation": [
+          "npx vitest run tests/saves.test.ts",
+          "npm run typecheck"
+        ],
+        "impactLevel": "medium",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "Removes user-visible data-scaling latency on the load screen with high confidence and low risk; no dependency.",
+        "id": "OPT-20261004T114655748Z-01",
+        "status": "verified",
+        "failureCount": 0
+      },
+      {
+        "location": {
+          "files": [
+            "src/shared/schema.ts"
+          ],
+          "symbols": [
+            "validateLeafLabels",
+            "validateStaticData",
+            "StaticContext",
+            "labelLineage"
+          ]
+        },
+        "opportunity": "Per-event static-data validation recomputes document-invariant label facts for every event: leaf-parent Set rebuilt per event and labelLineage walked per label per event, although the label library is fixed per validation pass. With a 1564-event catalog this dominates full-document validation on every read/write/import.",
+        "impact": "validateLeafLabels over the catalog drops from ~2.6ms to ~0.5ms per pass (-79%), cutting full-document validation CPU by roughly half on every read/write/import, scaling with catalog growth.",
+        "evidence": [
+          "src/shared/schema.ts:359-371 parents Set rebuilt inside validateLeafLabels per event",
+          "src/shared/schema.ts:230-236,336-343,378 StaticContext threaded per pass",
+          "src/shared/schema.ts:305-326 validateLabelLibrary returns a fresh Map per pass; no caller mutates it",
+          "src/storage/event-files.ts:101-103 importEvents re-validates the whole existing catalog"
+        ],
+        "recommendation": "Derive the leaf-parent set and per-label ancestor lists once per label library instead of once per event, keyed on the library instance; keep every check, order, and message identical.",
+        "keyDesign": "Module-level WeakMap keyed by the labels map holding parents set and id-to-ancestor-list; populated lazily; validateLeafLabels reads from the cache performing the same checks in the same order. Library identity coincides with a validation pass because validateLabelLibrary always returns a fresh Map.",
+        "preservationConstraints": [
+          "Identical accept/reject decisions and identical ValidationError codes and messages in the same order",
+          "Cache keyed by map identity; libraries immutable",
+          "validateLabelLibrary itself unchanged",
+          "No public signature changes; StaticContext may gain optional derived data",
+          "Synchronous error timing unchanged"
+        ],
+        "implementationOutline": [
+          "Add WeakMap-backed derivation helper next to labelLineage",
+          "Rewrite validateLeafLabels to consume cached derivation",
+          "Optionally expose derivation through StaticContext",
+          "Re-run rejection matrix and timing check"
+        ],
+        "validation": [
+          "npx vitest run tests/saves.test.ts tests/event-files.test.ts tests/creation.test.ts tests/prompts.test.ts",
+          "npm run typecheck"
+        ],
+        "impactLevel": "low",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "Halves CPU in the contract-locked validation path on every read/write/import; independent; smaller absolute saving than the listing win.",
+        "id": "OPT-20261004T114655748Z-02",
+        "status": "verified",
+        "failureCount": 0
+      },
+      {
+        "location": {
+          "files": [
+            "src/shared/schema.ts"
+          ],
+          "symbols": [
+            "validateLeafLabels",
+            "labelLineage",
+            "StaticContext"
+          ]
+        },
+        "opportunity": "validateLeafLabels recomputes document-invariant label facts once per event: line 361 rebuilds the whole-library leaf-parent Set for every event and line 368 walks labelLineage per label per event, although the label library is fixed for a validation pass. With the 1564-event catalog embedded in every save, this dominates full-document validation, which runs on every save read, every atomic write, every copy, every round persist, and importEvents' full-catalog re-validation.",
+        "impact": "Measured on the real catalog (1564 events, 95 labels): the leaf-label pass drops from ~2.10ms to ~0.23ms per validation (~-89%); full validateSaveDocument falls from ~4.7ms to ~2.8ms excluding the ~2.6ms JSON.parse, cutting CPU on every read/write/copy/import and removing the dominant serial term that now limits SaveRepository.list wall time after OPT-01 parallelized its I/O.",
+        "evidence": [
+          "src/shared/schema.ts:359-361 leaf-parent Set rebuilt inside the per-event call (1.66ms per catalog pass alone)",
+          "src/shared/schema.ts:366-368 redundancy check walks labelLineage per label per event; leaf-label pass totals 2.10ms vs 0.23ms cached",
+          "src/shared/schema.ts:302-326 validateLabelLibrary returns a fresh Map every pass; all callers obtain fresh instances and none mutate a returned map",
+          "src/storage/saves.ts:88-97,126-133 full validation on every read and write; src/storage/event-files.ts:101-106 importEvents re-validates the entire catalog per import",
+          "Equivalence prototype: 5/5 adversarial cases identical codes and messages; all 1564 real events accepted identically"
+        ],
+        "recommendation": "Derive the leaf-parent Set and per-label ancestor arrays once per label library instead of once per event, keyed on the library map instance; keep every check, order, and message identical.",
+        "keyDesign": "Module-level WeakMap keyed by the labels map holding parents set and per-id ancestor arrays, populated lazily; validateLeafLabels performs the same four checks in the same order reading the cached derivation. Library identity coincides with a validation pass because validateLabelLibrary always returns a fresh Map and no caller mutates one.",
+        "preservationConstraints": [
+          "Identical accept/reject decisions with identical ValidationError codes and message strings in the same order",
+          "Cache keyed strictly by labels-map identity; libraries immutable after validateLabelLibrary returns",
+          "validateLabelLibrary, labelLineage, and all public signatures unchanged",
+          "Synchronous error timing unchanged",
+          "Every save read, write, copy, and import still runs full validation"
+        ],
+        "implementationOutline": [
+          "Add WeakMap-backed derivation helper next to labelLineage",
+          "Rewrite validateLeafLabels to consume the cached derivation keeping check order and messages",
+          "Leave validateLabelLibrary and labelLineage untouched",
+          "Re-run the rejection matrix and catalog timing check"
+        ],
+        "validation": [
+          "npx vitest run tests/saves.test.ts tests/event-files.test.ts tests/creation.test.ts tests/prompts.test.ts",
+          "npm run typecheck",
+          "Node timing check over the 1564-event catalog proving the reduction with unchanged acceptance"
+        ],
+        "impactLevel": "low",
+        "confidence": "high",
+        "risk": "low",
+        "cost": "low",
+        "dependencies": [],
+        "priorityReason": "The only remaining opportunity at or above minImpactLevel=low; re-proposes pending OPT-20261004T114655748Z-02 now backed by fresh measurements; after OPT-01 landed, per-file validation CPU is the dominant serial term of list() and imports.",
+        "id": "OPT-20261004T122421741Z-01",
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "Duplicate of OPT-20261004T114655748Z-02 (identity-cached leaf-label derivation), which was selected, implemented and verified in this ledger; keeping both would double-count one opportunity.",
+        "revocationEvidence": [
+          "Opportunity text is byte-identical to OPT-20261004T114655748Z-02",
+          "OPT-20261004T114655748Z-02 implemented at commit 5f8bb82 (WeakMap-cached parents/ancestors in validateLeafLabels; checks, order and messages unchanged) and confirmed by the passing Review: 158/158 vitest, typecheck, 14/14 e2e, 1564-event acceptance identical, catalog leaf-label pass 2.1ms→0.59ms"
+        ]
+      }
+    ],
+    "histories": [
+      {
+        "round": 1,
+        "timestamp": "2026-10-04T11:46:55.748Z",
+        "directions": [
+          "OPT-20261004T114655748Z-01",
+          "OPT-20261004T114655748Z-02"
+        ],
+        "selected": "OPT-20261004T114655748Z-01",
+        "outcome": "none",
+        "reason": "Restart round 1: two actionable low-threshold directions reported (parallelized order-preserving SaveRepository.list reads; identity-cached label derivation in per-event validation); prior pending direction OPT-20260930T071643716Z-02 is not re-proposed because its sparse-candidate premise is contradicted by current code; remaining finds fall below the minImpactLevel=low benefit bar."
+      },
+      {
+        "round": 2,
+        "timestamp": "2026-10-04T12:24:21.742Z",
+        "directions": [
+          "OPT-20261004T122421741Z-01"
+        ],
+        "selected": "OPT-20261004T114655748Z-02",
+        "outcome": "verified",
+        "reason": "OPT-01 verified (commit be5e990); one measured direction re-proposed — identity-cached leaf-label derivation in validateLeafLabels (2.10ms→0.23ms per 1564-event pass, equivalence-proven); other findings fall below minImpactLevel=low."
+      },
+      {
+        "round": 3,
+        "timestamp": "2026-10-04T12:49:11.923Z",
+        "directions": [],
+        "outcome": "verified",
+        "stopReason": "NO_ACTIONABLE",
+        "reason": "Optimizer round 1 reported OPT-01 (parallel save listing) and OPT-02 (cached label derivation) as the only directions at or above minImpactLevel=low; both are implemented and review-verified (commits be5e990, 5f8bb82). The duplicate ledger entry for OPT-02 is revoked as redundant. All other findings (double Jev-request serialization, duplicate knownConflictKeys scan, recall-time lineage walks, snapshot JSON cloning, verify-providers report path) were judged below the impact threshold or recorded as hygiene suggestions by the optimizer and Review, so no eligible direction remains."
+      }
+    ],
+    "directionsUsed": 2,
+    "stopReason": "NO_ACTIONABLE",
+    "terminal": "NOT_NEEDED"
+  }
+}

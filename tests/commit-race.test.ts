@@ -3,7 +3,7 @@ import { SaveRepository } from '../src/storage/saves.ts'
 import { startRound } from '../src/game/round.ts'
 import { WorldTaskManager } from '../src/game/world.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer } from './support/ai.ts'
+import { FakeJev, FakeLlm, twoStageHandler } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 import { sampleRules } from './support/samples.ts'
 import { withTempDir } from './support/fixtures.ts'
@@ -18,6 +18,7 @@ function appendWorldMutator(text: string) {
       {
         worldVersionId: `w-race-${text === '交错世界' ? 1 : 2}`,
         text,
+        summary: `${text}摘要`,
         sourceBranchId: document.branchId,
         sourceNodeId: document.currentNodeId,
         createdAt: new Date().toISOString(),
@@ -48,7 +49,7 @@ function commitMutator(summary: string) {
           worldVersionId: document.worldVersions[0]!.worldVersionId,
           check: null,
           autonomousEventIds: [],
-          contributions: [],
+          appliedEffects: {},
           narrative: summary,
           derivedEventRefs: []
         }
@@ -93,17 +94,7 @@ describe('同分支写入竞争', () => {
       await repository.create(documentB)
 
       const envA = makeRoundEnvironment(documentA, {
-        jev: new FakeJev((_state, questions) => {
-          const result: Record<string, unknown> = {}
-          for (const question of questions) {
-            if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
-            else if (question.id === 'weights') result.weights = choiceAnswer('', {})
-            else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-            else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-            else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-          }
-          return result as never
-        }),
+        jev: new FakeJev((_state, questions) => twoStageHandler()(_state, questions)),
         llm: new FakeLlm(() => ({ narrative: 'A 轮', effects: [], derivedEvents: [], newNpcs: [] })),
         random: sequenceRandom([0.1, 0.5, 0.2])
       })
@@ -112,17 +103,7 @@ describe('同分支写入竞争', () => {
       void persistA
 
       const envB = makeRoundEnvironment(documentB, {
-        jev: new FakeJev((_state, questions) => {
-          const result: Record<string, unknown> = {}
-          for (const question of questions) {
-            if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
-            else if (question.id === 'weights') result.weights = choiceAnswer('', {})
-            else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-            else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-            else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-          }
-          return result as never
-        }),
+        jev: new FakeJev((_state, questions) => twoStageHandler()(_state, questions)),
         llm: new FakeLlm(() => ({ narrative: 'B 轮', effects: [], derivedEvents: [], newNpcs: [] })),
         random: sequenceRandom([0.1, 0.5, 0.2])
       })
@@ -151,17 +132,7 @@ describe('同分支写入竞争', () => {
       await repository.create(document)
       const manager = new WorldTaskManager(repository as never)
       const env = makeRoundEnvironment(document, {
-        jev: new FakeJev((_state, questions) => {
-          const result: Record<string, unknown> = {}
-          for (const question of questions) {
-            if (question.id === 'world') result.world = choiceAnswer('stay', { stay: 1 })
-            else if (question.id === 'weights') result.weights = choiceAnswer('', {})
-            else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-            else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-            else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-          }
-          return result as never
-        }),
+        jev: new FakeJev((_state, questions) => twoStageHandler()(_state, questions)),
         llm: new FakeLlm(() => ({ narrative: '并发轮', effects: [], derivedEvents: [], newNpcs: [] })),
         random: sequenceRandom([0.1, 0.5, 0.2])
       })
@@ -170,7 +141,7 @@ describe('同分支写入竞争', () => {
         branchId: document.branchId,
         sourceNodeId: document.currentNodeId,
         ownerSession: 's1',
-        generate: async () => ({ text: '并发世界' })
+        generate: async () => ({ text: '并发世界', summary: '并发' })
       })
       await Promise.all([generation, startRound(document, { timespanId: 'y1' }, roundEnv)])
       const final = validateSaveDocument(await repository.read(document.branchId))

@@ -25,10 +25,8 @@ export interface RuleConfig {
   dimensions: AbilityDimension[]
   buffs: BuffDefinition[]
   desireMax: number
-  contributionDeltas: number[]
   timespans: TimespanOption[]
-  eventEligibilityThreshold: number
-  startWorld: { id: string; text: string }
+  startWorld: { id: string; text: string; summary: string }
 }
 
 export interface BirthConfig {
@@ -75,7 +73,6 @@ export interface HistoryEntry {
 
 export interface Declaration {
   text: string
-  constraints: string[]
   madeAtGameTimeYears: number
 }
 
@@ -88,7 +85,31 @@ export interface EventPools {
   intervention: string[]
 }
 
-export interface EventDescriptor {
+export type ProfileAxis = 'stage' | 'capability' | 'resources' | 'relations' | 'pressure' | 'change'
+
+/** 事件轴适用区间：null 表示不限 */
+export type AxisRange = [number, number] | null
+
+export type RangeProfile = Record<ProfileAxis, AxisRange>
+
+export type PointProfile = Record<ProfileAxis, number>
+
+export interface EventLabel {
+  id: string
+  name: string
+  parentId: string | null
+}
+
+export interface EventStaticData {
+  contextProfile: RangeProfile
+  outcomeProfile: RangeProfile
+  /** 最具体标签（互不为祖先），祖先由层级推导 */
+  labels: string[]
+  /** 按能力维度索引的最终整数增减 */
+  effects: Record<string, number>
+}
+
+export interface EventDescriptor extends EventStaticData {
   eventId: string
   text: string
   conflictKeys: string[]
@@ -99,7 +120,7 @@ export interface EventDescriptor {
   cause?: string
 }
 
-export interface DerivedEventDraft {
+export interface DerivedEventDraft extends EventStaticData {
   text: string
   conflictKeys: string[]
   relatedCharacters: string[]
@@ -128,22 +149,23 @@ export interface CreationRecord {
 export interface WorldVersion {
   worldVersionId: string
   text: string
+  summary: string
   sourceBranchId: string
   sourceNodeId: string
   createdAt: string
   status: 'ready'
 }
 
+/** 玩家本轮的单一自然语言输入：意图与限制都在 text 中表达 */
 export interface RoundInput {
   text: string
-  constraints: string[]
   timespanId: string
 }
 
-export interface ContributionAnswer {
-  dimensionId: string
-  score: number
-  appliedDelta: number
+/** 历次玩家输入的展示视图 */
+export interface DeclarationView {
+  text: string
+  madeAtGameTimeYears: number
 }
 
 export interface LlmEffect {
@@ -187,7 +209,8 @@ export interface RoundRecord {
   generatedEvent: { text: string; conflictKeys: string[] } | null
   needsWorldGeneration: boolean
   autonomousEventIds: string[]
-  contributions: ContributionAnswer[]
+  /** 采用事件的静态能力效果（钳制前的原始增减） */
+  appliedEffects: Record<string, number>
   narrative: string
   derivedEventRefs: string[]
 }
@@ -195,6 +218,32 @@ export interface RoundRecord {
 export type NodeRecord = CreationRecord | RoundRecord
 
 export type PendingPhase = '判断' | '补全' | '演绎' | '合成' | '提交'
+
+export interface SideProfileRecord {
+  outcome: PointProfile
+  labels: string[]
+}
+
+/** 首轮 Jev 画像结果：处境画像、原意图 P 与双侧结果画像，固定后不重算 */
+export interface PendingProfile {
+  context: PointProfile
+  labels: string[]
+  p: number | null
+  success: SideProfileRecord | null
+  failure: SideProfileRecord | null
+  adoptedWorldVersionId: string | null
+}
+
+export interface RecalledRef {
+  eventId: string
+  labelFallback: boolean
+}
+
+export interface RecalledSets {
+  autonomous?: RecalledRef[]
+  success?: RecalledRef[]
+  failure?: RecalledRef[]
+}
 
 export interface PendingRound {
   roundId: string
@@ -207,12 +256,10 @@ export interface PendingRound {
   worldVersionId: string
   adoptedWorldVersionId: string | null
   poolId: EventPoolId | null
-  eventEligibility: Record<string, number> | null
-  eventWeights: Record<string, number> | null
-  needsCurrentEventGeneration: boolean | null
+  profile: PendingProfile | null
+  recalled: RecalledSets | null
   needsDerivedEvents: boolean | null
   needsWorldGeneration: boolean | null
-  autonomousEventIds: string[] | null
   matchSuccessEventId: string | null
   matchFailureEventId: string | null
   check: CheckRecord | null
@@ -221,8 +268,9 @@ export interface PendingRound {
   narration: string | null
   llmEffects: LlmEffect[] | null
   derivedEvents: DerivedEventDraft[] | null
+  newLabels: EventLabel[] | null
   newNpcs: NewNpcInput[] | null
-  contributions: ContributionAnswer[] | null
+  appliedEffects: Record<string, number> | null
   snapshotB: Snapshot | null
 }
 
@@ -247,6 +295,7 @@ export interface SaveDocument {
   worldVersions: WorldVersion[]
   nodes: CompletedNode[]
   eventCatalog: EventDescriptor[]
+  eventLabels: EventLabel[]
   pendingRound: PendingRound | null
 }
 
@@ -276,6 +325,7 @@ export interface BranchState {
   currentNodeId: string
   gameTimeYears: number
   snapshot: Snapshot
+  declarations: DeclarationView[]
   currentWorldText: string
   pending: { phase: string; error: string | null } | null
 }

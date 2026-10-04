@@ -1,26 +1,38 @@
 import {
-  askCandidateWeights,
-  buildStateContext,
-  candidateContributionQuestions,
-  candidateWeightQuestion,
-  eventEligibilityQuestion,
-  generationRoutingQuestions,
-  matchFailureQuestion,
-  matchSuccessQuestion,
-  routingFromAnswers,
-  successQuestion,
-  worldQuestion
+  askJev,
+  buildJudgmentState,
+  judgmentQuestions,
+  parseJudgmentAnswers,
+  parseProfileAnswers,
+  profileQuestions,
+  type CandidateSides,
+  type ProfileContext
 } from '../ai/questions.ts'
-import { generationPrompt, historyTexts, knownConflictKeys, parseGenerationResult } from '../ai/prompts.ts'
-import type { JevPort, LlmPort, JevQuestion } from '../ai/ports.ts'
-import { MAX_OPTIONS_PER_CHOICE } from '../ai/jev.ts'
+import { generationPrompt, knownConflictKeys, parseGenerationResult } from '../ai/prompts.ts'
 import { worldTextOf } from './world.ts'
-import { eligibleWeightTotal, filterEligible, pickMostLikely, recallByPool, selectEventPool } from './events.ts'
+import type { JevPort, LlmPort } from '../ai/ports.ts'
+import { validateLabelLibrary } from '../shared/schema.ts'
+import { DEFAULT_RECALL_K, recallByPool, recallCandidates, selectEventPool, type RecalledCandidate } from './events.ts'
 import type { RandomSource } from './random.ts'
 import { rollCheck } from './roll.ts'
 import { observationOver, resolveTimespanYears } from './time.ts'
 import { synthesizeSnapshot } from './state.ts'
-import type { CompletedNode, CheckEventRef, ContributionAnswer, EventPoolId, EventPools, PendingPhase, PendingRound, RuleConfig, RoundInput, RoundRecord, SaveDocument, Snapshot } from '../shared/types.ts'
+import type {
+  CheckEventRef,
+  CompletedNode,
+  EventPoolId,
+  EventPools,
+  PendingPhase,
+  PendingRound,
+  RecalledRef,
+  RecalledSets,
+  RoundInput,
+  RoundRecord,
+  RuleConfig,
+  SaveDocument,
+  Snapshot,
+  WorldVersion
+} from '../shared/types.ts'
 
 export type PendingPhaseName = PendingRound['phase']
 
@@ -45,6 +57,12 @@ export interface RoundEnvironment {
   jev: JevPort
   llm: LlmPort
   random: RandomSource
+  /** 召回同距打散的随机源；缺省复用 random */
+  recallRandom?: RandomSource
+  /** 每路召回候选上限 K，默认 32 */
+  recallK?: number
+  /** 单次 Jev 请求上限；缺省使用默认服务边界 */
+  maxRequestChars?: number
   idGen: () => string
   now: () => Date
   persist: (mutator: (document: SaveDocument) => SaveDocument) => Promise<SaveDocument>
@@ -57,7 +75,6 @@ export interface RoundEnvironment {
 
 export interface AdvanceRequest {
   text?: string
-  constraints?: string[]
   timespanId: string
   totalTimespanId?: string
   poolId?: EventPoolId
@@ -69,9 +86,10 @@ function currentNode(document: SaveDocument): CompletedNode {
   return node
 }
 
-function currentWorldText(document: SaveDocument): string {
-  const node = currentNode(document)
-  return worldTextOf(document, node.worldVersionId)
+function worldOf(document: SaveDocument, worldVersionId: string): WorldVersion {
+  const world = document.worldVersions.find((item) => item.worldVersionId === worldVersionId)
+  if (!world) throw new RoundError('判断', `世界版本 ${worldVersionId} 不存在`)
+  return world
 }
 
 
@@ -89,11 +107,7 @@ export async function startRound(document: SaveDocument, request: AdvanceRequest
   const input: RoundInput | null =
     text === ''
       ? null
-      : {
-          text,
-          constraints: (request.constraints ?? []).map((item) => item.trim()).filter((item) => item !== ''),
-          timespanId: request.timespanId
-        }
+      : { text, timespanId: request.timespanId }
   if (input && !observationOver(snapshot.protagonist.age)) {
     throw new RoundError('判断', '观察期内（9 岁前）不能介入，只能旁观或推进时间')
   }
@@ -113,12 +127,10 @@ export async function startRound(document: SaveDocument, request: AdvanceRequest
     timespanYears,
     worldVersionId: node.worldVersionId,
     adoptedWorldVersionId: null,
-    eventEligibility: null,
-    eventWeights: null,
-    needsCurrentEventGeneration: null,
+    profile: null,
+    recalled: null,
     needsDerivedEvents: null,
     needsWorldGeneration: null,
-    autonomousEventIds: [],
     matchSuccessEventId: null,
     matchFailureEventId: null,
     check: null,
@@ -127,8 +139,9 @@ export async function startRound(document: SaveDocument, request: AdvanceRequest
     narration: null,
     llmEffects: null,
     derivedEvents: null,
+    newLabels: null,
     newNpcs: null,
-    contributions: null,
+    appliedEffects: null,
     snapshotB: null
   }
   return advanceRound(await persistPending(withPending(document, pending), env), env)
@@ -163,7 +176,6 @@ export async function runAdvanceRequest(document: SaveDocument, request: Advance
       current,
       {
         text: step === 1 ? request.text : undefined,
-        constraints: step === 1 ? request.constraints : undefined,
         timespanId: request.timespanId,
         poolId: requestPoolId
       },
@@ -220,158 +232,123 @@ async function advanceRound(input: SaveDocument, env: RoundEnvironment): Promise
     } catch (error) {
       const phase = document.pendingRound!.phase
       const message = error instanceof Error ? error.message : String(error)
-      const failedPending: PendingRound = { ...document.pendingRound!, error: message }
-      document = withPending(document, failedPending)
-      await persistPending(document, env)
+      const roundId = document.pendingRound!.roundId
+      // 只在已持久化的 pending 上记录错误：阶段内已保存的画像与召回不被旧副本覆盖
+      document = await env.persist((current) =>
+        current.pendingRound?.roundId === roundId ? withPending(current, { ...current.pendingRound, error: message }) : current
+      )
       throw error instanceof Error && error.name === 'RoundError' ? error : new RoundError(phase, message)
     }
   }
   return document
 }
 
+/** 固定打散源：未注入 recallRandom 时同距保持原序，避免消耗投骰随机源 */
+const STABLE_RECALL: RandomSource = { next: () => 0.999999 }
+
+function refsOf(candidates: RecalledCandidate[]): RecalledRef[] {
+  return candidates.map(({ event, labelFallback }) => ({ eventId: event.eventId, labelFallback }))
+}
+
+function eventIndex(document: SaveDocument): Map<string, SaveDocument['eventCatalog'][number]> {
+  return new Map(document.eventCatalog.map((event) => [event.eventId, event]))
+}
+
+function resolveRefs(
+  index: Map<string, SaveDocument['eventCatalog'][number]>,
+  refs: RecalledRef[] | undefined
+): RecalledCandidate[] | undefined {
+  if (refs === undefined) return undefined
+  return refs.map((ref) => {
+    const event = index.get(ref.eventId)
+    if (!event) throw new RoundError('判断', `召回候选 ${ref.eventId} 不在事件目录中`)
+    return { event, labelFallback: ref.labelFallback, distance: 0 }
+  })
+}
+
+/** 判断阶段：首轮画像 → 程序召回 → 第二轮裁决 → 投骰；每步结果先持久化，重试从已完成步继续 */
 async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
-  const pending = document.pendingRound!
+  const index = eventIndex(document)
+  let pending = document.pendingRound!
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
-  const state = buildStateContext(snapshot, currentWorldText(document), pending.timespanYears)
-  const candidates = recallByPool(
-    document.eventCatalog,
-    snapshot.candidateEventIds,
-    env.eventPools,
-    pending.poolId ?? undefined
-  )
-  const basicQuestions: JevQuestion[] = []
-  const currentWorldId = startNode.worldVersionId
-  const readyWorlds = document.worldVersions.filter((world) => world.worldVersionId !== currentWorldId)
-  if (readyWorlds.length > 0) {
-    basicQuestions.push(worldQuestion(readyWorlds))
+  const world = worldOf(document, startNode.worldVersionId)
+  const labels = validateLabelLibrary(document.eventLabels)
+  const context: ProfileContext = {
+    input: pending.input,
+    timespanYears: pending.timespanYears,
+    buffs: snapshot.protagonist.buffs,
+    desire: snapshot.protagonist.desire,
+    desireMax: env.rules.desireMax,
+    labels: document.eventLabels,
+    readyWorlds: document.worldVersions.filter((item) => item.worldVersionId !== startNode.worldVersionId)
   }
-  // 单批合并：同一已知上下文的独立问题一次请求；程序先按前提过滤再消费 Choice，按被采用事件取用贡献
-  if (!pending.input && candidates.length > 0) {
-    basicQuestions.push(...candidates.map(eventEligibilityQuestion))
-    if (candidates.length <= MAX_OPTIONS_PER_CHOICE) basicQuestions.push(candidateWeightQuestion(candidates))
-  }
-  if (candidates.length > 0) {
-    basicQuestions.push(...candidateContributionQuestions(env.rules, candidates))
-  }
-  if (pending.input) {
-    basicQuestions.push(matchSuccessQuestion(pending.input, candidates))
-    basicQuestions.push(matchFailureQuestion(pending.input, candidates))
-    basicQuestions.push(
-      successQuestion(pending.input, pending.timespanYears, {
-        buffs: snapshot.protagonist.buffs,
-        desire: snapshot.protagonist.desire,
-        desireMax: env.rules.desireMax
-      })
-    )
-  }
-  const answers = await env.jev.ask(state, [
-    ...basicQuestions,
-    ...generationRoutingQuestions({
-      candidateCount: candidates.length,
-      candidateSamples: candidates.slice(0, 6).map((candidate) => candidate.text)
-    })
-  ])
-  const worldAnswer = answers['world']
-  const adoptedWorldVersionId =
-    worldAnswer && worldAnswer.choice !== 'stay' && readyWorlds.some((world) => world.worldVersionId === worldAnswer.choice)
-      ? worldAnswer.choice!
-      : currentWorldId
+  const stateFor = (stage: 'profile' | 'judgment') =>
+    buildJudgmentState({ stage, snapshot, world, granularityYears: pending.timespanYears, input: pending.input })
 
+  if (!pending.profile) {
+    const answers = await askJev(env.jev, stateFor('profile'), profileQuestions(context), env.maxRequestChars)
+    const profile = parseProfileAnswers(answers, context)
+    pending = { ...pending, profile, adoptedWorldVersionId: profile.adoptedWorldVersionId, error: null }
+    document = await persistPending(withPending(document, pending), env)
+  }
+  const profile = pending.profile!
+
+  if (!pending.recalled) {
+    const pool = recallByPool(document.eventCatalog, snapshot.candidateEventIds, env.eventPools, pending.poolId ?? undefined)
+    const options = { k: env.recallK ?? DEFAULT_RECALL_K, random: env.recallRandom ?? STABLE_RECALL }
+    let recalled: RecalledSets
+    try {
+      recalled = pending.input
+        ? {
+            success: refsOf(recallCandidates(pool, labels, { context: profile.context, labels: profile.labels, outcome: profile.success!.outcome, outcomeLabels: profile.success!.labels }, options)),
+            failure: refsOf(recallCandidates(pool, labels, { context: profile.context, labels: profile.labels, outcome: profile.failure!.outcome, outcomeLabels: profile.failure!.labels }, options))
+          }
+        : { autonomous: refsOf(recallCandidates(pool, labels, { context: profile.context, labels: profile.labels }, options)) }
+    } catch (error) {
+      throw new RoundError('判断', error instanceof Error ? error.message : String(error))
+    }
+    pending = { ...pending, recalled, error: null }
+    document = await persistPending(withPending(document, pending), env)
+  }
+
+  const sides: CandidateSides = {
+    autonomous: resolveRefs(index, pending.recalled!.autonomous),
+    success: resolveRefs(index, pending.recalled!.success),
+    failure: resolveRefs(index, pending.recalled!.failure)
+  }
+  const judgment = parseJudgmentAnswers(
+    await askJev(env.jev, stateFor('judgment'), judgmentQuestions(pending.input, sides), env.maxRequestChars),
+    sides
+  )
   let check: PendingRound['check'] = null
   if (pending.input) {
-    const successAnswer = answers['match.success']!
-    const failureAnswer = answers['match.failure']!
-    const resultAnswer = answers['success']!
-    const successEventId = successAnswer.choice === 'no_match' ? null : successAnswer.choice!
-    const failureEventId = failureAnswer.choice === 'no_match' ? null : failureAnswer.choice!
-    const result = rollCheck(resultAnswer.noul!, env.random)
+    // P 来自首轮画像，与第二轮匹配独立；骰子只决定采用哪一侧
+    const result = rollCheck(profile.p!, env.random)
     const eventRef = (eventId: string | null): CheckEventRef => {
       if (eventId === null) return { source: 'none', text: null }
-      const matched = document.eventCatalog.find((event) => event.eventId === eventId)
-      return { source: 'existing', text: matched?.text ?? null, eventId }
+      return { source: 'existing', text: index.get(eventId)!.text, eventId }
     }
     check = {
       intent: pending.input.text,
-      successEvent: eventRef(successEventId),
-      failureEvent: eventRef(failureEventId),
+      successEvent: eventRef(judgment.successEventId),
+      failureEvent: eventRef(judgment.failureEventId),
       p: result.p,
       r: result.r,
       result: result.success ? 'success' : 'failure'
     }
   }
-  const routing = routingFromAnswers(answers)
-  // 自主轮候选消费：先按前提过滤，再消费 Choice；总权重为零时对合格候选补问一次。
-  // 路由要求生成当前事件时，生成事件是本子步必选事件，同批选取结果不消费（条件化问题按实际选择取用）
-  const eventEligibility: Record<string, number> = {}
-  let eventWeights: Record<string, number> = {}
-  let selectedAutonomousIds: string[] = []
-  if (!pending.input && candidates.length > 0 && !routing.needsCurrentEventGeneration) {
-    for (const candidate of candidates) {
-      const answer = answers[`elig.${candidate.eventId}`]
-      if (!answer || typeof answer.noul !== 'number') {
-        throw new RoundError('判断', `缺少 ${candidate.eventId} 的发生前提判断`)
-      }
-      eventEligibility[candidate.eventId] = answer.noul
-    }
-    eventWeights =
-      candidates.length <= MAX_OPTIONS_PER_CHOICE ? (answers['weights']?.probabilities ?? {}) : await askCandidateWeights(state, env.jev, candidates)
-    let scored = filterEligible(
-      candidates.map((event) => ({ event, probability: eventWeights[event.eventId] ?? 0 })),
-      eventEligibility,
-      env.rules.eventEligibilityThreshold
-    )
-    if (scored.length > 0 && eligibleWeightTotal(scored) <= 0) {
-      const reasked = await askCandidateWeights(state, env.jev, scored.map((item) => item.event))
-      scored = scored.map((item) => ({ event: item.event, probability: reasked[item.event.eventId] ?? 0 }))
-      // 补问后仍全零：零事件，不选取零权重候选（design 决策「仍为零则零事件」）
-      if (eligibleWeightTotal(scored) <= 0) scored = []
-    }
-    const picked = pickMostLikely(scored)
-    selectedAutonomousIds = picked ? [picked.event.eventId] : []
-  }
-  // 被采用既有事件的贡献直接取自同批逐候选答案；生成事件不问贡献（效果由生成结果携带）；零事件轮贡献为零
-  const adoptedExistingEventId = (
-    check
-      ? (check.result === 'success' ? check.successEvent.eventId : check.failureEvent.eventId)
-      : (!pending.input ? selectedAutonomousIds[0] ?? null : null)
-  ) ?? null
-  const deltas = env.rules.contributionDeltas
-  let contributions: ContributionAnswer[]
-  if (adoptedExistingEventId !== null) {
-    contributions = env.rules.dimensions.map((dimension) => {
-      const answer = answers[`contrib.${adoptedExistingEventId}.${dimension.id}`]
-      if (!answer || typeof answer.score !== 'number') {
-        throw new RoundError('判断', `缺少 ${adoptedExistingEventId} 的 ${dimension.id} 贡献判断`)
-      }
-      const level = Math.min(deltas.length - 1, Math.max(0, Math.round(answer.score)))
-      return { dimensionId: dimension.id, score: answer.score, appliedDelta: deltas[level] ?? 0 }
-    })
-  } else {
-    contributions = env.rules.dimensions.map((dimension) => ({ dimensionId: dimension.id, score: 0, appliedDelta: 0 }))
-  }
-  // 裁决 (a)：只有被骰子结果采用的一侧缺失时才补全；自主轮仍由路由决定当前事件生成
-  const adoptedEventRef = check ? (check.result === 'success' ? check.successEvent : check.failureEvent) : null
-  const playerNeedsCompletion = adoptedEventRef !== null && adoptedEventRef.source === 'none'
-  const needsGenerationPhase =
-    playerNeedsCompletion ||
-    routing.needsDerivedEvents ||
-    (!pending.input && routing.needsCurrentEventGeneration)
-  const phase: PendingRound['phase'] = needsGenerationPhase ? '补全' : '演绎'
+  const adopted = check ? (check.result === 'success' ? check.successEvent : check.failureEvent) : null
+  const needsCompletion = adopted !== null && adopted.source === 'none'
   const updated: PendingRound = {
     ...pending,
-    adoptedWorldVersionId,
-    matchSuccessEventId: check ? (check.successEvent.eventId ?? null) : null,
-    matchFailureEventId: check ? (check.failureEvent.eventId ?? null) : null,
     check,
-    eventEligibility,
-    eventWeights,
-    selectedAutonomousIds: pending.input ? [] : selectedAutonomousIds,
-    contributions,
-    needsCurrentEventGeneration: routing.needsCurrentEventGeneration,
-    needsDerivedEvents: routing.needsDerivedEvents,
-    needsWorldGeneration: routing.needsWorldGeneration,
-    phase,
+    matchSuccessEventId: judgment.successEventId,
+    matchFailureEventId: judgment.failureEventId,
+    selectedAutonomousIds: judgment.autonomousEventId ? [judgment.autonomousEventId] : [],
+    needsDerivedEvents: judgment.needsDerivedEvents,
+    needsWorldGeneration: judgment.needsWorldGeneration,
+    phase: needsCompletion || judgment.needsDerivedEvents ? '补全' : '演绎',
     error: null
   }
   return await persistPending(withPending(document, updated), env)
@@ -379,19 +356,28 @@ async function runJudgment(document: SaveDocument, env: RoundEnvironment): Promi
 
 async function runCompletion(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
   const pending = document.pendingRound!
-  // 裁决 (a)：只有被骰子结果采用的一侧缺失时才补全；自主轮仍由路由决定当前事件生成
+  // 只有被骰中且为 no_match 的一侧才即时补全；自主轮 no_event 为平淡时间，不生成替代事件
   const adoptedEvent = pending.check ? (pending.check.result === 'success' ? pending.check.successEvent : pending.check.failureEvent) : null
-  const playerNeedsCompletion = pending.input !== null && adoptedEvent?.source === 'none'
-  const requireCurrentEvent = playerNeedsCompletion || pending.needsCurrentEventGeneration === true
-  // 设计 §6.1：失败事件允许什么都不发生——失败侧补全可返回空；成功侧与自主轮生成事件必选。
-  // 未要求生成当前事件时（如仅生成衍生事件），不强制返回 currentEvent，也不新增本轮必选事件
-  const currentEventMandatory = playerNeedsCompletion ? pending.check!.result === 'success' : requireCurrentEvent
+  const requireCurrentEvent = pending.input !== null && adoptedEvent?.source === 'none'
+  // 失败侧补全可返回空；成功侧补全必选
+  const currentEventMandatory = requireCurrentEvent && pending.check!.result === 'success'
+  const playerNeedsCompletion = requireCurrentEvent
   if (!requireCurrentEvent && pending.needsDerivedEvents !== true) {
     const updated: PendingRound = { ...pending, error: null, phase: '演绎' }
     return await persistPending(withPending(document, updated), env)
   }
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
+  const usedLabelIds = [...new Set(document.eventCatalog.flatMap((event) => event.labels))]
+  const index = eventIndex(document)
+  const selectedIds = adoptedEvent?.source === 'existing'
+    ? [adoptedEvent.eventId!]
+    : pending.input ? [] : pending.selectedAutonomousIds ?? []
+  const selectedEvents = selectedIds.map((id) => {
+    const event = index.get(id)
+    if (!event) throw new RoundError('补全', `采用事件 ${id} 不在事件目录中`)
+    return event
+  })
   const prompt = generationPrompt({
     input: pending.input,
     success: pending.check?.result === 'success' ? true : pending.check ? false : null,
@@ -405,15 +391,36 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
     protagonist: snapshot.protagonist,
     npcs: snapshot.npcs,
     relationships: snapshot.relationships,
-    recentHistory: historyTexts(snapshot, 5),
-    world: worldTextOf(document, pending.adoptedWorldVersionId ?? pending.worldVersionId),
+    history: snapshot.history,
+    declarations: snapshot.declarations.map(({ text, madeAtGameTimeYears }) => ({ text, madeAtGameTimeYears })),
+    // 当前轮始终使用子步开始时已采用的世界；本轮选中的 ready 世界只从下一子步生效
+    world: worldTextOf(document, pending.worldVersionId),
     knownConflictKeys: knownConflictKeys(document.eventCatalog),
-    dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
+    eventLabels: document.eventLabels,
+    dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name })),
+    judgment: {
+      autonomousEventId: pending.selectedAutonomousIds?.[0] ?? null,
+      successEventId: pending.matchSuccessEventId,
+      failureEventId: pending.matchFailureEventId,
+      needsDerivedEvents: pending.needsDerivedEvents === true,
+      needsWorldGeneration: pending.needsWorldGeneration === true
+    },
+    selectedEvents,
+    usedLabelIds
   })
   const draft = parseGenerationResult(
     await env.llm.completeJson(prompt.system, prompt.user),
-    knownConflictKeys(document.eventCatalog).map((item) => item.key),
-    currentEventMandatory
+    {
+      conflictKeys: knownConflictKeys(document.eventCatalog).map((item) => item.key),
+      labels: document.eventLabels,
+      dimensionIds: env.rules.dimensions.map((dimension) => dimension.id),
+      usedLabelIds
+    },
+    {
+      generateCurrentEvent: requireCurrentEvent,
+      generateDerivedEvents: pending.needsDerivedEvents === true,
+      requireCurrentEvent: currentEventMandatory
+    }
   )
   let check = pending.check
   if (requireCurrentEvent && draft.currentEvent && check) {
@@ -427,6 +434,7 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
     generatedEvent: requireCurrentEvent ? draft.currentEvent : null,
     llmEffects: draft.effects,
     derivedEvents: draft.derivedEvents,
+    newLabels: draft.newLabels,
     newNpcs: draft.newNpcs,
     error: null,
     phase: '演绎'
@@ -438,6 +446,7 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
   const pending = document.pendingRound!
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
+  const index = eventIndex(document)
 
   // 叙事由程序按固定句式拼接：玩家轮用检定与被采用侧事件；自主轮为事件原文或平淡模板
   let narrative: string
@@ -454,12 +463,12 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
     const generatedText = pending.generatedEvent?.text ?? null
     const selectedText =
       (pending.selectedAutonomousIds ?? [])
-        .map((eventId) => document.eventCatalog.find((event) => event.eventId === eventId)?.text)
+        .map((eventId) => index.get(eventId)?.text)
         .find((text) => text !== undefined) ?? null
     narrative = generatedText ?? selectedText ?? `这是平淡的 ${pending.timespanYears} 年，什么都没发生。`
   }
 
-  // 贡献已在判断批按被采用事件取用；此处仅拼接叙事并进入合成
+  // 此处仅拼接叙事；采用事件的静态能力效果在合成阶段应用
   const updated: PendingRound = {
     ...pending,
     narration: narrative,
@@ -469,20 +478,29 @@ async function runNarration(document: SaveDocument, env: RoundEnvironment): Prom
   return await persistPending(withPending(document, updated), env)
 }
 
+/** 最终采用的既有事件才带静态能力效果；即时补全与平淡时间不改变能力 */
+function adoptedEffects(index: Map<string, SaveDocument['eventCatalog'][number]>, pending: PendingRound): Record<string, number> {
+  const adopted = pending.check ? (pending.check.result === 'success' ? pending.check.successEvent : pending.check.failureEvent) : null
+  const eventId = adopted ? (adopted.source === 'existing' ? adopted.eventId : undefined) : pending.selectedAutonomousIds?.[0]
+  return { ...(index.get(eventId ?? '')?.effects ?? {}) }
+}
+
 async function runSynthesis(document: SaveDocument, env: RoundEnvironment): Promise<SaveDocument> {
   const pending = document.pendingRound!
+  const index = eventIndex(document)
+  const effects = adoptedEffects(index, pending)
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshotB = synthesizeSnapshot(startNode.snapshot, env.rules, {
     adoptWorldVersionId: pending.adoptedWorldVersionId,
     timespanYears: pending.timespanYears,
     gameTimeYears: startNode.gameTimeYears + pending.timespanYears,
-    contributions: pending.contributions ?? [],
+    effects,
     llmEffects: pending.llmEffects ?? [],
     newNpcs: pending.newNpcs ?? [],
     narrative: pending.narration ?? '',
     input: pending.input
   })
-  const updated: PendingRound = { ...pending, snapshotB, error: null, phase: '提交' }
+  const updated: PendingRound = { ...pending, snapshotB, appliedEffects: effects, error: null, phase: '提交' }
   return await persistPending(withPending(document, updated), env)
 }
 
@@ -517,9 +535,15 @@ async function runCommit(document: SaveDocument, env: RoundEnvironment): Promise
         sourceRef: roundId,
         relatedCharacters: [...derived.relatedCharacters],
         cause: derived.cause,
-        conditions: derived.conditions.join('；')
+        conditions: derived.conditions.join('；'),
+        contextProfile: derived.contextProfile,
+        outcomeProfile: derived.outcomeProfile,
+        labels: [...derived.labels],
+        effects: { ...derived.effects }
       })
     }
+    const knownLabelIds = new Set(current.eventLabels.map((label) => label.id))
+    const eventLabels = [...current.eventLabels, ...(pending.newLabels ?? []).filter((label) => !knownLabelIds.has(label.id))]
     const snapshotB = cloneSnapshot(pending.snapshotB!)
     snapshotB.candidateEventIds = [...snapshotB.candidateEventIds, ...derivedEventRefs]
     const record: RoundRecord = {
@@ -533,7 +557,7 @@ async function runCommit(document: SaveDocument, env: RoundEnvironment): Promise
       generatedEvent: pending.generatedEvent ? { ...pending.generatedEvent } : null,
       needsWorldGeneration: pending.needsWorldGeneration === true,
       autonomousEventIds: [...(pending.selectedAutonomousIds ?? [])],
-      contributions: [...(pending.contributions ?? [])],
+      appliedEffects: { ...(pending.appliedEffects ?? {}) },
       narrative: pending.narration ?? '',
       derivedEventRefs
     }
@@ -550,6 +574,7 @@ async function runCommit(document: SaveDocument, env: RoundEnvironment): Promise
       ...current,
       nodes: [...current.nodes, node],
       eventCatalog: catalog,
+      eventLabels,
       currentNodeId: node.nodeId,
       pendingRound: null,
       updatedAt: now

@@ -5,7 +5,7 @@ import { SessionStore } from '../src/server/session.ts'
 import { loadConfig } from '../src/server/config.ts'
 import { createApp } from '../src/server/app.ts'
 import { deterministicIdGen, withTempDir, api, cookiesFrom, type TestServerHandle } from './support/fixtures.ts'
-import { sampleBirth, sampleEvents, sampleRules } from './support/samples.ts'
+import { sampleBirth, sampleEvents, sampleLabels, sampleRules } from './support/samples.ts'
 import type { Server } from 'node:http'
 
 const SECRET_ENV = {
@@ -20,11 +20,13 @@ async function startServer(saveDir: string): Promise<{ handle: TestServerHandle;
     config: sampleBirth,
     rules: sampleRules,
     events: sampleEvents,
+    labels: sampleLabels(),
     idGen: deterministicIdGen('src')
   })
+  source.nodes[0]!.snapshot.protagonist.age = 24
   await repository.create(source)
   const config = loadConfig({ ...SECRET_ENV, SAVE_DIR: saveDir })
-  const app = createApp({ config, repository, sessions: new SessionStore(), rules: sampleRules, events: sampleEvents })
+  const app = createApp({ config, repository, sessions: new SessionStore(), rules: sampleRules, events: sampleEvents, labels: sampleLabels() })
   return await new Promise((resolve, reject) => {
     const server = app.listen(0, '127.0.0.1', () => {
       const address = server.address()
@@ -130,6 +132,33 @@ describe('共享读取与会话副本', () => {
           expect(body).not.toContain('ts-secret-abc')
           expect(body).not.toContain('llm-secret-xyz')
         }
+      } finally {
+        await handle.close()
+      }
+    })
+  })
+})
+
+describe('会话只透传单一输入', () => {
+  it('携带独立约束字段的推进请求被拒绝；单一文本原样进入待提交轮次', async () => {
+    await withTempDir(async (dir) => {
+      const { handle } = await startServer(dir)
+      try {
+        const cookie = await createSession(handle.port)
+        const sourceId = ((await api(handle.port, 'GET', '/api/saves')).json() as { saveId: string }[])[0]!.saveId
+        const branchId = ((await api(handle.port, 'POST', `/api/saves/${sourceId}/load`, { cookie, body: {} })).json() as { branchId: string }).branchId
+        const rejected = await api(handle.port, 'POST', `/api/branches/${branchId}/advance`, {
+          cookie,
+          body: { text: '开工坊', constraints: ['不能借债'], timespanId: 'y1' }
+        })
+        expect(rejected.status, rejected.body).toBe(400)
+        expect(rejected.body).toContain('constraints')
+        const repository = new SaveRepository(dir)
+        expect((await repository.read(branchId)).pendingRound).toBeNull()
+
+        // 未配置 TypeSafe：首轮判断失败并保留 pending，可读出透传的单一输入
+        await api(handle.port, 'POST', `/api/branches/${branchId}/advance`, { cookie, body: { text: '开工坊，但不能借债', timespanId: 'y1' } })
+        expect((await repository.read(branchId)).pendingRound?.input).toEqual({ text: '开工坊，但不能借债', timespanId: 'y1' })
       } finally {
         await handle.close()
       }

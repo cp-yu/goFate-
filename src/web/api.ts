@@ -65,7 +65,7 @@ export const api = {
   },
   state: (branchId: string) => request<BranchState>('GET', `/api/branches/${branchId}/state`),
   history: (branchId: string) => request<RestorePointView[]>('GET', `/api/branches/${branchId}/history`),
-  advance: async (branchId: string, body: { text?: string; constraints?: string[]; timespanId: string; totalTimespanId?: string }) => {
+  advance: async (branchId: string, body: { text?: string; timespanId: string; totalTimespanId?: string }) => {
     await ensureSession()
     return request<{ branchId: string; currentNodeId: string }>('POST', `/api/branches/${branchId}/advance`, body)
   },

@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { JevAnswer, JevPort, JevQuestion, LlmPort } from '../../src/ai/ports.ts'
+import { staticData } from './samples.ts'
 
 export interface RecordedJevRequest {
   state: unknown
@@ -99,7 +100,8 @@ export function generationResult(
     currentEvent: { text: string; conflictKeys: string[] } | null
     narrative: string
     effects: { category: 'resource' | 'relationship' | 'fact'; target?: string; description: string }[]
-    derivedEvents: { text: string; conflictKeys: string[] }[]
+    derivedEvents: Record<string, unknown>[]
+    newLabels: { id: string; name: string; parentId: string | null }[]
     newNpcs: { name: string; age: number }[]
   }> = {}
 ): Record<string, unknown> {
@@ -108,6 +110,58 @@ export function generationResult(
     narrative: overrides.narrative ?? '这段时间的生活继续着。',
     effects: overrides.effects ?? [],
     derivedEvents: overrides.derivedEvents ?? [],
+    newLabels: overrides.newLabels ?? [],
     newNpcs: overrides.newNpcs ?? []
   }
+}
+
+type Pick = string | ((optionIds: string[]) => string)
+
+export interface TwoStageOptions {
+  p?: number
+  score?: number
+  world?: string
+  autonomous?: Pick
+  success?: Pick
+  failure?: Pick
+  derived?: boolean
+  worldGeneration?: boolean
+}
+
+function pickFrom(pick: Pick | undefined, fallback: string, optionIds: string[]): string {
+  if (pick === undefined) return fallback
+  return typeof pick === 'function' ? pick(optionIds) : pick
+}
+
+function choiceOver(choice: string, optionIds: string[]): JevAnswer {
+  return choiceAnswer(choice, Object.fromEntries(optionIds.map((id) => [id, id === choice ? 1 : 0])))
+}
+
+/** 两阶段 Jev 答题器：画像轴答 score，标签逐项判断，其余按选项作答 */
+export function twoStageHandler(options: TwoStageOptions = {}) {
+  return (_state: unknown, questions: JevQuestion[]): Record<string, JevAnswer> => {
+    const result: Record<string, JevAnswer> = {}
+    for (const question of questions) {
+      const optionIds = Object.keys((question.criteria ?? {}) as Record<string, unknown>)
+      if (question.type === 'score') result[question.id] = scoreAnswer(options.score ?? 5, 10)
+      else if (question.id.includes('.label.')) result[question.id] = noulAnswer(1)
+      else if (question.id === 'success') result[question.id] = noulAnswer(options.p ?? 0.5)
+      else if (question.id === 'world') result[question.id] = choiceOver(options.world ?? 'stay', optionIds)
+      else if (question.id === 'pick.autonomous') result[question.id] = choiceOver(pickFrom(options.autonomous, 'no_event', optionIds), optionIds)
+      else if (question.id === 'match.success') result[question.id] = choiceOver(pickFrom(options.success, 'no_match', optionIds), optionIds)
+      else if (question.id === 'match.failure') result[question.id] = choiceOver(pickFrom(options.failure, 'no_match', optionIds), optionIds)
+      else if (question.id === 'needsDerivedEvents') result[question.id] = noulAnswer(options.derived ? 1 : 0)
+      else if (question.id === 'needsWorldGeneration') result[question.id] = noulAnswer(options.worldGeneration ? 1 : 0)
+    }
+    return result
+  }
+}
+
+export function twoStageJev(options: TwoStageOptions = {}): FakeJev {
+  return new FakeJev(twoStageHandler(options))
+}
+
+/** 带完整静态数据的衍生事件草稿 */
+export function derivedDraft(text: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return { text, conflictKeys: [], relatedCharacters: [], cause: '本轮经历埋下的伏笔', conditions: [], ...staticData(), ...extra }
 }

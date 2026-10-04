@@ -1,13 +1,10 @@
 import type {
   Character,
-  ContributionAnswer,
   CreationConfig,
-  HistoryEntry,
+  DeclarationView,
   LlmEffect,
   NewNpcInput,
   NodeRecord,
-  Npc,
-  Relationship,
   RoundInput,
   RuleConfig,
   SaveDocument,
@@ -21,6 +18,13 @@ export function getSnapshot(document: SaveDocument): Snapshot {
     throw Object.assign(new Error('存档缺少当前完成节点'), { code: 'reference' })
   }
   return current.snapshot
+}
+
+export function declarationViews(snapshot: Snapshot): DeclarationView[] {
+  return snapshot.declarations.map((declaration) => ({
+    text: declaration.text,
+    madeAtGameTimeYears: declaration.madeAtGameTimeYears
+  }))
 }
 
 export function recordTitle(record: NodeRecord): { summary: string; origin: 'birth' | 'round' } {
@@ -85,7 +89,8 @@ export interface RoundSynthesisPlan {
   adoptWorldVersionId?: string | null
   timespanYears: number
   gameTimeYears: number
-  contributions: ContributionAnswer[]
+  /** 采用事件的静态能力效果：每维一次应用并钳制 */
+  effects: Record<string, number>
   llmEffects: LlmEffect[]
   newNpcs: NewNpcInput[]
   narrative: string
@@ -109,10 +114,9 @@ export function synthesizeSnapshot(
   }
   ageAllCast(snapshot, plan.timespanYears)
   const limits = new Map(rules.dimensions.map((dimension) => [dimension.id, dimension]))
-  for (const contribution of plan.contributions) {
-    const delta = contribution.appliedDelta
-    const dimension = limits.get(contribution.dimensionId)
-    if (!dimension) throw Object.assign(new Error(`未知能力维度：${contribution.dimensionId}`), { code: 'invalid_field' })
+  for (const [dimensionId, delta] of Object.entries(plan.effects)) {
+    const dimension = limits.get(dimensionId)
+    if (!dimension) throw Object.assign(new Error(`未知能力维度：${dimensionId}`), { code: 'invalid_field' })
     const current = snapshot.protagonist.abilities[dimension.id] ?? dimension.start
     snapshot.protagonist.abilities[dimension.id] = Math.min(dimension.max, Math.max(dimension.min, current + delta))
   }
@@ -136,7 +140,6 @@ export function synthesizeSnapshot(
   if (plan.input) {
     snapshot.declarations.push({
       text: plan.input.text,
-      constraints: plan.input.constraints,
       madeAtGameTimeYears: snapshot.protagonist.age - plan.timespanYears
     })
   }

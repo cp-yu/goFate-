@@ -4,10 +4,9 @@ import { join } from 'node:path'
 import { loadConfig, readDotEnv } from '../src/server/config.ts'
 import { TypeSafeJev } from '../src/ai/jev.ts'
 import { ChatCompletionsLlm } from '../src/ai/llm.ts'
-import { buildStateContext, askCandidateWeights, candidateContributionQuestions, matchSuccessQuestion, successQuestion, eventEligibilityQuestion, generationRoutingQuestions } from '../src/ai/questions.ts'
+import { buildJudgmentState, judgmentQuestions, parseJudgmentAnswers, parseProfileAnswers, profileQuestions, successQuestion } from '../src/ai/questions.ts'
 import { generationPrompt, parseGenerationResult, worldGenerationPrompt } from '../src/ai/prompts.ts'
-import type { EventDescriptor, Snapshot } from '../src/shared/types.ts'
-import type { JevQuestion } from '../src/ai/ports.ts'
+import type { EventDescriptor, EventLabel, Snapshot } from '../src/shared/types.ts'
 
 interface CheckResult {
   id: string
@@ -60,27 +59,31 @@ async function main(): Promise<void> {
       record('jev_smoke', false, `失败：${String(error)}`)
     }
 
+    const profileContext = {
+      input: { text: '开一家工坊，但不能借债', timespanId: 'y1' },
+      timespanYears: 1,
+      buffs: ['lucky'],
+      desire: 40,
+      desireMax: 100,
+      labels: verifyLabels,
+      readyWorlds: []
+    }
+    const world = { text: gameState.world, summary: gameState.world }
+    const stateOf = (snapshot: Snapshot, stage: 'profile' | 'judgment') =>
+      buildJudgmentState({ stage, snapshot, world, granularityYears: 1, input: profileContext.input })
+
     try {
       const start = performance.now()
-      const rulesLike = sampleRulesLike()
-      const questions: JevQuestion[] = [
-        matchSuccessQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, []),
-        successQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, 1),
-        ...candidateContributionQuestions(rulesLike, [
-          { eventId: 'evt-verify', text: '摆摊', conflictKeys: [], source: 'sample' }
-        ])
-      ]
-      const answers = await jev.ask(buildStateContext(prototypeSnapshot(), gameState.world, 1), questions)
-      const ids = Object.keys(answers)
-      const typed = ids.every((id) => ['choice', 'noul', 'score'].includes(answers[id]!.type))
-      record('jev_batch', ids.length === questions.length && typed, `同批 ${ids.length} 个类型化答案`, Math.round(performance.now() - start))
+      const answers = await jev.ask(stateOf(prototypeSnapshot(), 'profile'), profileQuestions(profileContext))
+      const profile = parseProfileAnswers(answers, profileContext)
+      record('jev_profile', profile.p !== null && profile.success !== null && profile.failure !== null, `首轮画像：P=${profile.p!.toFixed(3)}，处境标签 ${profile.labels.join('、')}`, Math.round(performance.now() - start))
     } catch (error) {
-      record('jev_batch', false, `失败：${String(error)}`)
+      record('jev_profile', false, `失败：${String(error)}`)
     }
 
     try {
-      const short = await jev.ask(gameState, [successQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, 1)])
-      const long = await jev.ask(gameState, [successQuestion({ text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' }, 5)])
+      const short = await jev.ask(gameState, [successQuestion(profileContext.input, { ...profileContext, timespanYears: 1 })])
+      const long = await jev.ask(gameState, [successQuestion(profileContext.input, { ...profileContext, timespanYears: 5 })])
       const pShort = short['success']!.noul!
       const pLong = long['success']!.noul!
       record(
@@ -94,58 +97,30 @@ async function main(): Promise<void> {
 
     try {
       const start = performance.now()
-      const layoff: EventDescriptor = {
+      const layoff = {
         eventId: 'evt-layoff',
         text: '公司传出裁员的消息，你听说自己的岗位岌岌可危',
         conflictKeys: ['career-crisis'],
         source: 'remake',
         sourceRef: '900'
-      }
+      } as EventDescriptor
+      const sides = { autonomous: [{ event: layoff, labelFallback: false, distance: 0 }] }
       const childSnapshot = { ...prototypeSnapshot(), protagonist: { ...prototypeSnapshot().protagonist, name: '小满', age: 5 } }
-      const childState = buildStateContext(childSnapshot, gameState.world, 1)
-      const adultState = buildStateContext(prototypeSnapshot(), gameState.world, 1)
-      const question = eventEligibilityQuestion(layoff)
-      const answers = await jev.ask(adultState, [question, ...generationRoutingQuestions().slice(0, 1)])
-      const childAnswers = await jev.ask(childState, [question])
-      const adultNoul = answers[question.id]!.noul!
-      const childNoul = childAnswers[question.id]!.noul!
+      const ask = async (snapshot: Snapshot) => {
+        const state = buildJudgmentState({ stage: 'judgment', snapshot, world, granularityYears: 1, input: null })
+        const answers = await jev.ask(state, judgmentQuestions(null, sides))
+        parseJudgmentAnswers(answers, sides)
+        return answers['pick.autonomous']!.probabilities!['evt-layoff'] ?? 0
+      }
+      const [child, adult] = [await ask(childSnapshot), await ask(prototypeSnapshot())]
       record(
-        'jev_eligibility_age',
-        childNoul < adultNoul && adultNoul >= 0.5,
-        `裁员事件发生前提：5 岁=${childNoul.toFixed(3)}，24 岁=${adultNoul.toFixed(3)}（阈值校准证据，阈值初值 0.5）`,
+        'jev_judgment_age',
+        child < adult,
+        `第二轮裁员事件选择概率：5 岁=${child.toFixed(3)}，24 岁=${adult.toFixed(3)}（no_event 为保底选项）`,
         Math.round(performance.now() - start)
       )
     } catch (error) {
-      record('jev_eligibility_age', false, `失败：${String(error)}`)
-    }
-
-    try {
-      const routing = generationRoutingQuestions()
-      const answers = await jev.ask(buildStateContext(prototypeSnapshot(), gameState.world, 1), routing)
-      const typed = routing.every((question) => typeof answers[question.id]?.noul === 'number')
-      record('jev_routing', typed, '三个 LLM 生成路由 Noul 返回类型化数值')
-    } catch (error) {
-      record('jev_routing', false, `失败：${String(error)}`)
-    }
-
-    try {
-      const start = performance.now()
-      const candidates = Array.from({ length: 300 }, (_, index) => ({
-        eventId: `evt-${String(index).padStart(3, '0')}`,
-        text: `候选事件 ${index}：城市生活的不同切面`,
-        conflictKeys: [],
-        source: 'sample' as const
-      }))
-      const weights = await askCandidateWeights(buildStateContext(prototypeSnapshot(), gameState.world, 1), jev, candidates)
-      const total = Object.values(weights).reduce((sum, value) => sum + value, 0)
-      record(
-        'jev_tree',
-        Object.keys(weights).length === 300 && Math.abs(total - 1) < 0.01,
-        `300 个候选全覆盖，权重总和=${total.toFixed(4)}`,
-        Math.round(performance.now() - start)
-      )
-    } catch (error) {
-      record('jev_tree', false, `失败：${String(error)}`)
+      record('jev_judgment_age', false, `失败：${String(error)}`)
     }
   }
 
@@ -156,7 +131,7 @@ async function main(): Promise<void> {
       const start = performance.now()
       const snapshot: Snapshot = prototypeSnapshot()
       const prompt = generationPrompt({
-        input: { text: '开一家工坊', constraints: ['不能借债'], timespanId: 'y1' },
+        input: { text: '开一家工坊，但不能借债', timespanId: 'y1' },
         success: false,
         p: 0.35,
         r: 0.8,
@@ -168,13 +143,28 @@ async function main(): Promise<void> {
         protagonist: snapshot.protagonist,
         npcs: snapshot.npcs,
         relationships: snapshot.relationships,
-        recentHistory: ['曾两次尝试小生意'],
+        history: [{ gameTimeYears: 22, text: '曾两次尝试小生意' }],
+        declarations: [],
         world: gameState.world,
         knownConflictKeys: [{ key: 'market', meaning: '商业竞争类事件' }],
-        dimensions: [{ id: 'joy', name: '快乐' }]
+        eventLabels: verifyLabels,
+        dimensions: [{ id: 'joy', name: '快乐' }],
+        judgment: {
+          autonomousEventId: null,
+          successEventId: null,
+          failureEventId: null,
+          needsDerivedEvents: true,
+          needsWorldGeneration: false
+        },
+        selectedEvents: [],
+        usedLabelIds: [...new Set(verifyLabels.map((label) => label.id))]
       })
       const raw = await llm.completeJson(prompt.system, prompt.user)
-      const draft = parseGenerationResult(raw, ['market'], true)
+      const draft = parseGenerationResult(
+        raw,
+        { conflictKeys: ['market'], labels: verifyLabels, dimensionIds: ['joy'], usedLabelIds: [] },
+        { generateCurrentEvent: true, generateDerivedEvents: true, requireCurrentEvent: true }
+      )
       const derivedFuture = draft.derivedEvents.every((event) => event.text.length > 0)
       record(
         'llm_generation',
@@ -189,8 +179,9 @@ async function main(): Promise<void> {
     try {
       const prompt = worldGenerationPrompt({ previousWorld: gameState.world, sourceSummary: '港口城市入秋 · 一次失败的开工坊尝试' })
       const raw = await llm.completeJson(prompt.system, prompt.user)
-      const text = (raw as { text?: unknown }).text
-      record('llm_world', typeof text === 'string' && text.length > 20, `世界文本 ${typeof text === 'string' ? text.length : 0} 字`)
+      const { text, summary } = raw as { text?: unknown; summary?: unknown }
+      const ok = typeof text === 'string' && text.length > 20 && typeof summary === 'string' && summary.trim() !== ''
+      record('llm_world', ok, `世界文本 ${typeof text === 'string' ? text.length : 0} 字，摘要 ${typeof summary === 'string' ? summary.length : 0} 字`)
     } catch (error) {
       record('llm_world', false, `失败：${String(error)}`)
     }
@@ -209,20 +200,11 @@ async function main(): Promise<void> {
   console.error('供应商验收通过。')
 }
 
-function sampleRulesLike() {
-  return {
-    formatVersion: 1 as const,
-    dimensions: [
-      { id: 'joy', name: '快乐', min: 0, max: 10, start: 5 }
-    ],
-    buffs: [],
-    desireMax: 100,
-    contributionDeltas: [-2, -1, 0, 1, 2],
-    eventEligibilityThreshold: 0.5,
-    timespans: [{ id: 'y1', name: '1 年', years: 1 }],
-    startWorld: { id: 'w0', text: '港口城市' }
-  }
-}
+const verifyLabels: EventLabel[] = [
+  { id: 'career', name: '职业与事业', parentId: null },
+  { id: 'career-startup', name: '创业', parentId: 'career' },
+  { id: 'family', name: '家庭与亲人', parentId: null }
+]
 
 function prototypeSnapshot() {
   return {

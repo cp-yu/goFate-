@@ -78,8 +78,11 @@ describe('LLM 适配器', () => {
   })
 })
 
+const noKnowledge = { conflictKeys: [], labels: [], dimensionIds: [], usedLabelIds: [] }
+const derivedScope = { generateCurrentEvent: false, generateDerivedEvents: true, requireCurrentEvent: false }
+
 describe('结构化生成解析', () => {
-  it('能力数值效果被拒绝，能力只由贡献判断驱动', () => {
+  it('能力数值效果被拒绝，能力只由事件静态效果驱动', () => {
     expect(() =>
       parseGenerationResult(
         {
@@ -89,7 +92,7 @@ describe('结构化生成解析', () => {
           derivedEvents: [],
           newNpcs: []
         },
-        [],
+        noKnowledge,
         false
       )
     ).toThrow(/能力数值/)
@@ -100,8 +103,8 @@ describe('结构化生成解析', () => {
     expect(
       parseGenerationResult(
         { currentEvent: null, narrative: '残留叙事', effects: [], derivedEvents: [], newNpcs: [] },
-        [],
-        false
+        noKnowledge,
+        derivedScope
       )
     ).toMatchObject({ currentEvent: null, effects: [] })
     expect(() =>
@@ -113,15 +116,15 @@ describe('结构化生成解析', () => {
           derivedEvents: [{ text: 'x', conflictKeys: '不是数组' }],
           newNpcs: []
         },
-        [],
-        false
+        noKnowledge,
+        derivedScope
       )
     ).toThrow(/冲突标记/)
   })
 
-  it('替身验证提示词包含确定的检定结果与限制', async () => {
+  it('替身验证提示词包含确定的检定结果', async () => {
     const llm = new FakeLlm(() => ({ narrative: 'n', effects: [], derivedEvents: [], newNpcs: [] }))
-    await llm.completeJson('system', { determinedOutcome: false, constraints: ['不能借债'] })
+    await llm.completeJson('system', { determinedOutcome: false })
     expect((llm.requests[0]!.user as { determinedOutcome: boolean }).determinedOutcome).toBe(false)
   })
 })

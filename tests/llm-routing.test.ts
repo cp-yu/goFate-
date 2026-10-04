@@ -1,42 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { runAdvanceRequest, retryRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeJev, FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, generationResult } from './support/ai.ts'
+import { FakeJev, FakeLlm, derivedDraft, generationResult, twoStageHandler } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
-import { sampleRules } from './support/samples.ts'
-import type { JevAnswerLike } from './support/round-fixtures.ts'
-import type { EventDescriptor } from '../src/shared/types.ts'
+import type { EventInput } from './support/round-fixtures.ts'
 
-function routingJev(options: {
-  current?: boolean
-  derived?: boolean
-  world?: boolean
-  eligibility?: Record<string, number>
-}) {
-  return (_state: unknown, questions: { id: string }[]) => {
-    const result: Record<string, JevAnswerLike> = {}
-    for (const question of questions) {
-      if (question.id === 'match.success' || question.id === 'match.failure') result[question.id] = choiceAnswer('no_match', { no_match: 1 })
-      else if (question.id === 'success') result.success = noulAnswer(0.8)
-      else if (question.id === 'weights') result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
-      else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-      else if (question.id.startsWith('elig.')) {
-        const eventId = question.id.slice('elig.'.length)
-        result[question.id] = noulAnswer(options.eligibility?.[eventId] ?? 0.9)
-      } else if (question.id === 'needsCurrentEventGeneration') result[question.id] = noulAnswer(options.current ? 1 : 0)
-      else if (question.id === 'needsDerivedEvents') result[question.id] = noulAnswer(options.derived ? 1 : 0)
-      else if (question.id === 'needsWorldGeneration') result[question.id] = noulAnswer(options.world ? 1 : 0)
-    }
-    return result
-  }
+function routingJev(options: { derived?: boolean; world?: boolean; autonomous?: string } = {}) {
+  return twoStageHandler({ p: 0.8, autonomous: options.autonomous ?? 'evt-a', derived: options.derived, worldGeneration: options.world })
 }
 
-const catalog: EventDescriptor[] = [
+const catalog: EventInput[] = [
   { eventId: 'evt-a', text: '一件已有小事', conflictKeys: [], source: 'remake', sourceRef: '940' }
 ]
 
 describe('LLM 路由控制生成调用', () => {
-  it('三个路由均为假时不调用 LLM，事件原文进入记录', async () => {
+  it('生成路由均为假时不调用 LLM，事件原文进入记录', async () => {
     const document = roundDocument(catalog)
     const llm = new FakeLlm(() => {
       throw new Error('不应调用 LLM')
@@ -59,7 +37,7 @@ describe('LLM 路由控制生成调用', () => {
       throw new Error('不应调用 LLM')
     })
     const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(routingJev({ eligibility: { 'evt-a': 0.01 } })),
+      jev: new FakeJev(routingJev({ autonomous: 'no_event' })),
       llm,
       random: sequenceRandom([0.4, 0.4, 0.5])
     })
@@ -69,54 +47,32 @@ describe('LLM 路由控制生成调用', () => {
     expect(record.kind === 'round' && record.narrative).toBe('这是平淡的 1 年，什么都没发生。')
   })
 
-  it('当前事件生成是本子步必选事件，不做候选选取', async () => {
-    const document = roundDocument(catalog)
-    const llm = new FakeLlm(() =>
-      generationResult({
-        currentEvent: { text: '命运安排的偶遇', conflictKeys: [] },
-        narrative: '偶遇发生了'
-      })
-    )
-    const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(routingJev({ current: true, eligibility: { 'evt-a': 0.01 } })),
-      llm,
-      random: sequenceRandom([0.4, 0.4, 0.5])
-    })
-    const committed = await runAdvanceRequest(document, { timespanId: 'y1' }, env.env)
-    const record = committed.nodes.at(-1)!.record
-    expect(record.kind === 'round' && record.generatedEvent).toMatchObject({ text: '命运安排的偶遇' })
-    expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
-    // 无玩家输入：叙事为生成事件原文
-    expect(record.kind === 'round' && record.narrative).toBe('命运安排的偶遇')
-    expect(llm.requests.length).toBe(1)
-  })
-
   it('衍生事件进入后续候选且不新增本次 LLM 调用', async () => {
     const document = roundDocument(catalog)
     const llm = new FakeLlm(() =>
       generationResult({
-        currentEvent: { text: '一次即兴发挥', conflictKeys: [] },
-        narrative: '即兴发挥带来后续可能',
-        derivedEvents: [{
-          text: '有人邀请你长期合作',
-          conflictKeys: ['market'],
-          relatedCharacters: ['陈舟'],
-          cause: '即兴发挥中展现了可靠的判断',
-          conditions: ['两人仍在同一座城市']
-        }]
+        derivedEvents: [
+          derivedDraft('有人邀请你长期合作', { relatedCharacters: ['陈舟'], cause: '即兴发挥中展现了可靠的判断', conditions: ['两人仍在同一座城市'] })
+        ]
       })
     )
     const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(routingJev({ current: true, derived: true })),
+      jev: new FakeJev(routingJev({ derived: true })),
       llm,
       random: sequenceRandom([0.4, 0.4, 0.5])
     })
     const committed = await runAdvanceRequest(document, { timespanId: 'y1' }, env.env)
     const record = committed.nodes.at(-1)!.record
-    // 同一子步只调用一次结构化生成
+    // 同一子步只调用一次结构化生成，且自主轮不要求生成当前事件
     expect(llm.requests.length).toBe(1)
+    expect(llm.requests[0]!.user).toMatchObject({
+      generateCurrentEvent: false,
+      generateDerivedEvents: true,
+      judgment: { autonomousEventId: 'evt-a', successEventId: null, failureEventId: null, needsDerivedEvents: true, needsWorldGeneration: false },
+      selectedEvents: [document.eventCatalog[0]]
+    })
     // 衍生事件不在本轮发生，但已进入候选
-    expect(record.kind === 'round' && record.autonomousEventIds).toEqual([])
+    expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['evt-a'])
     const derivedEntry = committed.eventCatalog.find((event) => event.text === '有人邀请你长期合作')
     expect(derivedEntry).toMatchObject({
       relatedCharacters: ['陈舟'],
@@ -125,6 +81,40 @@ describe('LLM 路由控制生成调用', () => {
     })
     expect(committed.eventCatalog.some((event) => event.text === '有人邀请你长期合作')).toBe(true)
     expect(committed.nodes.at(-1)!.snapshot.candidateEventIds).not.toContain('有人邀请你长期合作')
+  })
+
+  it('只请求即时补全时拒绝越权衍生事件或标签，重试不重算裁决', async () => {
+    for (const unauthorized of [
+      { derivedEvents: [derivedDraft('未授权的合作机会')] },
+      { newLabels: [{ id: 'extra', name: '未授权标签', parentId: 'work' }] }
+    ]) {
+      const document = roundDocument(catalog)
+      let attempts = 0
+      const llm = new FakeLlm(() => generationResult({
+        currentEvent: { text: '本轮即时事件', conflictKeys: [] },
+        ...(attempts++ === 0 ? unauthorized : {})
+      }))
+      const jev = new FakeJev(routingJev())
+      const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3]) })
+      await expect(runAdvanceRequest(document, { text: '找点事做', timespanId: 'y1' }, env.env)).rejects.toThrow(/未要求/)
+      const pending = env.current().pendingRound!
+      expect(pending).toMatchObject({ phase: '补全', check: { p: 0.8, r: 0.3 } })
+      expect(env.current().eventCatalog).toEqual(document.eventCatalog)
+      expect(env.current().eventLabels).toEqual(document.eventLabels)
+      const committed = await retryRound(env.current(), env.env)
+      expect(jev.requests).toHaveLength(2)
+      expect(committed.eventCatalog).toEqual(document.eventCatalog)
+      expect(committed.nodes.at(-1)!.record).toMatchObject({ check: { p: 0.8, r: 0.3 }, derivedEventRefs: [] })
+    }
+  })
+
+  it('只请求衍生事件时拒绝越权当前事件', async () => {
+    const document = roundDocument(catalog)
+    const llm = new FakeLlm(() => generationResult({ currentEvent: { text: '未授权当前事件', conflictKeys: [] } }))
+    const env = makeRoundEnvironment(document, { jev: new FakeJev(routingJev({ derived: true })), llm, random: sequenceRandom([]) })
+    await expect(runAdvanceRequest(document, { timespanId: 'y1' }, env.env)).rejects.toThrow(/未要求/)
+    expect(env.current().nodes).toHaveLength(document.nodes.length)
+    expect(env.current().pendingRound?.phase).toBe('补全')
   })
 
   it('生成失败后重试沿用固定检定结果', async () => {
@@ -136,12 +126,12 @@ describe('LLM 路由控制生成调用', () => {
       return generationResult({ currentEvent: { text: '重试后的偶遇', conflictKeys: [] }, narrative: '偶遇达成' })
     })
     const env = makeRoundEnvironment(document, {
-      jev: new FakeJev(routingJev({ current: true })),
+      jev: new FakeJev(routingJev()),
       llm,
       random: sequenceRandom([0.3, 0.3, 0.3, 0.3])
     })
     await expect(
-      runAdvanceRequest(env.current(), { text: '找点事做', constraints: [], timespanId: 'y1' }, env.env)
+      runAdvanceRequest(env.current(), { text: '找点事做', timespanId: 'y1' }, env.env)
     ).rejects.toThrow('生成服务不可用')
     const failed = env.current()
     expect(failed.pendingRound).not.toBeNull()
@@ -166,35 +156,16 @@ describe('衍生事件召回', () => {
     const document = roundDocument(catalog)
     const llm = new FakeLlm(() =>
       generationResult({
-        narrative: '即兴发挥留下后续可能',
-        derivedEvents: [{
-          text: '有人邀请你长期合作',
-          conflictKeys: [],
-          relatedCharacters: [],
-          cause: '即兴发挥中建立了信任',
-          conditions: ['合作邀请未被拒绝']
-        }]
+        derivedEvents: [derivedDraft('有人邀请你长期合作', { conditions: ['合作邀请未被拒绝'] })]
       })
     )
     let pickedDerived = false
-    const jev = new FakeJev((_state, questions) => {
-      const result: Record<string, unknown> = {}
-      for (const question of questions) {
-        if (question.id === 'weights') {
-          const criteria = Object.keys((question.criteria ?? {}) as Record<string, unknown>)
-          const derived = criteria.find((id) => id !== 'evt-a')
-          if (derived && pickedDerived) {
-            result.weights = choiceAnswer(derived, { [derived]: 1 })
-          } else {
-            result.weights = choiceAnswer('evt-a', { 'evt-a': 1 })
-          }
-        } else if (question.id.startsWith('elig.')) result[question.id] = noulAnswer(0.9)
-        else if (question.id.startsWith('contrib.')) result[question.id] = scoreAnswer(2, sampleRules.contributionDeltas.length)
-        else if (question.id === 'needsDerivedEvents') result[question.id] = noulAnswer(1)
-        else if (question.id.startsWith('needs')) result[question.id] = noulAnswer(0)
-      }
-      return result
-    })
+    const jev = new FakeJev(
+      twoStageHandler({
+        derived: true,
+        autonomous: (ids) => (pickedDerived ? ids.find((id) => id !== 'evt-a' && id !== 'no_event')! : 'evt-a')
+      })
+    )
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.5, 0.5, 0.5, 0.5]), eventPools: pools })
     const round1 = await runAdvanceRequest(document, { timespanId: 'y1' }, env.env)
     const derivedEntry = round1.eventCatalog.find((event) => event.text === '有人邀请你长期合作')

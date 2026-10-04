@@ -5,7 +5,7 @@ import { SessionStore } from '../src/server/session.ts'
 import { loadConfig } from '../src/server/config.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
 import { startTypeSafeFake } from './support/ai.ts'
-import { sampleBirth, sampleEvents, sampleRules } from './support/samples.ts'
+import { sampleBirth, sampleEvents, sampleLabels, sampleRules } from './support/samples.ts'
 import type { AddressInfo } from 'node:net'
 import type { LlmPort } from '../src/ai/ports.ts'
 
@@ -23,7 +23,7 @@ async function startTypeSafe(options: { world: boolean }): Promise<{ url: string
           answers[id] = { type: 'choice', choice: optionIds[0] ?? '', probabilities, confidence: 0.8 }
         } else if (id === 'needsWorldGeneration') {
           answers[id] = { type: 'noul', noul: options.world ? 1 : 0 }
-        } else if (id === 'needsCurrentEventGeneration' || id === 'needsDerivedEvents') {
+        } else if (id === 'needsDerivedEvents') {
           answers[id] = { type: 'noul', noul: 0 }
         } else {
           answers[id] = { type: 'noul', noul: 0.9 }
@@ -47,7 +47,7 @@ async function boot(options: { world: boolean; llm?: LlmPort }) {
         }).then(() => {
           response.writeHead(200, { 'content-type': 'application/json' })
           response.end(
-            JSON.stringify({ choices: [{ message: { content: JSON.stringify({ text: '路由生成的新世界' }) } }] })
+            JSON.stringify({ choices: [{ message: { content: JSON.stringify({ text: '路由生成的新世界', summary: '路由' }) } }] })
           )
         })
       })
@@ -75,6 +75,7 @@ async function boot(options: { world: boolean; llm?: LlmPort }) {
     sessions: new SessionStore(),
     rules: sampleRules,
     events: sampleEvents,
+    labels: sampleLabels(),
     worldTasks
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -131,7 +132,7 @@ describe('世界生成 Jev 路由', () => {
   it('路由为真时子步提交后才启动后台任务，ready 不等于进入', async () => {
     const app = await boot({
       world: true,
-      llm: { completeJson: async () => ({ text: '路由生成的新世界' }) }
+      llm: { completeJson: async () => ({ text: '路由生成的新世界', summary: '路由' }) }
     })
     try {
       const advance = await fetch(`${app.base}/api/branches/${app.branchId}/advance`, {
@@ -164,6 +165,71 @@ describe('世界生成 Jev 路由', () => {
       expect(latest.worldVersions.length).toBe(2)
     } finally {
       await app.cleanup()
+    }
+  })
+})
+
+describe('生产召回同距随机打散', () => {
+  it('服务环境为同距候选注入随机源：多次推进的第二轮候选顺序不固定为目录顺序', async () => {
+    const { staticData, testLabels } = await import('./support/samples.ts')
+    const orders: string[] = []
+    const typeSafe = await startTypeSafeFake({
+      respond: (body) => {
+        const answers: Record<string, unknown> = {}
+        for (const [id, question] of Object.entries(body.questions as Record<string, { type: string; criteria?: unknown }>)) {
+          if (question.type === 'score') {
+            const levels = (question.criteria as unknown[]).length
+            answers[id] = { type: 'score', score: 0, legend: {}, probabilities: Object.fromEntries(Array.from({ length: levels }, (_, index) => [index, index === 0 ? 1 : 0])), confidence: 0.9 }
+          } else if (question.type === 'choice') {
+            const optionIds = Object.keys(question.criteria as Record<string, unknown>)
+            if (id === 'pick.autonomous') orders.push(optionIds.filter((option) => option !== 'no_event').join(','))
+            const choice = optionIds.includes('no_event') ? 'no_event' : optionIds[0]!
+            answers[id] = { type: 'choice', choice, probabilities: Object.fromEntries(optionIds.map((option) => [option, option === choice ? 1 : 0])), confidence: 0.9 }
+          } else {
+            answers[id] = { type: 'noul', noul: 0 }
+          }
+        }
+        return { payload: { model: 'fake', answers } }
+      }
+    })
+    const fs = await import('node:fs/promises')
+    const dir = await fs.mkdtemp('gofate-recall-random-')
+    const repository = new SaveRepository(dir)
+    await repository.init()
+    const events = Array.from({ length: 8 }, (_, index) => ({
+      eventId: `evt-tie-${index}`,
+      text: `同距事件 ${index}`,
+      conflictKeys: [],
+      source: 'sample' as const,
+      ...staticData()
+    }))
+    const config = loadConfig({ SAVE_DIR: dir, TYPE_SAFE_API_URL: typeSafe.url, TYPE_SAFE_API_MODEL: 'fake', TYPE_SAFE_API_KEY: 'k' })
+    const server = createApp({ config, repository, sessions: new SessionStore(), rules: sampleRules, events, labels: testLabels })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    try {
+      const session = await fetch(`${base}/api/sessions`, { method: 'POST' })
+      const cookie = session.headers.getSetCookie().map((line) => line.split(';')[0]).join('; ')
+      const { branchId } = (await (await fetch(`${base}/api/lives`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ mode: 'birth', config: { ...sampleBirth } })
+      })).json()) as { branchId: string }
+      for (let step = 0; step < 3; step += 1) {
+        const advance = await fetch(`${base}/api/branches/${branchId}/advance`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ timespanId: 'y1' })
+        })
+        expect(advance.status, await advance.text()).toBe(200)
+      }
+      expect(orders).toHaveLength(3)
+      for (const order of orders) expect(order.split(',').sort()).toEqual(events.map((event) => event.eventId).sort())
+      expect(new Set(orders).size).toBeGreaterThan(1)
+    } finally {
+      server.close()
+      await typeSafe.close()
+      await fs.rm(dir, { recursive: true, force: true })
     }
   })
 })
