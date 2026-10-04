@@ -1,6 +1,6 @@
 {
-  "kind": "review",
-  "timestamp": "2026-10-04T12:48:48.365Z",
+  "kind": "optimize",
+  "timestamp": "2026-10-04T12:49:11.923Z",
   "result": "PASS_WITH_WARNINGS",
   "issues": [
     {
@@ -427,7 +427,7 @@
         "dependencies": [],
         "priorityReason": "Halves CPU in the contract-locked validation path on every read/write/import; independent; smaller absolute saving than the listing win.",
         "id": "OPT-20261004T114655748Z-02",
-        "status": "implemented",
+        "status": "verified",
         "failureCount": 0
       },
       {
@@ -477,8 +477,13 @@
         "dependencies": [],
         "priorityReason": "The only remaining opportunity at or above minImpactLevel=low; re-proposes pending OPT-20261004T114655748Z-02 now backed by fresh measurements; after OPT-01 landed, per-file validation CPU is the dominant serial term of list() and imports.",
         "id": "OPT-20261004T122421741Z-01",
-        "status": "pending",
-        "failureCount": 0
+        "status": "rejected",
+        "failureCount": 0,
+        "reason": "Duplicate of OPT-20261004T114655748Z-02 (identity-cached leaf-label derivation), which was selected, implemented and verified in this ledger; keeping both would double-count one opportunity.",
+        "revocationEvidence": [
+          "Opportunity text is byte-identical to OPT-20261004T114655748Z-02",
+          "OPT-20261004T114655748Z-02 implemented at commit 5f8bb82 (WeakMap-cached parents/ancestors in validateLeafLabels; checks, order and messages unchanged) and confirmed by the passing Review: 158/158 vitest, typecheck, 14/14 e2e, 1564-event acceptance identical, catalog leaf-label pass 2.1ms→0.59ms"
+        ]
       }
     ],
     "histories": [
@@ -502,9 +507,18 @@
         "selected": "OPT-20261004T114655748Z-02",
         "outcome": "verified",
         "reason": "OPT-01 verified (commit be5e990); one measured direction re-proposed — identity-cached leaf-label derivation in validateLeafLabels (2.10ms→0.23ms per 1564-event pass, equivalence-proven); other findings fall below minImpactLevel=low."
+      },
+      {
+        "round": 3,
+        "timestamp": "2026-10-04T12:49:11.923Z",
+        "directions": [],
+        "outcome": "verified",
+        "stopReason": "NO_ACTIONABLE",
+        "reason": "Optimizer round 1 reported OPT-01 (parallel save listing) and OPT-02 (cached label derivation) as the only directions at or above minImpactLevel=low; both are implemented and review-verified (commits be5e990, 5f8bb82). The duplicate ledger entry for OPT-02 is revoked as redundant. All other findings (double Jev-request serialization, duplicate knownConflictKeys scan, recall-time lineage walks, snapshot JSON cloning, verify-providers report path) were judged below the impact threshold or recorded as hygiene suggestions by the optimizer and Review, so no eligible direction remains."
       }
     ],
     "directionsUsed": 2,
-    "selected": "OPT-20261004T114655748Z-02"
+    "stopReason": "NO_ACTIONABLE",
+    "terminal": "NOT_NEEDED"
   }
 }
