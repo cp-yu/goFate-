@@ -226,6 +226,21 @@ describe('无法解释的存档被明确拒绝', () => {
       await expect(repository.read('../escape')).rejects.toMatchObject({ code: 'invalid_id' })
     })
   })
+
+  it('并发列出多个存档：有效文件完整返回并按更新时间排序，失败时报目录顺序首个错误', async () => {
+    await withTempDir(async (dir) => {
+      const repository = new SaveRepository(dir)
+      const first = makeMultiNodeDocument(deterministicIdGen('a'))
+      const second = makeMultiNodeDocument(deterministicIdGen('b'))
+      second.document.updatedAt = '2031-01-01T00:00:00.000Z'
+      await repository.create(first.document)
+      await repository.create(second.document)
+      const summaries = await repository.list()
+      expect(summaries.map((item) => item.saveId)).toEqual([second.document.saveId, first.document.saveId])
+      await writeFile(`${dir}/${first.document.saveId}.json`, '{broken', 'utf8')
+      await expect(repository.list()).rejects.toMatchObject({ code: 'corrupt', message: expect.stringContaining(first.document.saveId) })
+    })
+  })
 })
 
 describe('无效标签引用不能入库', () => {

@@ -57,13 +57,16 @@ export class SaveRepository {
 
   async list(): Promise<SaveSummary[]> {
     const entries = await readdir(this.saveDir)
-    const summaries: SaveSummary[] = []
-    for (const entry of entries) {
-      if (!entry.endsWith('.json')) continue
-      const saveId = entry.slice(0, -'.json'.length)
-      const document = await this.read(saveId)
+    const saveIds = entries.filter((entry) => entry.endsWith('.json')).map((entry) => entry.slice(0, -'.json'.length))
+    // 并发读取全部存档并逐个完整校验；失败时按目录顺序抛出首个错误
+    const settled = await Promise.allSettled(saveIds.map((saveId) => this.read(saveId)))
+    const documents = settled.map((result, index) => {
+      if (result.status === 'rejected') throw result.reason
+      return [saveIds[index]!, result.value] as const
+    })
+    const summaries = documents.map(([saveId, document]) => {
       const currentNode = document.nodes.find((node) => node.nodeId === document.currentNodeId)
-      summaries.push({
+      return {
         saveId: document.saveId,
         title: document.title,
         updatedAt: document.updatedAt,
@@ -72,8 +75,8 @@ export class SaveRepository {
         startNodeId: document.nodes[0]?.nodeId ?? '',
         currentAge: currentNode?.snapshot.protagonist.age ?? 0,
         derivedFrom: document.derivedFrom
-      })
-    }
+      }
+    })
     summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     return summaries
   }
