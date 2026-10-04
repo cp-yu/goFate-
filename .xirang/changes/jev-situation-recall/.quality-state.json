@@ -1,304 +1,94 @@
 {
   "kind": "review",
-  "timestamp": "2026-09-30T07:36:47.370Z",
-  "result": "PASS_WITH_WARNINGS",
+  "timestamp": "2026-10-04T11:33:35.958Z",
+  "result": "PASS",
   "issues": [
     {
-      "severity": "WARNING",
-      "message": "Imported world summaries use a fixed 120-character truncation, while the design only explicitly defines derived summaries as a legacy compatibility strategy.",
-      "section": "world.versions — opening world and imported text",
-      "task": "Task 1 C4",
-      "recommendation": "Document fixed truncation as the supported import-summary policy, or require an explicit semantic summary when importing world text.",
+      "severity": "SUGGESTION",
+      "message": "Pre-existing (not introduced by this change) unused type imports: HistoryEntry/Npc/Relationship in src/game/state.ts and PendingRound in src/shared/schema.ts, surfaced only under --noUnusedLocals",
+      "section": "Cleanliness",
+      "task": null,
+      "recommendation": "Optional cleanup in a separate hygiene pass; both imports verified already unused at baseCommit 63a8ef8",
       "evidenceCitations": [
-        "src/game/creation.ts:54-64",
-        "src/shared/schema.ts:404-407",
-        ".xirang/changes/jev-situation-recall/elements/world.versions.md:27-29"
+        "src/game/state.ts:1-13",
+        "src/shared/schema.ts:1-8"
       ]
     }
   ],
-  "tasksFileHash": "da22caf5d8d238d4976f0d40204f81b90cd4e4ea5734af05f886bb3d315b552b",
+  "tasksFileHash": "ad3b9f63890c007516243667e57aff7924d9548e4ed1449fd0e44873c7781377",
   "verificationContext": {
     "contractVersion": "1.0",
     "evidenceFiles": [
-      "data/event-profiles.json",
+      ".xirang/changes/jev-situation-recall/.apply-isolation.json",
+      ".xirang/changes/jev-situation-recall/.quality-state.json",
+      ".xirang/changes/jev-situation-recall/design.md",
+      ".xirang/changes/jev-situation-recall/elements/save.repository.md",
+      ".xirang/changes/jev-situation-recall/elements/world.versions.md",
+      ".xirang/changes/jev-situation-recall/proposal.md",
+      ".xirang/changes/jev-situation-recall/tasks.md",
       "scripts/prepare-event-profiles.ts",
-      "src/ai/jev.ts",
-      "src/ai/prompts.ts",
-      "src/ai/questions.ts",
-      "src/game/creation.ts",
-      "src/game/events.ts",
-      "src/game/round.ts",
-      "src/game/state.ts",
-      "src/game/world.ts",
-      "src/server/app.ts",
-      "src/server/config.ts",
       "src/shared/schema.ts",
-      "src/shared/types.ts",
-      "src/storage/event-files.ts",
       "src/storage/saves.ts",
-      "src/web/Life.tsx",
-      "src/web/api.ts",
+      "test-results/.last-run.json",
       "tests/creation.test.ts",
-      "tests/e2e/load.spec.ts",
-      "tests/e2e/play.spec.ts",
-      "tests/event-files.test.ts",
-      "tests/jev-events.test.ts",
-      "tests/jev.test.ts",
-      "tests/prompts.test.ts",
-      "tests/round.test.ts",
-      "tests/saves.test.ts",
-      "tests/selection.test.ts",
-      "tests/state.test.ts",
-      "tests/world.test.ts"
+      "tests/saves.test.ts"
     ],
-    "evidenceFingerprint": "697074bb137ddc5cd96a821a609f85d58b25cbb28fe188a5f6e08e40eacd73c4",
+    "evidenceFingerprint": "9b86f5471b4f1c0ea0704bfd6f96dff26724998772321ffc516558fc885caf2f",
     "evidenceFingerprintEntries": [
       {
-        "path": "data/event-profiles.json",
-        "hash": "388fc82c30ce9f2c7b7396a672bfd7dde093ac299f843c149e5356cb00a2503f"
+        "path": ".xirang/changes/jev-situation-recall/.apply-isolation.json",
+        "hash": "a03884d126517e6a8a0b404972e2f4d9fa523ebb94f026320de55f1f05889490"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/design.md",
+        "hash": "6c7ea42d17c0275843da6b1c756138ee1253a9843917aaeeaa0f923315b5e324"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/save.repository.md",
+        "hash": "13b68b233be35993c4780e8d19e84479f1b5e5663b9d30f8f63bf11ab2a51b1a"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/elements/world.versions.md",
+        "hash": "8b4e8aa17b901375f4d749c34bbbbcec81fcc377e6e42ecdbbffcdc3c031363f"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/proposal.md",
+        "hash": "0ebac287b8bf7b3177192d39c0f492258b24f12d8ff686126e37b100d3a183e1"
+      },
+      {
+        "path": ".xirang/changes/jev-situation-recall/tasks.md",
+        "hash": "ad3b9f63890c007516243667e57aff7924d9548e4ed1449fd0e44873c7781377"
       },
       {
         "path": "scripts/prepare-event-profiles.ts",
         "hash": "99c0f87d593af44cbd8eec7c66229be6b9fc9f8c029155732d0323a99d386f79"
       },
       {
-        "path": "src/ai/jev.ts",
-        "hash": "b444db301aebe81f7c33fb39dea65cce63aa9dde7f6fc64bb4559933798425fe"
-      },
-      {
-        "path": "src/ai/prompts.ts",
-        "hash": "292068c35560597ea195376c92e072962c585293b7e14f09b8d96edab40ec3ac"
-      },
-      {
-        "path": "src/ai/questions.ts",
-        "hash": "4bb8462c4a291a3ca911890b63c19024af76638cb8e5f5ddfdf46792ac5ff4cf"
-      },
-      {
-        "path": "src/game/creation.ts",
-        "hash": "72a1bbc48db15ce55787389fe24a0e9fa28c424559235780058e324b2638c3a2"
-      },
-      {
-        "path": "src/game/events.ts",
-        "hash": "a851cd59660983c746dcbd2468bce560e0053966a3d3088f380bf0127db058cd"
-      },
-      {
-        "path": "src/game/round.ts",
-        "hash": "3c023b56955b24e7cd1ec546866693e688855f2875db6bbd58ff6cff9002b038"
-      },
-      {
-        "path": "src/game/state.ts",
-        "hash": "ca217087719410aa2dc82c25ec91b8c808dd4e631fd2965360aad96c8f29b3d9"
-      },
-      {
-        "path": "src/game/world.ts",
-        "hash": "033d512fc18fa3d48e03a29879418ad42155d59602a6fca1ba3bfb13cc6ca4cc"
-      },
-      {
-        "path": "src/server/app.ts",
-        "hash": "adaed213204f17f0795f9bd3f1de2a7db9934618dac16fc4e89a1bc6cc388ccc"
-      },
-      {
-        "path": "src/server/config.ts",
-        "hash": "baddab7b7a48e437f6a0a1fc8f61013c6abd507febb45622d8be069b16a9a3bb"
-      },
-      {
         "path": "src/shared/schema.ts",
-        "hash": "c4882571fc67d443cb74aa229a1cf55be9a7fa394803c638311b38020bd995a2"
-      },
-      {
-        "path": "src/shared/types.ts",
-        "hash": "6ac258e7f439783bd750d5877eb932e801bc80b1edd211789efcf37d84d1379a"
-      },
-      {
-        "path": "src/storage/event-files.ts",
-        "hash": "c4460308273e0b28b8dbd094461d531ce215b241f8388d955bcce2e4fc8c1568"
+        "hash": "0cc23d86473469f76e639e022c60964bcb70fda56a38a01e5b3a9e652d7067e2"
       },
       {
         "path": "src/storage/saves.ts",
-        "hash": "15bf62aac09fe5ba2a3d166f66aa74d6dbb0f9f0b24b2f37986692a0e2a8f6a1"
+        "hash": "014ec74c9d7cbadeed6854688ffe7f9cdc697277d9570eb674f66047908dad44"
       },
       {
-        "path": "src/web/api.ts",
-        "hash": "ab26f04194d160ded5ff08b5ecb1009396e6389cdd592f1c173e9d36163aaa1f"
-      },
-      {
-        "path": "src/web/Life.tsx",
-        "hash": "d8f6ee07650199edd24d1cca3045391008176b7a821501740dfbca0fc8b8797c"
+        "path": "test-results/.last-run.json",
+        "hash": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
       },
       {
         "path": "tests/creation.test.ts",
-        "hash": "0c9af85a8d810311d6a8757bbdbc2ba8a0f0ae031789c37c6741ccc7b3289bbe"
-      },
-      {
-        "path": "tests/e2e/load.spec.ts",
-        "hash": "250245701e18b1b927280698d7cf1e7c8f4aee1476472531b6e522afb4a6275e"
-      },
-      {
-        "path": "tests/e2e/play.spec.ts",
-        "hash": "9d8369b55b179265f8297fe7194f1453b14a712cc7575a4ff421fae64a786c15"
-      },
-      {
-        "path": "tests/event-files.test.ts",
-        "hash": "9b2b2667e5d4166b732e476cbd9321c3fc219427aa7124556388dd3cb471ae21"
-      },
-      {
-        "path": "tests/jev-events.test.ts",
-        "hash": "e1e187f7fb9f9daa5c88899210ac5f0f793e26dd0a7d12cd12611e91989b7df7"
-      },
-      {
-        "path": "tests/jev.test.ts",
-        "hash": "d2d00c40ca3d8e3f22a5a7d884ded832edafc348fdadffed47e41b59c0da8ef4"
-      },
-      {
-        "path": "tests/prompts.test.ts",
-        "hash": "56fbe5b6a0c239ad6306a6cd158f6db2dc10c330338379abe514f438db9afbab"
-      },
-      {
-        "path": "tests/round.test.ts",
-        "hash": "31a7ac7d112ab2ec9e4d41ad382475000e0186dec63885b99d21016e3e4dd435"
+        "hash": "28f3d4785efbb12e2271e84a98416d4065863d56124dbd334fcd573cd642163c"
       },
       {
         "path": "tests/saves.test.ts",
-        "hash": "2d929600bcc289062ef0b3b7f4663c1cd43b7bdc17003cf4a990453e127fe8fb"
-      },
-      {
-        "path": "tests/selection.test.ts",
-        "hash": "0fd29eb1aea42da24c38fdb8dc300584f66b8aa5757152a3b7b0e20bcd1ef5dd"
-      },
-      {
-        "path": "tests/state.test.ts",
-        "hash": "78983843357380dce06efff278b8c4c0046171a94f8d1be5321263c64b439705"
-      },
-      {
-        "path": "tests/world.test.ts",
-        "hash": "fe2993f852763378602eaccdfe2c6eb9101c34268e4e2919c218e7b85bbd8a51"
+        "hash": "b272699055dee736add0edc06a0a0f1031ea8e860abfd6d13ddf91804a527f92"
       }
     ],
-    "skippedEvidenceFiles": [],
-    "gitHeadCommit": "98c016ef2eb23c8844f94508159f5a512fee81e0",
-    "gitDiffSummary": "Validated baseCommit 63a8ef88976fd3c0db4571c7186a0ae30a64d48c. Semantic validation passed with 66 changes. The worktree contains the declared implementation and tests plus a narrow event-index optimization in src/game/round.ts. npm run typecheck passed; npm test passed 22 files and 155 tests; offline profile validation passed for 95 labels, 3 sample events, and 1561 remake events; npm run test:e2e passed all 14 tests; git diff --check passed; legacy contribution, weight, and independent-constraint residue searches returned no matches.",
-    "timestamp": "2026-09-30T07:36:47.370Z"
-  },
-  "optimization": {
-    "directions": [
-      {
-        "location": {
-          "files": [
-            "src/game/round.ts",
-            "src/game/events.ts"
-          ],
-          "symbols": [
-            "resolveRefs",
-            "adoptedEffects",
-            "runJudgment",
-            "recallCandidates"
-          ]
-        },
-        "opportunity": "The round hot path repeatedly scans the full event catalog with Array.find when resolving recalled references, constructing selected-event text, and retrieving static effects. Candidate recall materializes event objects, but persisted pending state stores only IDs, causing repeated O(catalog size) lookups per round.",
-        "impact": "Replace repeated catalog scans with one eventId-to-event index per round, reducing lookup work from multiple linear scans to one index construction plus constant-time resolution, without changing candidate ordering or semantic decisions.",
-        "evidence": [
-          "src/game/round.ts: resolveRefs scans eventCatalog for every recalled reference.",
-          "src/game/round.ts: eventRef scans eventCatalog for selected event text.",
-          "src/game/round.ts: autonomous narration and adoptedEffects scan eventCatalog again."
-        ],
-        "recommendation": "Build a local Map<string, EventDescriptor> once per round and pass it to ID-resolution helpers, preserving explicit missing-reference errors.",
-        "keyDesign": "Create an event index from document.eventCatalog keyed only by eventId. Use Map.get for recalled refs, selected event text, autonomous narration, and adopted effects. Keep recallByPool and recallCandidates unchanged.",
-        "preservationConstraints": [
-          "Event identity remains eventId.",
-          "Duplicate event IDs remain rejected by document validation; indexing must not mask invalid persisted data.",
-          "Missing recalled or selected IDs still fail explicitly in the same phase.",
-          "Candidate ordering, labelFallback values, distances, tie randomization, and K remain unchanged.",
-          "Selected text and effects come from the persisted catalog entry.",
-          "Do not mutate pending state, snapshots, or eventCatalog."
-        ],
-        "implementationOutline": [
-          "Construct a Map from document.eventCatalog once when entering round processing.",
-          "Pass the index to resolveRefs and use Map.get while preserving existing errors.",
-          "Use the index for selected-event text, autonomous narration, and adopted static effects.",
-          "Leave recall filtering and ordering logic untouched.",
-          "Add focused tests for reference resolution and missing IDs."
-        ],
-        "validation": [
-          "npm run typecheck",
-          "npm test -- tests/round.test.ts tests/retry.test.ts",
-          "npm test -- tests/selection.test.ts tests/jev-events.test.ts"
-        ],
-        "impactLevel": "medium",
-        "confidence": "high",
-        "risk": "low",
-        "cost": "low",
-        "dependencies": [],
-        "priorityReason": "This removes several repeated linear scans from every round with a narrow, behavior-preserving change.",
-        "id": "OPT-20260930T071643716Z-01",
-        "status": "implemented",
-        "failureCount": 0
-      },
-      {
-        "location": {
-          "files": [
-            "src/game/events.ts",
-            "src/game/round.ts"
-          ],
-          "symbols": [
-            "recallByPool",
-            "recallCandidates",
-            "runJudgment"
-          ]
-        },
-        "opportunity": "The recall path creates membership Sets and scans the entire event catalog even when a branch snapshot references a sparse candidate subset.",
-        "impact": "Iterating sparse candidate IDs through the event index can reduce work when the catalog is large and a branch has few eligible candidates.",
-        "evidence": [
-          "src/game/events.ts: recallByPool creates candidate and age-pool sets and scans all catalog events.",
-          "src/game/round.ts: runJudgment calls recallByPool before both player-side recalls."
-        ],
-        "recommendation": "As a follow-up to event indexing, intersect snapshot candidate IDs with the selected pool while preserving derived-event inclusion and source order.",
-        "keyDesign": "Use the eventId index, iterate snapshot candidate IDs once, skip duplicates, require pool membership for non-derived events, and keep eligible derived events as today. Preserve candidate source order before ranking.",
-        "preservationConstraints": [
-          "Only snapshot.candidateEventIds are eligible.",
-          "Non-derived events respect the selected age pool.",
-          "Derived events remain eligible even outside the pool.",
-          "Duplicate IDs do not duplicate candidates.",
-          "Input order remains deterministic before existing tie randomization.",
-          "Recall ranking and fallback semantics remain unchanged."
-        ],
-        "implementationOutline": [
-          "Reuse the per-round event index.",
-          "Iterate candidateEventIds instead of the whole catalog.",
-          "Apply current pool and derived-event predicates without changing membership semantics.",
-          "Preserve order and de-duplicate IDs.",
-          "Add sparse candidate, derived-outside-pool, and duplicate-ID tests."
-        ],
-        "validation": [
-          "npm test -- tests/selection.test.ts",
-          "npm test -- tests/round.test.ts tests/jev-events.test.ts",
-          "npm run typecheck"
-        ],
-        "impactLevel": "medium",
-        "confidence": "medium",
-        "risk": "medium",
-        "cost": "medium",
-        "dependencies": [
-          "OPT-20260930T071643716Z-01"
-        ],
-        "priorityReason": "This may improve sparse-branch recall performance, but depends on the first direction and careful ordering preservation.",
-        "id": "OPT-20260930T071643716Z-02",
-        "status": "pending",
-        "failureCount": 0
-      }
+    "skippedEvidenceFiles": [
+      ".xirang/changes/jev-situation-recall/.quality-state.json"
     ],
-    "histories": [
-      {
-        "round": 1,
-        "timestamp": "2026-09-30T07:16:43.717Z",
-        "directions": [
-          "OPT-20260930T071643716Z-01",
-          "OPT-20260930T071643716Z-02"
-        ],
-        "selected": "OPT-20260930T071643716Z-01",
-        "outcome": "none"
-      }
-    ],
-    "directionsUsed": 1,
-    "selected": "OPT-20260930T071643716Z-01"
+    "gitHeadCommit": "c5e3c525fce0c0a0c0fa6f9dce00d1cacf676bec",
+    "gitDiffSummary": "Validated projectRoot and immutable baseCommit 63a8ef8 (git rev-parse OK); branch jev-situation-recall, HEAD c5e3c52. Navigation scope = union of `git diff 63a8ef8...HEAD --name-only` (76 paths), staged scope (41 paths) and unstaged scope (4 paths: tasks.md, tests/creation.test.ts, .quality-log.jsonl, .quality-state.json). Unstaged delta vs prior review = checkbox attestation (C3, C4, Task4 C1, R14, R19, R25, R26, R27, R28, R29), the new deriveSummary test assertions in tests/creation.test.ts:64-85, and review metadata — zero implementation-file drift. Commands run this session: npm run typecheck (pass), npx vitest run (157/157 pass), node scripts/prepare-event-profiles.ts --validate (pass: 95 labels, 3 sample + 1561 remake events complete), xirang validate jev-situation-recall (Passed, +0 ~71 -0), git diff --check (clean), --noUnusedLocals scripts check (only 4 pre-existing unused imports, verified present at baseCommit). Residue searches (contrib questions, sampleIndex, weights, validateBuffDefinition, needsCurrentEventGeneration, constraints, normalizeLegacySave/allowCompat/compat) all empty; .data/saves empty; no .xirang/model workspace edits.",
+    "timestamp": "2026-10-04T11:33:35.958Z"
   }
 }

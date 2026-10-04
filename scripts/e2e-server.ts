@@ -49,6 +49,10 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
           control.noul = 1
         } else if (id === 'needsDerivedEvents') {
           answers[id] = { type: 'noul', noul: 0 }
+        } else if (id === 'needsWorldGeneration') {
+          answers[id] = { type: 'noul', noul: 1 }
+        } else if (question.type === 'noul') {
+          answers[id] = { type: 'noul', noul: 1 }
         } else if (question.type === 'score') {
           const levels = Array.isArray(question.criteria) ? question.criteria.length : 2
           const probabilities: Record<string, number> = {}
@@ -71,7 +75,8 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
           const optionIds = Object.keys((question.criteria as Record<string, unknown>) ?? {})
           const probabilities: Record<string, number> = {}
           for (const optionId of optionIds) probabilities[optionId] = 1 / Math.max(1, optionIds.length)
-          answers[id] = { type: 'choice', choice: optionIds[0] ?? '', probabilities, confidence: 0.8 }
+          const choice = id === 'pick.autonomous' && optionIds.includes('no_event') ? 'no_event' : optionIds[0] ?? ''
+          answers[id] = { type: 'choice', choice, probabilities, confidence: 0.8 }
         } else {
           answers[id] = { type: 'noul', noul: 1 }
         }
@@ -123,12 +128,12 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
         effects: { intellect: 0, physique: 0, wealth: 0, charm: 0, joy: 1 }
       }
       let content: string
-      if (user.includes('knownConflictKeys')) {
+      if (JSON.parse(user).generateCurrentEvent === true) {
         content = JSON.stringify({
           currentEvent: { text: '即兴情境：你把想法付诸行动。', conflictKeys: [] },
           narrative: '这段时间的生活按你的想法展开了。',
           effects: [{ category: 'fact', description: '有人注意到了你的行动' }],
-          derivedEvents: [derivedEvent],
+          derivedEvents: JSON.parse(user).generateDerivedEvents === true ? [derivedEvent] : [],
           newNpcs: []
         })
       } else {
@@ -136,7 +141,7 @@ async function startFakeAi(): Promise<{ control: FakeControl; typesafeUrl: strin
           currentEvent: null,
           narrative: '这段时间的生活按你的想法展开了。',
           effects: [{ category: 'fact', description: '有人注意到了你的行动' }],
-          derivedEvents: [derivedEvent],
+          derivedEvents: JSON.parse(user).generateDerivedEvents === true ? [derivedEvent] : [],
           newNpcs: []
         })
       }
@@ -208,8 +213,7 @@ async function main(): Promise<void> {
   current.snapshot.protagonist.age = 24
   const nextSnapshot = JSON.parse(JSON.stringify(current.snapshot)) as typeof current.snapshot
   nextSnapshot.history.push({ gameTimeYears: 26, text: '编辑的第一本书出版了' })
-  // 旧存档形态：历次输入带独立限制字段，仅供历史展示兼容验证
-  nextSnapshot.declarations.push({ text: '把第一本书写完', constraints: ['不接商业稿'], madeAtGameTimeYears: 24 })
+  nextSnapshot.declarations.push({ text: '把第一本书写完，但不接商业稿', madeAtGameTimeYears: 24 })
   nextSnapshot.protagonist = { ...nextSnapshot.protagonist, age: 26 }
   source.nodes.push({
     nodeId: randomUUID(),

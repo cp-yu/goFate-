@@ -78,7 +78,8 @@ describe('LLM 适配器', () => {
   })
 })
 
-const noKnowledge = { conflictKeys: [], labels: [], dimensionIds: [] }
+const noKnowledge = { conflictKeys: [], labels: [], dimensionIds: [], usedLabelIds: [] }
+const derivedScope = { generateCurrentEvent: false, generateDerivedEvents: true, requireCurrentEvent: false }
 
 describe('结构化生成解析', () => {
   it('能力数值效果被拒绝，能力只由事件静态效果驱动', () => {
@@ -103,7 +104,7 @@ describe('结构化生成解析', () => {
       parseGenerationResult(
         { currentEvent: null, narrative: '残留叙事', effects: [], derivedEvents: [], newNpcs: [] },
         noKnowledge,
-        false
+        derivedScope
       )
     ).toMatchObject({ currentEvent: null, effects: [] })
     expect(() =>
@@ -116,7 +117,7 @@ describe('结构化生成解析', () => {
           newNpcs: []
         },
         noKnowledge,
-        false
+        derivedScope
       )
     ).toThrow(/冲突标记/)
   })

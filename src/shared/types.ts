@@ -73,8 +73,6 @@ export interface HistoryEntry {
 
 export interface Declaration {
   text: string
-  /** 旧存档遗留的独立约束，仅供历史展示 */
-  constraints?: string[]
   madeAtGameTimeYears: number
 }
 
@@ -120,8 +118,6 @@ export interface EventDescriptor extends EventStaticData {
   conditions?: string
   relatedCharacters?: string[]
   cause?: string
-  /** 旧存档读取时的兼容默认：空标签、六轴不限、零效果 */
-  compat?: true
 }
 
 export interface DerivedEventDraft extends EventStaticData {
@@ -166,11 +162,10 @@ export interface RoundInput {
   timespanId: string
 }
 
-/** 历次玩家输入的展示视图；旧记录中的独立限制仅作为历史文字保留 */
+/** 历次玩家输入的展示视图 */
 export interface DeclarationView {
   text: string
   madeAtGameTimeYears: number
-  legacyLimits: string[]
 }
 
 export interface LlmEffect {

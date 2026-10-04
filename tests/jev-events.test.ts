@@ -20,7 +20,7 @@ describe('首轮画像问题', () => {
     const ids = profileQuestions({ ...base, input: null }).map((question) => question.id)
     expect(ids).toEqual([
       'context.stage', 'context.capability', 'context.resources', 'context.relations', 'context.pressure', 'context.change',
-      'context.label'
+      'context.label.layoff', 'context.label.social'
     ])
   })
 
@@ -29,12 +29,11 @@ describe('首轮画像问题', () => {
     const ids = questions.map((question) => question.id)
     expect(ids).toContain('success')
     for (const side of ['success', 'failure']) {
-      expect(ids.filter((id) => id.startsWith(`outcome.${side}.`))).toHaveLength(7)
+      expect(ids.filter((id) => id.startsWith(`outcome.${side}.`))).toHaveLength(8)
     }
-    const label = questions.find((question) => question.id === 'outcome.failure.label')!
-    // 画像只保存最具体叶子标签：选项只含叶子，显示完整父链
-    expect(Object.keys(label.criteria as Record<string, string>).sort()).toEqual(['layoff', 'social'])
-    expect((label.criteria as Record<string, string>).layoff).toBe('生活 / 职业 / 裁员')
+    const label = questions.find((question) => question.id === 'outcome.failure.label.layoff')!
+    expect(label.type).toBe('noul')
+    expect((label.instructions as { label: string }).label).toBe('生活 / 职业 / 裁员')
     expect(JSON.stringify(questions.find((question) => question.id === 'success')!.instructions)).toContain(input.text)
     expect(JSON.stringify(questions)).not.toMatch(/constraints/)
     // TypeSafe Score 至多 10 档
@@ -48,7 +47,7 @@ describe('首轮画像问题', () => {
     const answers: Record<string, ReturnType<typeof noulAnswer>> = {}
     for (const question of questions) {
       if (question.type === 'score') answers[question.id] = scoreAnswer(question.id.endsWith('stage') ? 9 : 0, 10)
-      else if (question.id.endsWith('.label')) answers[question.id] = choiceAnswer('layoff', { layoff: 1 })
+      else if (question.id.includes('.label.')) answers[question.id] = noulAnswer(question.id.endsWith('.layoff') ? 1 : 0)
       else if (question.id === 'success') answers[question.id] = noulAnswer(0.35)
     }
     const result = parseProfileAnswers(answers, { ...base, input })
@@ -57,9 +56,13 @@ describe('首轮画像问题', () => {
     expect(result.context).toMatchObject({ stage: 10, pressure: 0 })
     expect(result.success).toMatchObject({ labels: ['layoff'], outcome: { stage: 10 } })
     expect(result.failure).toMatchObject({ labels: ['layoff'] })
-    const multi = parseProfileAnswers({ ...answers, 'context.label': choiceAnswer('layoff,social', { layoff: 0.5, social: 0.5 }) }, { ...base, input })
-    expect(multi.context && multi.labels).toEqual(['layoff', 'social'])
-    expect(() => parseProfileAnswers({ ...answers, 'context.label': choiceAnswer('ghost', { ghost: 1 }) }, { ...base, input })).toThrow(/ghost/)
+    const multi = parseProfileAnswers({ ...answers, 'context.label.social': noulAnswer(0.5) }, { ...base, input })
+    expect(multi.labels).toEqual(['layoff', 'social'])
+    const empty = parseProfileAnswers({ ...answers, 'context.label.layoff': noulAnswer(0) }, { ...base, input })
+    expect(empty.labels).toEqual([])
+    for (const invalid of [undefined, noulAnswer(Number.NaN), noulAnswer(1.1), choiceAnswer('layoff', { layoff: 1 })]) {
+      expect(() => parseProfileAnswers({ ...answers, 'context.label.layoff': invalid as never }, { ...base, input })).toThrow(/画像标签判断/)
+    }
   })
 
   it('ready 世界只以当前与候选世界摘要比较', () => {

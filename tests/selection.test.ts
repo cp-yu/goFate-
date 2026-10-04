@@ -67,12 +67,6 @@ describe('全覆盖优先于更近的部分覆盖', () => {
     expect(recallCandidates(pool, labels, query, { random: sequenceRandom([0.5]) })).toHaveLength(3)
   })
 
-  it('空标签兼容事件只能作为 fallback，不伪装全覆盖', () => {
-    const compat = { ...profiled('e-compat', []), compat: true as const }
-    const result = recallCandidates([compat, pool[0]!], labels, query, { k: 2, random: sequenceRandom([0.5]) })
-    expect(result.map((item) => [item.event.eventId, item.labelFallback])).toEqual([['e-full', false], ['e-compat', true]])
-  })
-
   it('完全相同距离由注入的随机源打散，而非按事件 id 固定', () => {
     const ties = [profiled('e-a', ['life']), profiled('e-b', ['life']), profiled('e-c', ['life'])]
     const pick = (value: number) =>

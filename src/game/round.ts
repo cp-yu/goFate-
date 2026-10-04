@@ -368,6 +368,16 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
   }
   const startNode = document.nodes.find((node) => node.nodeId === pending.startNodeId) ?? currentNode(document)
   const snapshot = startNode.snapshot
+  const usedLabelIds = [...new Set(document.eventCatalog.flatMap((event) => event.labels))]
+  const index = eventIndex(document)
+  const selectedIds = adoptedEvent?.source === 'existing'
+    ? [adoptedEvent.eventId!]
+    : pending.input ? [] : pending.selectedAutonomousIds ?? []
+  const selectedEvents = selectedIds.map((id) => {
+    const event = index.get(id)
+    if (!event) throw new RoundError('补全', `采用事件 ${id} 不在事件目录中`)
+    return event
+  })
   const prompt = generationPrompt({
     input: pending.input,
     success: pending.check?.result === 'success' ? true : pending.check ? false : null,
@@ -387,16 +397,30 @@ async function runCompletion(document: SaveDocument, env: RoundEnvironment): Pro
     world: worldTextOf(document, pending.worldVersionId),
     knownConflictKeys: knownConflictKeys(document.eventCatalog),
     eventLabels: document.eventLabels,
-    dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name }))
+    dimensions: env.rules.dimensions.map((dimension) => ({ id: dimension.id, name: dimension.name })),
+    judgment: {
+      autonomousEventId: pending.selectedAutonomousIds?.[0] ?? null,
+      successEventId: pending.matchSuccessEventId,
+      failureEventId: pending.matchFailureEventId,
+      needsDerivedEvents: pending.needsDerivedEvents === true,
+      needsWorldGeneration: pending.needsWorldGeneration === true
+    },
+    selectedEvents,
+    usedLabelIds
   })
   const draft = parseGenerationResult(
     await env.llm.completeJson(prompt.system, prompt.user),
     {
       conflictKeys: knownConflictKeys(document.eventCatalog).map((item) => item.key),
       labels: document.eventLabels,
-      dimensionIds: env.rules.dimensions.map((dimension) => dimension.id)
+      dimensionIds: env.rules.dimensions.map((dimension) => dimension.id),
+      usedLabelIds
     },
-    currentEventMandatory
+    {
+      generateCurrentEvent: requireCurrentEvent,
+      generateDerivedEvents: pending.needsDerivedEvents === true,
+      requireCurrentEvent: currentEventMandatory
+    }
   )
   let check = pending.check
   if (requireCurrentEvent && draft.currentEvent && check) {

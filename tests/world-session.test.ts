@@ -137,8 +137,10 @@ describe('服务级装配：显式载入取消本人旧上下文任务', () => {
             const probabilities: Record<string, number> = {}
             for (const optionId of optionIds) probabilities[optionId] = 1 / Math.max(1, optionIds.length)
             answers[id] = { type: 'choice', choice: optionIds[0] ?? '', probabilities, confidence: 0.8 }
-          } else {
+          } else if (id === 'needsWorldGeneration') {
             answers[id] = { type: 'noul', noul: 1 }
+          } else {
+            answers[id] = { type: 'noul', noul: 0 }
           }
         }
         return { payload: { model: 'fake', answers } }

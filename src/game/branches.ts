@@ -41,7 +41,7 @@ function cloneSnapshot(snapshot: Snapshot): Snapshot {
 }
 
 export function copyLife(input: CopyLifeInput): SaveDocument {
-  const source = validateSaveDocument(input.source, { allowCompat: true })
+  const source = validateSaveDocument(input.source)
   const targetNodeId = input.nodeId ?? source.currentNodeId
   const chain = ancestryOf(source.nodes, targetNodeId)
   const now = input.now ?? new Date()

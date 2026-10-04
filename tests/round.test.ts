@@ -324,9 +324,9 @@ describe('玩家首轮同时得到 P 和双侧画像', () => {
     const committed = await startRound(document, { text: '开工坊', timespanId: 'y1' }, env.env)
     const [first, second] = jev.requests.map((request) => request.questions.map((question) => question.id))
     expect(first).toContain('success')
-    expect(first!.filter((id) => id.startsWith('context.'))).toHaveLength(7)
-    expect(first!.filter((id) => id.startsWith('outcome.success.'))).toHaveLength(7)
-    expect(first!.filter((id) => id.startsWith('outcome.failure.'))).toHaveLength(7)
+    expect(first!.filter((id) => id.startsWith('context.'))).toHaveLength(8)
+    expect(first!.filter((id) => id.startsWith('outcome.success.'))).toHaveLength(8)
+    expect(first!.filter((id) => id.startsWith('outcome.failure.'))).toHaveLength(8)
     expect(second!.sort()).toEqual(['match.failure', 'match.success', 'needsDerivedEvents', 'needsWorldGeneration'])
     const record = committed.nodes.at(-1)!.record
     expect(record.kind === 'round' && record.check).toMatchObject({ p: 0.3, r: 0.2, result: 'success', successEvent: { eventId: 'evt-job' } })

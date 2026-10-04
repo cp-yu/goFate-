@@ -253,7 +253,6 @@ export function Life({ branchId, onLeave }: { branchId: string; onLeave: () => v
             {state.declarations.map((declaration, index) => (
               <li className="declaration" key={index}>
                 <span className="age font-mono">{declaration.madeAtGameTimeYears} 岁</span> 想要：{declaration.text}
-                {declaration.legacyLimits.length > 0 && <span className="legacy-limits">（当时的限制：{declaration.legacyLimits.join('、')}）</span>}
               </li>
             ))}
           </ul>

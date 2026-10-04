@@ -26,8 +26,7 @@ export function getSnapshot(document: SaveDocument): Snapshot {
 export function declarationViews(snapshot: Snapshot): DeclarationView[] {
   return snapshot.declarations.map((declaration) => ({
     text: declaration.text,
-    madeAtGameTimeYears: declaration.madeAtGameTimeYears,
-    legacyLimits: declaration.constraints ?? []
+    madeAtGameTimeYears: declaration.madeAtGameTimeYears
   }))
 }
 

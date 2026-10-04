@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
-import { normalizeLegacySave, validateSaveDocument } from '../shared/schema.ts'
+import { validateSaveDocument } from '../shared/schema.ts'
 import type { SaveDocument, SaveSummary } from '../shared/types.ts'
 
 export class ArchiveError extends Error {
@@ -96,7 +96,7 @@ export class SaveRepository {
       throw new ArchiveError('corrupt', `存档 ${saveId} 不是完整 JSON`)
     }
     try {
-      return validateSaveDocument(normalizeLegacySave(parsed), { allowCompat: true })
+      return validateSaveDocument(parsed)
     } catch (error) {
       if (error instanceof Error && 'code' in error) {
         throw new ArchiveError((error as { code: string }).code, `存档 ${saveId} 无法解释：${error.message}`)
@@ -142,7 +142,7 @@ export class SaveRepository {
 
   private async writeAtomic(path: string, document: SaveDocument): Promise<void> {
     try {
-      validateSaveDocument(document, { allowCompat: false })
+      validateSaveDocument(document)
     } catch (error) {
       const code = error instanceof Error && 'code' in error ? (error as { code: string }).code : 'invalid_field'
       throw new ArchiveError(code, `存档内容未通过校验，原存档未变更：${String(error instanceof Error ? error.message : error)}`)

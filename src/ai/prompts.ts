@@ -1,6 +1,7 @@
-import { ValidationError, validateLabelLibrary, validateStaticData } from '../shared/schema.ts'
+import { ValidationError, validateLabelLibrary, validateLeafLabels, validateStaticData } from '../shared/schema.ts'
 import type { DerivedEventDraft, EventDescriptor, EventLabel, LlmEffect, NewNpcInput, RoundInput, Snapshot } from '../shared/types.ts'
 import { LlmError } from './ports.ts'
+import type { JudgmentResult } from './questions.ts'
 
 export interface GenerationDraft {
   currentEvent: { text: string; conflictKeys: string[] } | null
@@ -20,7 +21,7 @@ const GENERATION_SYSTEM = [
   '不输出轮次叙事：结果叙事由游戏程序按固定句式与事件原文拼接。',
   'effects 的数值类别只允许 resource / relationship / fact；即时事件不改变能力数值。',
   '每个衍生事件必须给出完整静态数据：contextProfile（适用处境）与 outcomeProfile（行动与结果）各含六轴 stage/capability/resources/relations/pressure/change，每轴为 0–10 的整数闭区间 [min,max] 或 null（不限）；labels 为 eventLabels 中最具体的标签 id（不同时列出祖先）；effects 必须以 effectsTemplate 为模板逐一给出全部能力 id 的最终整数增减，没有变化的维度写 0，不得省略任何维度。',
-  '优先复用 eventLabels；只有既有标签确实无法表达衍生事件语义时，才在 newLabels 中新增标签，并以 parentId 指定其在既有层级中的父标签（或 null 作为新根）。不得修改已有标签或已有事件。',
+  '优先复用 eventLabels；只有既有标签确实无法表达衍生事件语义时，才在 newLabels 中新增标签，并以 parentId 指定其在既有层级中的父标签（或 null 作为新根）。不得给 usedLabelIds 中已被事件使用的叶子新增子标签，不得修改已有标签或已有事件。',
   'relationship 的 target 必须是本轮实际登场、已建档或由 newNpcs 新建的人物姓名；未登场对象一律用 fact。',
   'conflictKeys 必须从提供的受控词表中选择（可为空数组），不得造新词。',
   '只输出 JSON：{"currentEvent": {"text": string, "conflictKeys": string[]} | null, "effects": [{"category": "resource"|"relationship"|"fact", "target"?: string, "description": string}], "derivedEvents": [{"text": string, "conflictKeys": string[], "relatedCharacters": string[], "cause": string, "conditions": string[], "contextProfile": {六轴}, "outcomeProfile": {六轴}, "labels": string[], "effects": {"<维度id>": integer}}], "newLabels": [{"id": string, "name": string, "parentId": string | null}], "newNpcs": [{"name": string, "gender": string, "age": number, "personality": string, "abilities": {"<维度id>": number}, "assets": string[]}]}。'
@@ -46,6 +47,9 @@ export interface GenerationPromptContext {
   knownConflictKeys: { key: string; meaning: string }[]
   eventLabels: EventLabel[]
   dimensions: { id: string; name: string }[]
+  judgment: JudgmentResult
+  selectedEvents: EventDescriptor[]
+  usedLabelIds: string[]
 }
 
 export function generationPrompt(context: GenerationPromptContext): { system: string; user: unknown } {
@@ -58,6 +62,9 @@ export function generationPrompt(context: GenerationPromptContext): { system: st
       intent: context.input?.text ?? null,
       determinedOutcome: context.success,
       fixedCheck: context.p === null ? null : { p: context.p, r: context.r },
+      judgment: context.judgment,
+      selectedEvents: context.selectedEvents,
+      usedLabelIds: context.usedLabelIds,
       gameTimeYears: context.gameTimeYears,
       granularityYears: context.granularityYears,
       protagonist: context.protagonist,
@@ -78,18 +85,26 @@ export interface GenerationKnowledge {
   conflictKeys: string[]
   labels: EventLabel[]
   dimensionIds: string[]
+  usedLabelIds: string[]
+}
+
+export interface GenerationScope {
+  generateCurrentEvent: boolean
+  generateDerivedEvents: boolean
+  requireCurrentEvent: boolean
 }
 
 export function parseGenerationResult(
   raw: unknown,
   known: GenerationKnowledge,
-  requireCurrentEvent: boolean
+  scope: GenerationScope
 ): GenerationDraft {
   const knownKeys = known.conflictKeys
   if (!raw || typeof raw !== 'object') throw new LlmError('生成结果不是对象')
   const value = raw as Record<string, unknown>
   let currentEvent: { text: string; conflictKeys: string[] } | null = null
   if (value.currentEvent !== null && value.currentEvent !== undefined) {
+    if (!scope.generateCurrentEvent) throw new LlmError('未要求生成当前事件，响应不得包含当前事件')
     if (typeof value.currentEvent !== 'object') throw new LlmError('生成的新事件不是对象')
     const event = value.currentEvent as Record<string, unknown>
     if (typeof event.text !== 'string' || event.text.trim() === '') {
@@ -105,7 +120,7 @@ export function parseGenerationResult(
     }
     currentEvent = { text: event.text, conflictKeys: event.conflictKeys as string[] }
   }
-  if (requireCurrentEvent && currentEvent === null) {
+  if (scope.requireCurrentEvent && currentEvent === null) {
     throw new LlmError('要求生成当前事件时缺少新事件')
   }
   // LLM 残留的 narrative 等未知字段容忍并忽略：叙事由程序拼接，不消费生成侧文本
@@ -125,9 +140,14 @@ export function parseGenerationResult(
   })
   if (!Array.isArray(value.derivedEvents)) throw new LlmError('生成结果缺少衍生事件数组')
   const newLabels = value.newLabels === undefined ? [] : value.newLabels
+  if (!Array.isArray(newLabels)) throw new LlmError('生成的新标签必须是数组')
+  if (!scope.generateDerivedEvents && (value.derivedEvents.length > 0 || newLabels.length > 0)) {
+    throw new LlmError('未要求衍生生成，响应不得包含衍生事件或新标签')
+  }
   let staticContext: Parameters<typeof validateStaticData>[1]
   try {
-    const library = validateLabelLibrary([...known.labels, ...(newLabels as unknown[])])
+    const library = validateLabelLibrary([...known.labels, ...newLabels])
+    validateLeafLabels(known.usedLabelIds, library, '既有事件叶子标签')
     staticContext = { labels: library, dimensionIds: known.dimensionIds }
   } catch (error) {
     throw new LlmError(`生成的新标签不合法：${error instanceof Error ? error.message : String(error)}`)

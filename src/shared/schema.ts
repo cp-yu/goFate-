@@ -134,6 +134,12 @@ function validateSnapshot(value: unknown, document: SaveDocumentShape): Snapshot
   requireStringArray(protagonist.buffs, '主角 Buff')
   requireInt(protagonist.desire, '主角心想事成度', 0, 1_000_000)
   if (!isRecord(protagonist.abilities)) throw new ValidationError('invalid_field', '主角能力必须是对象')
+  if (!Array.isArray(value.declarations)) throw new ValidationError('invalid_field', '历次输入必须是数组')
+  for (const declaration of value.declarations) {
+    if (!isRecord(declaration)) throw new ValidationError('invalid_field', '历次输入必须是对象')
+    requireString(declaration.text, '历次输入文本')
+    if ('constraints' in declaration) throw new ValidationError('invalid_field', '历次输入不支持独立约束字段')
+  }
   const candidateEventIds = requireStringArray(value.candidateEventIds, '候选事件')
   for (const eventId of candidateEventIds) {
     if (!document.eventCatalog.has(eventId)) {
@@ -188,7 +194,7 @@ function validateNode(value: unknown, document: SaveDocumentShape, seen: Map<str
   return node
 }
 
-export function validateSaveDocument(value: unknown, options: { allowCompat?: boolean } = {}): SaveDocument {
+export function validateSaveDocument(value: unknown): SaveDocument {
   if (!isRecord(value)) throw new ValidationError('invalid_format', '存档必须是 JSON 对象')
   if (value.formatVersion !== 1) {
     throw new ValidationError('unsupported_format', `不支持的存档格式版本 ${String(value.formatVersion)}`)
@@ -223,8 +229,7 @@ export function validateSaveDocument(value: unknown, options: { allowCompat?: bo
   const labels = validateLabelLibrary(value.eventLabels)
   const staticContext: StaticContext = {
     labels,
-    dimensionIds: Array.isArray(value.nodes) ? saveDimensionIds(value as unknown as SaveDocument) : [],
-    allowCompat: options.allowCompat === true
+    dimensionIds: Array.isArray(value.nodes) ? saveDimensionIds(value as unknown as SaveDocument) : []
   }
   const catalogIds = new Set<string>()
   for (const event of catalog) {
@@ -331,7 +336,6 @@ export function labelLineage(labels: ReadonlyMap<string, EventLabel>, id: string
 export interface StaticContext {
   labels: ReadonlyMap<string, EventLabel>
   dimensionIds: readonly string[]
-  allowCompat?: boolean
 }
 
 export function validateRangeProfile(value: unknown, label: string): RangeProfile {
@@ -351,13 +355,13 @@ export function validateRangeProfile(value: unknown, label: string): RangeProfil
   return value as unknown as RangeProfile
 }
 
-/** leafOnly：新写入事件须引用当前叶子；已持久化目录在标签库生长后只校验引用与最具体集合 */
-export function validateLeafLabels(value: unknown, labels: ReadonlyMap<string, EventLabel>, label: string, leafOnly = true): string[] {
+/** 事件只引用叶子标签；祖先由父链推导 */
+export function validateLeafLabels(value: unknown, labels: ReadonlyMap<string, EventLabel>, label: string): string[] {
   const ids = requireStringArray(value, label)
   const parents = new Set([...labels.values()].map((item) => item.parentId))
   for (const id of ids) {
     if (!labels.has(id)) throw new ValidationError('reference', `${label}引用了不存在的标签 ${id}`)
-    if (leafOnly && parents.has(id)) throw new ValidationError('invalid_field', `${label}须引用叶子标签：${id} 仍有子标签`)
+    if (parents.has(id)) throw new ValidationError('invalid_field', `${label}须引用叶子标签：${id} 仍有子标签`)
   }
   if (new Set(ids).size !== ids.length) throw new ValidationError('invalid_field', `${label}包含重复标签`)
   for (const id of ids) {
@@ -370,11 +374,11 @@ export function validateLeafLabels(value: unknown, labels: ReadonlyMap<string, E
   return ids
 }
 
-/** 校验可复用事件的静态数据；兼容事件仅在 allowCompat 时接受且必须是明确默认值 */
+/** 校验可复用事件的完整静态数据 */
 export function validateStaticData(value: Record<string, unknown>, context: StaticContext, label: string): EventStaticData {
   const contextProfile = validateRangeProfile(value.contextProfile, `${label}处境画像`)
   const outcomeProfile = validateRangeProfile(value.outcomeProfile, `${label}结果画像`)
-  const labels = validateLeafLabels(value.labels, context.labels, `${label}标签`, true)
+  const labels = validateLeafLabels(value.labels, context.labels, `${label}标签`)
   if (!isRecord(value.effects)) throw new ValidationError('invalid_field', `${label}能力效果缺失`)
   const effects = value.effects
   const keys = Object.keys(effects)
@@ -386,16 +390,7 @@ export function validateStaticData(value: Record<string, unknown>, context: Stat
       throw new ValidationError('invalid_field', `${label}能力效果 ${id} 必须是整数`)
     }
   }
-  if (value.compat !== undefined) {
-    const isDefault =
-      value.compat === true &&
-      labels.length === 0 &&
-      PROFILE_AXES.every((axis) => contextProfile[axis] === null && outcomeProfile[axis] === null) &&
-      Object.values(effects).every((amount) => amount === 0)
-    if (!context.allowCompat || !isDefault) {
-      throw new ValidationError('invalid_field', `${label}不是可写入的兼容事件`)
-    }
-  } else if (labels.length === 0) {
+  if (labels.length === 0) {
     throw new ValidationError('invalid_field', `${label}至少需要一个标签`)
   }
   return { contextProfile, outcomeProfile, labels, effects: effects as Record<string, number> }
@@ -404,44 +399,6 @@ export function validateStaticData(value: Record<string, unknown>, context: Stat
 export function deriveSummary(text: string): string {
   const trimmed = text.trim()
   return trimmed.length > 120 ? `${trimmed.slice(0, 120)}…` : trimmed
-}
-
-function openProfile(): RangeProfile {
-  return Object.fromEntries(PROFILE_AXES.map((axis) => [axis, null])) as RangeProfile
-}
-
-/** 读取旧存档：仅为整体缺失的新增字段填入明确兼容默认值；部分缺失留给严格校验拒绝 */
-export function normalizeLegacySave(value: unknown): unknown {
-  if (!isRecord(value)) return value
-  const document: Record<string, unknown> = { ...value }
-  if (document.eventLabels === undefined) document.eventLabels = []
-  if (Array.isArray(document.worldVersions)) {
-    document.worldVersions = document.worldVersions.map((world) =>
-      isRecord(world) && world.summary === undefined && typeof world.text === 'string'
-        ? { ...world, summary: deriveSummary(world.text) }
-        : world
-    )
-  }
-  const firstNode = Array.isArray(document.nodes) ? document.nodes[0] : undefined
-  const abilities = isRecord(firstNode) && isRecord(firstNode.snapshot) && isRecord(firstNode.snapshot.protagonist)
-    ? firstNode.snapshot.protagonist.abilities
-    : undefined
-  const dimensionIds = isRecord(abilities) ? Object.keys(abilities) : []
-  if (Array.isArray(document.eventCatalog)) {
-    document.eventCatalog = document.eventCatalog.map((event) =>
-      isRecord(event) && ['contextProfile', 'outcomeProfile', 'labels', 'effects'].every((key) => event[key] === undefined)
-        ? {
-            ...event,
-            contextProfile: openProfile(),
-            outcomeProfile: openProfile(),
-            labels: [],
-            effects: Object.fromEntries(dimensionIds.map((id) => [id, 0])),
-            compat: true
-          }
-        : event
-    )
-  }
-  return document
 }
 
 /** 存档能力维度集合：取出生节点主角能力键 */

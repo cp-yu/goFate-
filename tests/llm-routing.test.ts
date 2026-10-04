@@ -65,7 +65,12 @@ describe('LLM 路由控制生成调用', () => {
     const record = committed.nodes.at(-1)!.record
     // 同一子步只调用一次结构化生成，且自主轮不要求生成当前事件
     expect(llm.requests.length).toBe(1)
-    expect(llm.requests[0]!.user).toMatchObject({ generateCurrentEvent: false, generateDerivedEvents: true })
+    expect(llm.requests[0]!.user).toMatchObject({
+      generateCurrentEvent: false,
+      generateDerivedEvents: true,
+      judgment: { autonomousEventId: 'evt-a', successEventId: null, failureEventId: null, needsDerivedEvents: true, needsWorldGeneration: false },
+      selectedEvents: [document.eventCatalog[0]]
+    })
     // 衍生事件不在本轮发生，但已进入候选
     expect(record.kind === 'round' && record.autonomousEventIds).toEqual(['evt-a'])
     const derivedEntry = committed.eventCatalog.find((event) => event.text === '有人邀请你长期合作')
@@ -76,6 +81,40 @@ describe('LLM 路由控制生成调用', () => {
     })
     expect(committed.eventCatalog.some((event) => event.text === '有人邀请你长期合作')).toBe(true)
     expect(committed.nodes.at(-1)!.snapshot.candidateEventIds).not.toContain('有人邀请你长期合作')
+  })
+
+  it('只请求即时补全时拒绝越权衍生事件或标签，重试不重算裁决', async () => {
+    for (const unauthorized of [
+      { derivedEvents: [derivedDraft('未授权的合作机会')] },
+      { newLabels: [{ id: 'extra', name: '未授权标签', parentId: 'work' }] }
+    ]) {
+      const document = roundDocument(catalog)
+      let attempts = 0
+      const llm = new FakeLlm(() => generationResult({
+        currentEvent: { text: '本轮即时事件', conflictKeys: [] },
+        ...(attempts++ === 0 ? unauthorized : {})
+      }))
+      const jev = new FakeJev(routingJev())
+      const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3]) })
+      await expect(runAdvanceRequest(document, { text: '找点事做', timespanId: 'y1' }, env.env)).rejects.toThrow(/未要求/)
+      const pending = env.current().pendingRound!
+      expect(pending).toMatchObject({ phase: '补全', check: { p: 0.8, r: 0.3 } })
+      expect(env.current().eventCatalog).toEqual(document.eventCatalog)
+      expect(env.current().eventLabels).toEqual(document.eventLabels)
+      const committed = await retryRound(env.current(), env.env)
+      expect(jev.requests).toHaveLength(2)
+      expect(committed.eventCatalog).toEqual(document.eventCatalog)
+      expect(committed.nodes.at(-1)!.record).toMatchObject({ check: { p: 0.8, r: 0.3 }, derivedEventRefs: [] })
+    }
+  })
+
+  it('只请求衍生事件时拒绝越权当前事件', async () => {
+    const document = roundDocument(catalog)
+    const llm = new FakeLlm(() => generationResult({ currentEvent: { text: '未授权当前事件', conflictKeys: [] } }))
+    const env = makeRoundEnvironment(document, { jev: new FakeJev(routingJev({ derived: true })), llm, random: sequenceRandom([]) })
+    await expect(runAdvanceRequest(document, { timespanId: 'y1' }, env.env)).rejects.toThrow(/未要求/)
+    expect(env.current().nodes).toHaveLength(document.nodes.length)
+    expect(env.current().pendingRound?.phase).toBe('补全')
   })
 
   it('生成失败后重试沿用固定检定结果', async () => {

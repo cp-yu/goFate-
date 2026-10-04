@@ -21,7 +21,7 @@ export interface JudgmentState {
   input: string | null
 }
 
-/** 两次请求均携带完整人物、关系、全部历史与全部历次玩家输入；旧约束字段不进入新判断 */
+/** 两次请求均携带完整人物、关系、全部历史与全部历次玩家输入 */
 export function buildJudgmentState(options: {
   stage: JudgmentState['stage']
   snapshot: Snapshot
@@ -110,8 +110,13 @@ function labelCriteria(labels: EventLabel[]): Record<string, string> {
 
 function profileSet(prefix: string, subject: string, labelQuestion: string, labels: EventLabel[]): JevQuestion[] {
   const questions = PROFILE_AXES.map((axis) => axisQuestion(`${prefix}.${axis}`, axis, subject))
-  if (labels.length > 0) {
-    questions.push({ id: `${prefix}.label`, type: 'choice', instructions: labelQuestion, criteria: labelCriteria(labels) })
+  for (const [id, name] of Object.entries(labelCriteria(labels))) {
+    questions.push({
+      id: `${prefix}.label.${id}`,
+      type: 'noul',
+      instructions: { question: labelQuestion, label: name },
+      criteria: { true: '该标签适用，允许其他标签同时适用', false: '该标签不适用' }
+    })
   }
   return questions
 }
@@ -158,15 +163,15 @@ export function profileQuestions(context: ProfileContext): JevQuestion[] {
   const questions = profileSet(
     'context',
     '依据 `protagonist`、人物关系、全部 `history` 与当前 `world`',
-    '主角当前所处的人生处境最贴切哪些标签？可选择一个或多个；只返回既有叶子标签 id，并用逗号分隔。',
+    '根据完整当前处境，`label` 是否贴切描述主角所处的人生处境？',
     context.labels
   )
   if (context.input) {
     const intent = `玩家本轮意图「${context.input.text}」`
     questions.push(
       successQuestion(context.input, context),
-      ...profileSet('outcome.success', `若${intent}在 ${context.timespanYears} 年内达成`, `若${intent}达成，这段经历最贴切哪些标签？可选择一个或多个；只返回既有叶子标签 id，并用逗号分隔。`, context.labels),
-      ...profileSet('outcome.failure', `若${intent}在 ${context.timespanYears} 年内未能达成`, `若${intent}未能达成，这段经历最贴切哪些标签？可选择一个或多个；只返回既有叶子标签 id，并用逗号分隔。`, context.labels)
+      ...profileSet('outcome.success', `若${intent}在 ${context.timespanYears} 年内达成`, `若${intent}达成，\`label\` 是否贴切描述这段经历？`, context.labels),
+      ...profileSet('outcome.failure', `若${intent}在 ${context.timespanYears} 年内未能达成`, `若${intent}未能达成，\`label\` 是否贴切描述这段经历？`, context.labels)
     )
   }
   if (context.readyWorlds.length > 0) questions.push(worldQuestion(context.readyWorlds))
@@ -194,14 +199,16 @@ function readProfile(answers: Record<string, JevAnswer>, prefix: string, labels:
     if (answer?.type !== 'score' || typeof answer.score !== 'number') throw new JevError(`缺少画像轴 ${prefix}.${axis} 的判断`)
     outcome[axis] = Math.min(AXIS_MAX, Math.max(0, answer.score * LEVEL_TO_AXIS))
   }
-  if (labels.length === 0) return { outcome, labels: [] }
-  const rawChoice = answers[`${prefix}.label`]?.choice
-  const choices = typeof rawChoice === 'string' ? rawChoice.split(/[,，、\s]+/).filter(Boolean) : []
-  const valid = choices.length > 0 && choices.every((choice) => labels.some((label) => label.id === choice))
-  if (!valid) {
-    throw new JevError(`画像标签 ${prefix}.label 不在既有标签库中：${String(rawChoice)}`)
+  const selected: string[] = []
+  for (const id of Object.keys(labelCriteria(labels))) {
+    const key = `${prefix}.label.${id}`
+    const answer = answers[key]
+    if (answer?.type !== 'noul' || typeof answer.noul !== 'number' || !Number.isFinite(answer.noul) || answer.noul < 0 || answer.noul > 1) {
+      throw new JevError(`缺少或非法画像标签判断 ${key}`)
+    }
+    if (answer.noul >= 0.5) selected.push(id)
   }
-  return { outcome, labels: [...new Set(choices)] }
+  return { outcome, labels: selected }
 }
 
 export function parseProfileAnswers(answers: Record<string, JevAnswer>, context: ProfileContext): ProfileResult {

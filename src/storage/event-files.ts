@@ -26,8 +26,7 @@ export function serializeEventFile(document: SaveDocument): EventFile {
     formatVersion: 1,
     exportedAt: new Date().toISOString(),
     labels: document.eventLabels.map((label) => ({ ...label })),
-    // 旧存档的兼容默认事件缺少完整静态数据，不能作为可复用事件交换
-    events: document.eventCatalog.filter((event) => !event.compat).map((event) => ({
+    events: document.eventCatalog.map((event) => ({
       text: event.text,
       conflictKeys: [...event.conflictKeys],
       ...(event.conditions ? { conditions: event.conditions } : {}),
@@ -98,7 +97,10 @@ export function importEvents(
   idGen: () => string
 ): { document: SaveDocument; assigned: EventDescriptor[] } {
   const eventLabels = mergeLabels(document.eventLabels, file.labels)
-  const context = { labels: validateLabelLibrary(eventLabels), dimensionIds: saveDimensionIds(document), allowCompat: false }
+  const context = { labels: validateLabelLibrary(eventLabels), dimensionIds: saveDimensionIds(document) }
+  for (const event of document.eventCatalog) {
+    validateStaticData(event as unknown as Record<string, unknown>, context, `既有事件「${event.text}」`)
+  }
   const assigned: EventDescriptor[] = file.events.map((event) => ({
     eventId: idGen(),
     text: event.text,

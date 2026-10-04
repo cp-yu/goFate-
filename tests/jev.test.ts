@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { TypeSafeJev } from '../src/ai/jev.ts'
-import { MAX_REQUEST_CHARS, buildJudgmentState, successQuestion, worldQuestion } from '../src/ai/questions.ts'
+import { MAX_REQUEST_CHARS, buildJudgmentState, parseProfileAnswers, profileQuestions, successQuestion, worldQuestion } from '../src/ai/questions.ts'
 import type { JevQuestion } from '../src/ai/ports.ts'
 import { startRound } from '../src/game/round.ts'
 import { sequenceRandom } from '../src/game/random.ts'
-import { FakeLlm, startTypeSafeFake, twoStageJev } from './support/ai.ts'
+import { FakeLlm, choiceAnswer, noulAnswer, scoreAnswer, startTypeSafeFake, twoStageJev } from './support/ai.ts'
 import { makeRoundEnvironment, roundDocument } from './support/round-fixtures.ts'
 
 describe('TypeSafe 适配器请求与响应', () => {
@@ -42,6 +42,33 @@ describe('TypeSafe 适配器请求与响应', () => {
     expect(answers['yes']).toMatchObject({ noul: 0.55 })
     expect(answers['level']).toMatchObject({ score: 1.2 })
     await fake.close()
+  })
+
+  it('生产请求为每个叶子独立判断，多个适用标签完整保留', async () => {
+    const document = roundDocument([])
+    const context = { input: { text: '失业后向朋友求助', timespanId: 'y1' }, timespanYears: 1, buffs: [], desire: 40, desireMax: 100, labels: document.eventLabels, readyWorlds: [] }
+    const fake = await startTypeSafeFake({ respond: (body) => ({ payload: { model: 'm', answers: Object.fromEntries(
+      Object.entries(body.questions).map(([id, question]) => {
+        if (question.type === 'score') return [id, scoreAnswer(5, 10)]
+        if (question.type === 'noul') return [id, noulAnswer(id.endsWith('.social') ? 0.5 : 0.9)]
+        const keys = Object.keys((question as { criteria?: object }).criteria ?? {})
+        return [id, choiceAnswer(keys[0]!, Object.fromEntries(keys.map((key, i) => [key, i === 0 ? 1 : 0])))]
+      })
+    ) } }) })
+    try {
+      const questions = profileQuestions(context)
+      const answers = await new TypeSafeJev({ url: fake.url, model: 'm', key: 'k' }).ask({}, questions)
+      const profile = parseProfileAnswers(answers, context)
+      expect(profile.labels).toEqual(['layoff', 'social'])
+      expect(profile.success?.labels).toEqual(['layoff', 'social'])
+      expect(profile.failure?.labels).toEqual(['layoff', 'social'])
+      const request = fake.requests[0] as { questions: Record<string, { type: string }> }
+      expect(request.questions['context.label.layoff']?.type).toBe('noul')
+      expect(request.questions['context.label.social']?.type).toBe('noul')
+      expect(request.questions['context.label']).toBeUndefined()
+    } finally {
+      await fake.close()
+    }
   })
 
   it('响应缺失、类型不符或概率不归一时明确报错', async () => {
@@ -126,13 +153,13 @@ describe('历史不会静默截断', () => {
   it('两次请求均携带全部历史与历次玩家输入，首轮用世界摘要、第二轮用完整世界', () => {
     const snapshot = roundDocument([]).nodes[0]!.snapshot
     snapshot.history = Array.from({ length: 40 }, (_, index) => ({ gameTimeYears: index, text: `第 ${index} 年的经历` }))
-    snapshot.declarations = Array.from({ length: 12 }, (_, index) => ({ text: `第 ${index} 次输入`, constraints: ['旧约束'], madeAtGameTimeYears: index }))
+    snapshot.declarations = Array.from({ length: 12 }, (_, index) => ({ text: `第 ${index} 次输入，但不能借债`, madeAtGameTimeYears: index }))
     const world = { text: '完整世界全文', summary: '世界摘要' }
     const profile = buildJudgmentState({ stage: 'profile', snapshot, world, granularityYears: 3, input: null })
     const judgment = buildJudgmentState({ stage: 'judgment', snapshot, world, granularityYears: 3, input: null })
     expect(profile.history).toHaveLength(40)
     expect(profile.declarations).toHaveLength(12)
-    expect(JSON.stringify(profile.declarations)).not.toContain('旧约束')
+    expect(profile.declarations).toEqual(snapshot.declarations)
     expect(profile.world).toBe('世界摘要')
     expect(judgment.world).toBe('完整世界全文')
     expect(judgment.history).toHaveLength(40)

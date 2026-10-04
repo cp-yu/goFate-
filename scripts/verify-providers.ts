@@ -148,10 +148,23 @@ async function main(): Promise<void> {
         world: gameState.world,
         knownConflictKeys: [{ key: 'market', meaning: '商业竞争类事件' }],
         eventLabels: verifyLabels,
-        dimensions: [{ id: 'joy', name: '快乐' }]
+        dimensions: [{ id: 'joy', name: '快乐' }],
+        judgment: {
+          autonomousEventId: null,
+          successEventId: null,
+          failureEventId: null,
+          needsDerivedEvents: true,
+          needsWorldGeneration: false
+        },
+        selectedEvents: [],
+        usedLabelIds: [...new Set(verifyLabels.map((label) => label.id))]
       })
       const raw = await llm.completeJson(prompt.system, prompt.user)
-      const draft = parseGenerationResult(raw, { conflictKeys: ['market'], labels: verifyLabels, dimensionIds: ['joy'] }, true)
+      const draft = parseGenerationResult(
+        raw,
+        { conflictKeys: ['market'], labels: verifyLabels, dimensionIds: ['joy'], usedLabelIds: [] },
+        { generateCurrentEvent: true, generateDerivedEvents: true, requireCurrentEvent: true }
+      )
       const derivedFuture = draft.derivedEvents.every((event) => event.text.length > 0)
       record(
         'llm_generation',

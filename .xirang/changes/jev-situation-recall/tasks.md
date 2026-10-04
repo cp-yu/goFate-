@@ -24,9 +24,9 @@
 
 **Sections**:
 - 按 `elements/event.catalog.md` / Section "Business Logic" 定义事件六轴画像、叶子标签、显式层级和按能力维度索引的整数效果。
-- 按 `elements/save.repository.md` / Section "Business Logic" 在创建、导入和持久化边界校验完整新工件，并定义无 LLM 的旧数据默认值。
+- 按 `elements/save.repository.md` / Section "Business Logic" 在创建、导入、读取和持久化边界校验完整工件，不支持旧存档兼容默认值；删除已废弃的旧存档数据。
 - 在同一工作单元中实现受控离线准备脚本：先由 LLM 建根标签、再用用户授权的 `bigmodel/glm-5.3-flash` 批量标注既有事件，并以结构化校验作为写入门槛。
-- 按 `elements/world.versions.md` / Section "Business Logic" 为开局、既有和新世界保存摘要及完整文本。
+- 按 `elements/world.versions.md` / Section "Business Logic" 为开局、既有和新世界保存摘要及完整文本；导入文本摘要使用稳定派生规则。
 
 #### Checks
 
@@ -42,13 +42,13 @@
   - Command: `npm test -- tests/saves.test.ts tests/event-files.test.ts`
   - Expect: 越界轴、倒置区间、缺失标签引用、循环父链和不完整效果均不能写入
 
-- [x] C3 验证旧存档和旧事件无模型兼容加载
-  - Verifies: `elements/save.repository.md` / Section "Key Acceptance Cases" / Acceptance Case "旧存档恢复不调用模型"
+- [x] C3 验证存档完整性与复制持久化
+  - Verifies: `elements/save.repository.md` / Section "Key Acceptance Cases" / Acceptance Case "缺失静态数据的存档被拒绝"
   - Test action: modify
   - Command: `npm test -- tests/saves.test.ts tests/creation.test.ts`
-  - Expect: 旧数据读取为明确默认画像且没有任何 LLM 调用
+  - Expect: 缺失静态字段的存档读取与复制被明确拒绝且不改写文件，不触发任何模型调用
 
-- [x] C4 验证世界摘要随版本保存
+- [x] C4 验证世界摘要随版本保存且导入摘要使用派生规则
   - Verifies: `elements/world.versions.md` / Section "Business Logic"
   - Test action: modify
   - Command: `npm test -- tests/world.test.ts`
@@ -66,6 +66,7 @@
 
 **Files**:
 - Modify: `src/game/events.ts`
+- Modify: `src/game/random.ts`
 - Modify: `src/ai/questions.ts`
 - Modify: `src/ai/jev.ts`
 - Modify: `src/server/config.ts`
@@ -192,8 +193,8 @@
 - [x] C1 验证衍生事件的完整数据与即时边界
   - Verifies: `elements/story.generation.md` / Section "Key Acceptance Cases" / Acceptance Case "即时事件不污染目录"
   - Test action: modify
-  - Command: `npm test -- tests/characters.test.ts tests/llm-routing.test.ts`
-  - Expect: 骰中 `no_match` 只生成本轮文本，衍生事件通过完整画像校验后才成为后续候选
+  - Command: `npm test -- tests/characters.test.ts tests/llm-routing.test.ts tests/prompts.test.ts`
+  - Expect: 未授权的衍生事件、当前事件或新标签在程序边界失败并保留 pending，重试沿用原裁决；已选事件与第二轮结果进入生成语境；新增子标签不得使目录已用叶子失效
 
 - [x] C2 验证第二轮使用完整当前世界
   - Verifies: `elements/jev.judgment.md` / Section "Key Acceptance Cases" / Acceptance Case "第二轮使用完整世界"
@@ -246,7 +247,7 @@
   - Expect: 玩家轮只有自然语言输入，界面不显示独立限制控件或标签操作
 
 - [x] C3 验证旧历史不阻碍新输入
-  - Verifies: `elements/web.play.presentation.md` / Section "Key Acceptance Cases" / Acceptance Case "历史兼容而输入收敛"
+  - Verifies: `elements/web.play.presentation.md` / Section "Key Acceptance Cases" / Acceptance Case "历次输入与新输入均为单一文本"
   - Test action: modify
   - Command: `npm run test:e2e -- tests/e2e/load.spec.ts tests/e2e/play.spec.ts`
   - Expect: 旧约束文字仍可显示，新一轮只能提交单一文本
@@ -351,7 +352,7 @@
   - Test action: one-time
   - Command: `xirang validate jev-situation-recall`
   - Expect: 变更元素不再承诺 Seed 或前置人生切片开局
-- [x] [code_fix] R14 多标签画像解析 — 首轮画像的标签答案支持逗号/顿号/空格分隔的多个既有叶子标签，并完整传递给合取召回；新增多标签解析测试（Task 2 C1/C2）
+- [x] [code_fix] R14 多标签画像 Noul — 首轮为每个叶子标签独立发起 Noul 判断，适用概率至少 0.5 时保留并完整传递给合取召回；经生产 TypeSafeJev 边界验证（Task 2 C1/C2）
   - Verifies: `elements/event.catalog.candidate-selection.md` / Section "Business Logic" / 标签优先覆盖
   - Test action: modify
   - Command: `npm test -- tests/jev-events.test.ts`
@@ -376,7 +377,7 @@
   - Test action: one-time
   - Command: `npm run typecheck`
   - Expect: 配置入口与 RoundEnvironment 接线有明确任务归属
-- [x] [code_fix] R19 多标签合取召回 — 画像标签答案支持多个既有叶子标签并保留全部选择，补充解析测试（最新 Review / Task 2 C1/C2）
+- [x] [code_fix] R19 多标签合取召回 — 多个适用标签同时保留并全部参与合取召回，缺失或非法答案明确失败（最新 Review / Task 2 C1/C2）
   - Verifies: `elements/event.catalog.candidate-selection.md` / Section "Business Logic" / 标签优先覆盖
   - Test action: modify
   - Command: `npm test -- tests/jev-events.test.ts`
@@ -391,7 +392,7 @@
   - Test action: one-time
   - Command: `npm run typecheck && node scripts/prepare-event-profiles.ts --validate`
   - Expect: 脚本可编译，已有产物完整有效，生成失败不改最终数据
-- [x] [code_fix] R22 权重机制残留清理 — 删除 `sampleIndex` 和 round 测试 weights 夹具/路径（最新 Review / Task 2 C5）
+- [x] [code_fix] R22 权重机制残留清理 — 删除 `sampleIndex`（`src/game/random.ts`）和 round 测试 weights 夹具/路径（最新 Review / Task 2 C5）
   - Verifies: `elements/jev.judgment.md` / Section "Business Logic"
   - Test action: delete
   - Command: `! rg -n "sampleIndex|weights" src tests`
@@ -411,3 +412,24 @@
   - Test action: one-time
   - Command: `timeout 1200 npm run test:e2e && git diff --check`
   - Expect: 14 个浏览器测试全部通过，任务文件归属与工作区变更一致
+
+- [x] [code_fix] R26 固定事件生成语境 — 生成请求携带第二轮裁决结果、实际采用事件与已用叶子标签，并验证实际 LLM 请求载荷（重启 Review / Task 4 C1）
+  - Verifies: `elements/story.generation.router.md` / Section "Business Logic"
+  - Test action: modify
+  - Command: `npm test -- --run tests/llm-routing.test.ts tests/prompts.test.ts`
+  - Expect: 衍生生成请求包含已经固定的第二轮选择与实际采用事件语境，不重新判断
+- [x] [artifact_fix] R27 标签增长政策闭合 — 禁止给目录已引用叶子新增子标签：生成解析阶段失败并保留 pending，事件导入执行同一校验（重启 Review / Task 4 C1）
+  - Verifies: `elements/event.catalog.md` / Section "Business Logic"；`elements/story.generation.md` / Section "Business Logic"
+  - Test action: modify
+  - Command: `npm test -- --run tests/prompts.test.ts tests/saves.test.ts tests/retry.test.ts`
+  - Expect: 生成和写入遵守同一授权的标签增长政策，既有事件不因未闭合规则永久阻塞提交
+- [x] [artifact_fix] R28 候选职责语义同步 — candidate-selection 新增 Scope and Non-goals Delta：仅承担画像/标签/粗池召回与 fallback，不执行前提阈值、权重或补问（重启 Review / Task 2 C5）
+  - Verifies: `elements/event.catalog.candidate-selection.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `xirang validate jev-situation-recall`
+  - Expect: 目标完整 Contract 的职责范围与画像召回及两阶段裁决一致，不再保留被移除机制
+- [x] [artifact_fix] R29 分支开局语义同步 — life.branches 增加出生开局 Delta：仅出生配置创建新局，历史经恢复点复制，Seed 请求明确拒绝（重启 Review / R13）
+  - Verifies: `elements/project.root.md` / Section "Business Logic"
+  - Test action: one-time
+  - Command: `xirang validate jev-situation-recall`
+  - Expect: life.branches 与根契约的 birth-only 创建及恢复点复制边界一致，不再承诺成年 Seed 开局

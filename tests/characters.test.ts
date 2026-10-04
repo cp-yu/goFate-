@@ -118,7 +118,7 @@ describe('人物、关系和衍生内容进入后续人生', () => {
         newNpcs: []
       })
     })
-    const jev = new FakeJev(jevFor())
+    const jev = new FakeJev(twoStageHandler({ derived: true }))
     const env = makeRoundEnvironment(document, { jev, llm, random: sequenceRandom([0.3, 0.5, 0.4, 0.1, 0.5]) })
     const round1 = await startRound(document, { text: '开工坊', timespanId: 'y1' }, env.env)
     const derived = round1.eventCatalog.filter((event) => event.source === 'derived')

@@ -255,8 +255,8 @@ describe('无效标签引用不能入库', () => {
   })
 })
 
-describe('旧存档恢复不调用模型', () => {
-  it('缺少画像、标签层级与世界摘要的旧存档读为明确兼容默认值且不改写文件', async () => {
+describe('存档必须满足当前格式', () => {
+  it('缺少画像、标签层级与世界摘要的存档被拒绝且不改写文件', async () => {
     await withTempDir(async (dir) => {
       const repository = new SaveRepository(dir)
       const fixture = makeMultiNodeDocument(deterministicIdGen('old'))
@@ -268,15 +268,7 @@ describe('旧存档恢复不调用模型', () => {
       )
       const raw = JSON.stringify(legacy)
       await writeFile(`${dir}/${fixture.document.saveId}.json`, raw, 'utf8')
-      const restored = await repository.read(fixture.document.saveId)
-      expect(restored.eventLabels).toEqual([])
-      for (const event of restored.eventCatalog) {
-        expect(event).toMatchObject({ compat: true, labels: [], contextProfile: open(), outcomeProfile: open(), effects: { intellect: 0 } })
-      }
-      for (const world of restored.worldVersions) {
-        expect(world.summary.trim()).not.toBe('')
-        expect(world.text.startsWith(world.summary.replace(/…$/, ''))).toBe(true)
-      }
+      await expect(repository.read(fixture.document.saveId)).rejects.toBeInstanceOf(ArchiveError)
       expect(await readFile(`${dir}/${fixture.document.saveId}.json`, 'utf8')).toBe(raw)
     })
   })

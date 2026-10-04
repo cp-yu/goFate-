@@ -32,17 +32,6 @@ describe('导出只携带可复用事件语义', () => {
   })
 })
 
-describe('旧存档事件往返', () => {
-  it('兼容默认事件不进入导出文件，导出结果可在另一人生完整导入', () => {
-    const source = roundDocument([{ eventId: 'evt-real', text: '可复用事件', conflictKeys: [], source: 'derived' }])
-    source.eventCatalog.push({ eventId: 'evt-legacy', text: '旧存档事件', conflictKeys: [], source: 'sample', ...staticData({ labels: [] }), compat: true })
-    const file = serializeEventFile(source)
-    expect(file.events.map((event) => event.text)).toEqual(['可复用事件'])
-    const { assigned } = importEvents(roundDocument([]), parseEventFile(JSON.parse(JSON.stringify(file))), () => 'imp-1')
-    expect(assigned.map((event) => event.text)).toEqual(['可复用事件'])
-  })
-})
-
 describe('静态事件带完整语义', () => {
   it('六轴、叶子标签、父链与完整整数效果齐备的事件被接受，并带入新标签层级', () => {
     const document = roundDocument([])

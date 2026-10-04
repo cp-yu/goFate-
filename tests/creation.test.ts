@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readdir } from 'node:fs/promises'
 import { createLifeDocument } from '../src/game/creation.ts'
 import { SaveRepository } from '../src/storage/saves.ts'
-import { normalizeLegacySave, validateSaveDocument } from '../src/shared/schema.ts'
+import { validateSaveDocument } from '../src/shared/schema.ts'
 import { copyLife } from '../src/game/branches.ts'
 import { deterministicIdGen, withTempDir } from './support/fixtures.ts'
 import type { RuleConfig } from '../src/shared/types.ts'
@@ -60,8 +60,22 @@ describe('出生开局', () => {
 })
 
 describe('开局世界与导入文本', () => {
-  it('导入的世界文本成为本局第一个生效版本', () => {
+  it('导入的世界文本成为本局第一个生效版本，摘要使用稳定派生规则', () => {
+    const long = `  ${'荒漠商队'.repeat(40)}，水源稀缺。  `
     const document = createLifeDocument({
+      config: birthConfig,
+      rules: sampleRules,
+      events: sampleEvents,
+      labels: sampleLabels(),
+      idGen: deterministicIdGen('w'),
+      worldText: long
+    })
+    const node = document.nodes[0]!
+    expect(node.worldVersionId).toBe(document.worldVersions[0]!.worldVersionId)
+    expect(document.worldVersions[0]!.text).toBe(long)
+    // 摘要派生：先去首尾空白，超过 120 字符截断并加省略号
+    expect(document.worldVersions[0]!.summary).toBe(`${long.trim().slice(0, 120)}…`)
+    const short = createLifeDocument({
       config: birthConfig,
       rules: sampleRules,
       events: sampleEvents,
@@ -69,9 +83,7 @@ describe('开局世界与导入文本', () => {
       idGen: deterministicIdGen('w'),
       worldText: '边境荒漠中的商栈，水源稀缺，商队路线刚刚改变。'
     })
-    const node = document.nodes[0]!
-    expect(node.worldVersionId).toBe(document.worldVersions[0]!.worldVersionId)
-    expect(document.worldVersions[0]!.text).toBe('边境荒漠中的商栈，水源稀缺，商队路线刚刚改变。')
+    expect(short.worldVersions[0]!.summary).toBe('边境荒漠中的商栈，水源稀缺，商队路线刚刚改变。')
     expect(node.snapshot.reachableWorldVersionIds).toEqual([document.worldVersions[0]!.worldVersionId])
   })
 
@@ -174,15 +186,15 @@ describe('静态事件带完整语义', () => {
     }
   })
 
-  it('兼容事件不能作为新的可复用事件建局', () => {
+  it('空标签事件不能作为新的可复用事件建局', () => {
     expect(() =>
-      createLifeDocument({ ...base, events: [{ ...event, ...staticData({ labels: [] }), compat: true }] })
+      createLifeDocument({ ...base, events: [{ ...event, ...staticData({ labels: [] }) }] })
     ).toThrow()
   })
 })
 
-describe('旧存档恢复不调用模型', () => {
-  it('旧存档经兼容默认后可载入为新分支，兼容事件仍保持候选身份', () => {
+describe('恢复点只接受当前格式', () => {
+  it('缺少静态字段的存档不能复制为新分支', () => {
     const document = createLifeDocument({ ...{ config: birthConfig, rules: sampleRules, labels: testLabels, idGen: deterministicIdGen('o') }, events: [{ eventId: 'evt-old', text: '旧事件', conflictKeys: [], source: 'sample', ...staticData() }] })
     const legacy = JSON.parse(JSON.stringify(document)) as Record<string, unknown>
     delete legacy.eventLabels
@@ -190,9 +202,6 @@ describe('旧存档恢复不调用模型', () => {
     legacy.eventCatalog = (legacy.eventCatalog as Record<string, unknown>[]).map(
       ({ contextProfile: _c, outcomeProfile: _o, labels: _l, effects: _e, ...rest }) => rest
     )
-    const restored = validateSaveDocument(normalizeLegacySave(legacy), { allowCompat: true })
-    const copy = validateSaveDocument(copyLife({ source: restored, idGen: deterministicIdGen('c') }), { allowCompat: true })
-    expect(copy.eventCatalog[0]).toMatchObject({ eventId: 'evt-old', compat: true, labels: [] })
-    expect(copy.eventCatalog[0]!.effects).toEqual(Object.fromEntries(sampleRules.dimensions.map((d) => [d.id, 0])))
+    expect(() => copyLife({ source: legacy as never, idGen: deterministicIdGen('c') })).toThrow()
   })
 })

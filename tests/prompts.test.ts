@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { generationPrompt, parseGenerationResult } from '../src/ai/prompts.ts'
 import { roundDocument } from './support/round-fixtures.ts'
+
+const allowed = { generateCurrentEvent: true, generateDerivedEvents: true, requireCurrentEvent: true }
+const derivedOnly = { generateCurrentEvent: false, generateDerivedEvents: true, requireCurrentEvent: false }
 import { sampleRules, staticData, testLabels } from './support/samples.ts'
 import type { Snapshot } from '../src/shared/types.ts'
 
@@ -9,7 +12,7 @@ function snapshot(): Snapshot {
 }
 
 const knownKeys = ['career-crisis', 'social']
-const known = { conflictKeys: knownKeys, labels: testLabels, dimensionIds: sampleRules.dimensions.map((dimension) => dimension.id) }
+const known = { conflictKeys: knownKeys, labels: testLabels, dimensionIds: sampleRules.dimensions.map((dimension) => dimension.id), usedLabelIds: ['layoff', 'social'] }
 
 describe('结构化生成提示词携带完整语境', () => {
   it('提示词包含年龄、时间范围、人物关系、历史、世界、限制与固定 P/R', () => {
@@ -83,7 +86,7 @@ describe('结构化生成提示词携带完整语境', () => {
 describe('生成结果结构校验', () => {
   it('要求生成当前事件时缺失即报错', () => {
     expect(() =>
-      parseGenerationResult({ currentEvent: null, narrative: 'n', effects: [], derivedEvents: [], newNpcs: [] }, known, true)
+      parseGenerationResult({ currentEvent: null, narrative: 'n', effects: [], derivedEvents: [], newNpcs: [] }, known, { ...allowed, generateCurrentEvent: false })
     ).toThrow(/缺少新事件/)
   })
 
@@ -98,7 +101,7 @@ describe('生成结果结构校验', () => {
           newNpcs: []
         },
         known,
-        true
+        allowed
       )
     ).toThrow(/未知冲突标记/)
   })
@@ -120,7 +123,7 @@ describe('生成结果结构校验', () => {
         newNpcs: [{ name: '赵青', gender: '男', age: 30, personality: '沉稳', abilities: {}, assets: [] }]
       },
       known,
-      true
+      allowed
     )
     expect(draft.currentEvent).toEqual({ text: '摆摊遇挫', conflictKeys: ['career-crisis'] })
     expect(draft.newNpcs).toEqual([{ name: '赵青', gender: '男', age: 30, personality: '沉稳', abilities: {}, assets: [] }])
@@ -191,18 +194,26 @@ describe('衍生事件的静态完备性', () => {
       derived({ effects: { ...staticData().effects, joy: 1.5 } })
     ]
     for (const item of broken) {
-      expect(() => parseGenerationResult({ ...base, derivedEvents: [item] }, known, false)).toThrow()
+      expect(() => parseGenerationResult({ ...base, derivedEvents: [item] }, known, derivedOnly)).toThrow()
     }
     expect(() =>
-      parseGenerationResult({ ...base, derivedEvents: [], newLabels: [{ id: 'orphan', name: '孤儿', parentId: 'missing' }] }, known, false)
+      parseGenerationResult({ ...base, derivedEvents: [], newLabels: [{ id: 'orphan', name: '孤儿', parentId: 'missing' }] }, known, derivedOnly)
     ).toThrow(/新标签/)
+  })
+
+  it('新增子标签不能使目录已用叶子失效', () => {
+    expect(() => parseGenerationResult(
+      { ...base, derivedEvents: [derived({ labels: ['friends'] })], newLabels: [{ id: 'friends', name: '友谊', parentId: 'layoff' }] },
+      known,
+      derivedOnly
+    )).toThrow(/叶子/)
   })
 
   it('确有必要的新标签带父位置随衍生事件一起返回', () => {
     const draft = parseGenerationResult(
       { ...base, derivedEvents: [derived({ labels: ['market'] })], newLabels: [{ id: 'market', name: '集市', parentId: 'work' }] },
       known,
-      false
+      derivedOnly
     )
     expect(draft.newLabels).toEqual([{ id: 'market', name: '集市', parentId: 'work' }])
     expect(draft.derivedEvents[0]!.labels).toEqual(['market'])

@@ -137,14 +137,14 @@ function choiceOver(choice: string, optionIds: string[]): JevAnswer {
   return choiceAnswer(choice, Object.fromEntries(optionIds.map((id) => [id, id === choice ? 1 : 0])))
 }
 
-/** 两阶段 Jev 答题器：画像轴答 score，标签取第一项，其余按选项作答 */
+/** 两阶段 Jev 答题器：画像轴答 score，标签逐项判断，其余按选项作答 */
 export function twoStageHandler(options: TwoStageOptions = {}) {
   return (_state: unknown, questions: JevQuestion[]): Record<string, JevAnswer> => {
     const result: Record<string, JevAnswer> = {}
     for (const question of questions) {
       const optionIds = Object.keys((question.criteria ?? {}) as Record<string, unknown>)
       if (question.type === 'score') result[question.id] = scoreAnswer(options.score ?? 5, 10)
-      else if (question.id.endsWith('.label')) result[question.id] = choiceOver(optionIds[0]!, optionIds)
+      else if (question.id.includes('.label.')) result[question.id] = noulAnswer(1)
       else if (question.id === 'success') result[question.id] = noulAnswer(options.p ?? 0.5)
       else if (question.id === 'world') result[question.id] = choiceOver(options.world ?? 'stay', optionIds)
       else if (question.id === 'pick.autonomous') result[question.id] = choiceOver(pickFrom(options.autonomous, 'no_event', optionIds), optionIds)
