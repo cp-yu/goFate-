@@ -5,7 +5,6 @@ import type {
   EventDescriptor,
   EventLabel,
   EventStaticData,
-  PendingRound,
   ProfileAxis,
   RangeProfile,
   RuleConfig,
@@ -355,18 +354,36 @@ export function validateRangeProfile(value: unknown, label: string): RangeProfil
   return value as unknown as RangeProfile
 }
 
-/** 事件只引用叶子标签；祖先由父链推导 */
+/** 事件只引用叶子标签；祖先由父链推导。派生结果按标签库实例缓存（库经 validateLabelLibrary 构建且不可变） */
+interface LabelDerivation {
+  parents: Set<string | null>
+  ancestors: Map<string, string[]>
+}
+
+const labelDerivations = new WeakMap<ReadonlyMap<string, EventLabel>, LabelDerivation>()
+
+function labelDerivation(labels: ReadonlyMap<string, EventLabel>): LabelDerivation {
+  let derivation = labelDerivations.get(labels)
+  if (!derivation) {
+    const ancestors = new Map<string, string[]>()
+    for (const id of labels.keys()) ancestors.set(id, labelLineage(labels, id).slice(1))
+    derivation = { parents: new Set([...labels.values()].map((item) => item.parentId)), ancestors }
+    labelDerivations.set(labels, derivation)
+  }
+  return derivation
+}
+
 export function validateLeafLabels(value: unknown, labels: ReadonlyMap<string, EventLabel>, label: string): string[] {
   const ids = requireStringArray(value, label)
-  const parents = new Set([...labels.values()].map((item) => item.parentId))
+  const { parents, ancestors } = labelDerivation(labels)
   for (const id of ids) {
     if (!labels.has(id)) throw new ValidationError('reference', `${label}引用了不存在的标签 ${id}`)
     if (parents.has(id)) throw new ValidationError('invalid_field', `${label}须引用叶子标签：${id} 仍有子标签`)
   }
   if (new Set(ids).size !== ids.length) throw new ValidationError('invalid_field', `${label}包含重复标签`)
   for (const id of ids) {
-    const ancestors = labelLineage(labels, id).slice(1)
-    const redundant = ids.find((other) => ancestors.includes(other))
+    const ancestorList = ancestors.get(id)!
+    const redundant = ids.find((other) => ancestorList.includes(other))
     if (redundant) {
       throw new ValidationError('invalid_field', `${label}须只保存最具体标签：${redundant} 是 ${id} 的祖先`)
     }
