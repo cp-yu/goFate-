@@ -1,7 +1,0 @@
-{
-  "method": "branch",
-  "branchName": "reconcile-design-deviations",
-  "originalBranch": "master",
-  "baseCommit": "05bc954528e4672095c3779f725f78f63eb3dad1",
-  "optimizationBaselineCommit": "5599899dc7bbada911f4d30b185b1a13e687dfab"
-}
