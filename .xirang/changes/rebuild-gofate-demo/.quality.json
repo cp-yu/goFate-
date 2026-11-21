@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 5,
+  "changeId": "rebuild-gofate-demo",
+  "revision": 1,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "22ae3116f0be70bff7c65f132558d0bbca4f2d4f",
+      "result": "FAIL",
+      "summary": "3 CRITICAL: 坏 URL 使服务进程崩溃；gameplay 层直接读文件；契约超时与默认 HOST 缺少测试。另有 4 条 WARNING。",
+      "findings": [
+        "CRITICAL: src/server/app.ts serveWeb 的 decodeURIComponent 未捕获，畸形路径使进程退出；路径前缀比较缺分隔符边界",
+        "CRITICAL: src/gameplay/catalog.ts 直接读文件系统，违反 gameplay 层契约",
+        "CRITICAL: 5 秒/10 秒超时、首段后取消计时、HOST 默认值缺少测试",
+        "WARNING: Play.tsx 最终失败后未清掉半截文字；种子由客户端带回；持久化编排位于 server；save.ts 临时文件残留与 LLM 基础地址 /v1 约定"
+      ],
+      "recordedRevision": 1
+    }
+  ],
+  "opt": null,
+  "seal": null
+}
