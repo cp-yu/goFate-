@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyEvent, candidatesFor, flatOf, loadCatalog, triggerTalents, CANDIDATE_CAP } from '../../src/gameplay/catalog.ts'
+import { applyEvent, candidatesFor, flatOf, triggerTalents, CANDIDATE_CAP } from '../../src/gameplay/catalog.ts'
+import { loadCatalog } from '../../src/server/catalog-file.ts'
 import { check } from '../../src/gameplay/condition.ts'
 import { rngFor } from '../../src/gameplay/rng.ts'
 import { makeCatalog, makeLife } from './helpers.ts'

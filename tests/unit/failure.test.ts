@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CallError, CallFailedError, ConfigError, withFailure } from '../../src/foundation/failure.ts'
 import { createTypeSafeJudge, guardedJudge, type JudgePort } from '../../src/foundation/judge.ts'
 import { createChatWriter, guardedWriter, type WriterPort } from '../../src/foundation/writer.ts'
@@ -119,5 +119,81 @@ describe('撰写接口', () => {
     const error = await guardedWriter(unauthorized, { backoffMs: 0 }).write({ system: 's', user: 'u' }, { onChunk: () => {}, onReset: () => {} }).catch((e: unknown) => e)
     expect(attempts).toBe(1)
     expect((error as CallFailedError).message).toContain('LLM_API_KEY')
+  })
+})
+
+describe('契约规定的超时', () => {
+  it('判断接口 5 秒无响应才算超时：4.9 秒仍在等，5 秒中止并重试，三次都超时则最终失败', async () => {
+    vi.useFakeTimers()
+    try {
+      let attempts = 0
+      const inner: JudgePort = {
+        ask: (_state, _questions, signal) => {
+          attempts += 1
+          return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted'))))
+        }
+      }
+      const result = guardedJudge(inner, { backoffMs: 0 }).ask({}, { q: { type: 'noul', instructions: '问' } }).catch((e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(4900)
+      expect(attempts).toBe(1)
+      await vi.advanceTimersByTimeAsync(200)
+      expect(attempts).toBe(2)
+      await vi.advanceTimersByTimeAsync(10_000)
+      const error = await result
+      expect(attempts).toBe(3)
+      expect(error).toBeInstanceOf(CallFailedError)
+      expect((error as CallFailedError).message).toContain('5 秒')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('撰写接口 10 秒内没有第一段文字才算超时；收到第一段后，流持续再久也不会被中止', async () => {
+    vi.useFakeTimers()
+    try {
+      let aborted = false
+      let attempts = 0
+      const slowStart: WriterPort = {
+        write: (_request, _onChunk, signal) => {
+          attempts += 1
+          return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted'))))
+        }
+      }
+      const first = guardedWriter(slowStart, { backoffMs: 0 }).write({ system: 's', user: 'u' }, { onChunk: () => {}, onReset: () => {} }).catch((e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(9900)
+      expect(attempts).toBe(1)
+      await vi.advanceTimersByTimeAsync(200)
+      expect(attempts).toBe(2)
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(((await first) as CallFailedError).message).toContain('10 秒')
+
+      const slowStream: WriterPort = {
+        write: (_request, onChunk, signal) =>
+          new Promise((resolve) => {
+            signal?.addEventListener('abort', () => (aborted = true))
+            onChunk('开头')
+            setTimeout(() => resolve('开头结尾'), 60_000)
+          })
+      }
+      const second = guardedWriter(slowStream, { backoffMs: 0 }).write({ system: 's', user: 'u' }, { onChunk: () => {}, onReset: () => {} })
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(await second).toBe('开头结尾')
+      expect(aborted).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('LLM 地址', () => {
+  it('只写域名或以 /v1 结尾的基础地址，都补全为 chat/completions；完整地址原样使用', async () => {
+    const urls: string[] = []
+    for (const url of ['https://llm.example', 'https://llm.example/v1', 'https://llm.example/v1/', 'https://llm.example/v1/chat/completions']) {
+      await createChatWriter({ ...config, url }, async (input) => {
+        urls.push(String(input))
+        return sse(chunk('好'), 'data: [DONE]')
+      }).write({ system: 's', user: 'u' }, () => {})
+    }
+    expect(urls).toEqual(Array(4).fill('https://llm.example/v1/chat/completions'))
   })
 })

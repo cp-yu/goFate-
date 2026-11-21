@@ -1,7 +1,7 @@
 // HTTP 接口：开局、读取人生、逐年推进（SSE 流式）、人生总结，以及网页静态文件。
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { extname, join, normalize } from 'node:path'
+import { extname, join, normalize, sep } from 'node:path'
 import { CallFailedError } from '../foundation/failure.ts'
 import { CorruptError, NotFoundError, type LifeStore } from '../foundation/save.ts'
 import { advanceLife, checkAdvance, type Deps } from '../gameplay/advance.ts'
@@ -137,8 +137,15 @@ export function createApp(deps: AppDeps): Server {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
       return void res.end('网页还没有构建，请先运行 npm run build')
     }
-    const candidate = normalize(join(root, decodeURIComponent(path)))
-    const file = candidate.startsWith(normalize(root)) && existsSync(candidate) && statSync(candidate).isFile() ? candidate : join(root, 'index.html')
+    const base = normalize(root)
+    let candidate = join(base, 'index.html')
+    try {
+      const requested = normalize(join(base, decodeURIComponent(path)))
+      if (requested.startsWith(base + sep) && existsSync(requested) && statSync(requested).isFile()) candidate = requested
+    } catch {
+      // 路径无法解码：按普通页面路径处理，返回首页
+    }
+    const file = candidate
     res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' })
     createReadStream(file).pipe(res)
   }

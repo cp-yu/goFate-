@@ -53,7 +53,9 @@ export interface WriterConfig {
 
 function endpoint(url: string): string {
   const parsed = new URL(url)
-  return parsed.pathname === '/' || parsed.pathname === '' ? `${parsed.origin}/v1/chat/completions` : url
+  const path = parsed.pathname.replace(/\/+$/, '')
+  if (path === '' || path === '/v1') return `${parsed.origin}/v1/chat/completions`
+  return url
 }
 
 export function createChatWriter(config: WriterConfig, fetchFn: typeof fetch = fetch): WriterPort {

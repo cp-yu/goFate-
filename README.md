@@ -13,7 +13,7 @@
 | `PORT` / `HOST` | 端口与监听地址。局域网访问需显式设置 `HOST=0.0.0.0` | 3000 / 127.0.0.1 |
 | `SAVE_DIR` | 人生存档目录，每局一个 JSON 文件 | `.data/lives` |
 | `TYPE_SAFE_API_KEY` / `TYPE_SAFE_API_URL` / `TYPE_SAFE_API_MODEL` | Jev 判断（TypeSafe） | —（缺失时调用明确报错）/ `https://api.typesafe.ai` / `jev-latest` |
-| `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | 文字撰写（OpenAI Chat Completions 兼容） | —（缺失时调用明确报错） |
+| `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | 文字撰写（OpenAI Chat Completions 兼容；基础地址可写域名、`…/v1` 或完整的 `…/v1/chat/completions`） | —（缺失时调用明确报错） |
 
 也兼容小写别名键：`type_safe_api`（密钥）、`type_safe_api_url`、`llm_api`（密钥）、`llm_api_url`、`llm_model`。密钥只在服务端读取，不会出现在浏览器构建或任何接口响应里。
 
@@ -44,4 +44,5 @@ npm run verify:providers # 一次性验收：用真实 Jev/LLM 跑一段人生�
 
 - 事件、天赋来自 [remake](https://github.com/VickScarlet/remake)（MIT），来源声明见 `data/THIRD_PARTY_NOTICES.md`。
 - 默认只监听本机；开放给局域网后，知道链接的人都能打开并推进那一局人生（没有账号系统）。
+- 已知限制：本局种子由浏览器带回，没有账号体系，所以懂代码的玩家可以挑种子、预算骰子。这个 demo 接受这一点，不做防作弊。
 - 暂不做：可配置时间粒度、存档分支（只预留）、动态世界、多人玩法、分享图。

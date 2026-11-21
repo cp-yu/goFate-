@@ -1,5 +1,4 @@
 // 事件库：remake 的事件、天赋与按年龄的事件池，以及按条件形成候选集、结算事件影响。
-import { readFileSync } from 'node:fs'
 import { ATTRS, type Attr } from '../shared/types.ts'
 import { check, type Flat } from './condition.ts'
 import type { AgeProps, LifeState } from './model.ts'
@@ -49,10 +48,6 @@ export const CANDIDATE_CAP = 50
 export function parseCatalog(data: { events: Record<string, RemakeEvent>; talents: Record<string, RemakeTalent>; ages: Record<string, [number, number][][]> }): Catalog {
   const entries = <T>(record: Record<string, T>) => Object.entries(record).map(([id, value]) => [Number(id), value] as const)
   return { events: new Map(entries(data.events)), talents: new Map(entries(data.talents)), ages: new Map(entries(data.ages)) }
-}
-
-export function loadCatalog(path = 'data/remake.json'): Catalog {
-  return parseCatalog(JSON.parse(readFileSync(path, 'utf8')))
 }
 
 const EFFECT_ATTR: Record<'CHR' | 'INT' | 'STR' | 'MNY' | 'SPR', Attr> = { CHR: 'charm', INT: 'intelligence', STR: 'strength', MNY: 'money', SPR: 'spirit' }

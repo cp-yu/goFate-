@@ -48,7 +48,10 @@ function Summary({ life, onChange }: { life: LifeView; onChange: (life: LifeView
         if (event.type === 'text') setLive((text) => text + event.delta)
         else if (event.type === 'reset') setLive('')
         else if (event.type === 'done') onChange(event.life)
-        else if (event.type === 'error') throw new Error(event.message)
+        else if (event.type === 'error') {
+          setLive('')
+          throw new Error(event.message)
+        }
       })
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -142,7 +145,10 @@ export function Play({ id }: { id: string }) {
           setLife(event.life)
           setLive('')
           if (pushText) setText('')
-        } else if (event.type === 'error') throw new Error(event.message)
+        } else if (event.type === 'error') {
+          setLive('')
+          throw new Error(event.message)
+        }
       })
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

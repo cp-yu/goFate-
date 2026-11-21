@@ -1,7 +1,7 @@
 import { guardedJudge, createTypeSafeJudge } from '../foundation/judge.ts'
 import { createLifeStore } from '../foundation/save.ts'
 import { createChatWriter, guardedWriter } from '../foundation/writer.ts'
-import { loadCatalog } from '../gameplay/catalog.ts'
+import { loadCatalog } from './catalog-file.ts'
 import { LIFE_VERSION, type LifeRecord } from '../gameplay/model.ts'
 import { createApp } from './app.ts'
 import { loadConfig } from './config.ts'

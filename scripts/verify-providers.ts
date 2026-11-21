@@ -3,7 +3,7 @@
 import { createTypeSafeJudge, guardedJudge } from '../src/foundation/judge.ts'
 import { createChatWriter, guardedWriter } from '../src/foundation/writer.ts'
 import { advanceLife } from '../src/gameplay/advance.ts'
-import { loadCatalog } from '../src/gameplay/catalog.ts'
+import { loadCatalog } from '../src/server/catalog-file.ts'
 import { createLife, newSeed, offerFor, resolveTalents } from '../src/gameplay/creation.ts'
 import { writeSummary } from '../src/gameplay/summary.ts'
 import { loadConfig } from '../src/server/config.ts'

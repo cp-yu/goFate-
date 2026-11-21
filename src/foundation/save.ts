@@ -40,15 +40,12 @@ export function createLifeStore<T extends Stored>(dir: string, version: number):
     const file = fileOf(record.id)
     await mkdir(dir, { recursive: true })
     const temp = `${file}.${process.pid}.${Date.now()}.tmp`
-    await writeFile(temp, JSON.stringify(record))
-    if (exclusive) {
-      try {
-        await link(temp, file)
-      } finally {
-        await unlink(temp)
-      }
-    } else {
-      await rename(temp, file)
+    try {
+      await writeFile(temp, JSON.stringify(record))
+      if (exclusive) await link(temp, file)
+      else await rename(temp, file)
+    } finally {
+      await unlink(temp).catch(() => undefined)
     }
   }
   return {

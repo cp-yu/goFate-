@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadCatalog } from '../../src/gameplay/catalog.ts'
+import { loadCatalog } from '../../src/server/catalog-file.ts'
 import { createLife, offerFor, resolveTalents, traitCapOf } from '../../src/gameplay/creation.ts'
 import { RejectError } from '../../src/gameplay/errors.ts'
 import { ALLOCATED_ATTRS, type Allocation, type CreateInput, type Traits } from '../../src/shared/types.ts'
