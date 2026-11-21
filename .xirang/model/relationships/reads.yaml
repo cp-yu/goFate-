@@ -1,0 +1,7 @@
+relationships:
+  - source: life.advance
+    kind: reads
+    target: life.save
+  - source: life.summary
+    kind: reads
+    target: life.save

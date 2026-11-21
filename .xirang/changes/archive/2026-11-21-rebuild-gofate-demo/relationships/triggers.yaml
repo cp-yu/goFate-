@@ -1,0 +1,2 @@
+relationships:
+  - { operation: ADDED, source: life.advance, kind: triggers, target: life.summary }

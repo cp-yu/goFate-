@@ -1,0 +1,3 @@
+relationships:
+  - { operation: ADDED, source: judge.port, kind: governed-by, target: call.failure }
+  - { operation: ADDED, source: writer.port, kind: governed-by, target: call.failure }

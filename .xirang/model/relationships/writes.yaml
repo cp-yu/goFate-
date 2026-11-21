@@ -1,0 +1,10 @@
+relationships:
+  - source: character.creation
+    kind: writes
+    target: life.save
+  - source: life.advance
+    kind: writes
+    target: life.save
+  - source: life.summary
+    kind: writes
+    target: life.save

@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 5,
+  "changeId": "rebuild-gofate-demo",
+  "revision": 6,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "22ae3116f0be70bff7c65f132558d0bbca4f2d4f",
+      "result": "FAIL",
+      "summary": "3 CRITICAL: 坏 URL 使服务进程崩溃；gameplay 层直接读文件；契约超时与默认 HOST 缺少测试。另有 4 条 WARNING。",
+      "findings": [
+        "CRITICAL: src/server/app.ts serveWeb 的 decodeURIComponent 未捕获，畸形路径使进程退出；路径前缀比较缺分隔符边界",
+        "CRITICAL: src/gameplay/catalog.ts 直接读文件系统，违反 gameplay 层契约",
+        "CRITICAL: 5 秒/10 秒超时、首段后取消计时、HOST 默认值缺少测试",
+        "WARNING: Play.tsx 最终失败后未清掉半截文字；种子由客户端带回；持久化编排位于 server；save.ts 临时文件残留与 LLM 基础地址 /v1 约定"
+      ],
+      "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c064269d7a8eaf662c7ccb665a22b975a87bef72",
+      "result": "FAIL",
+      "summary": "1 CRITICAL：“密钥不外泄”验收项没有持久测试。上一轮三项 CRITICAL 已修复。",
+      "findings": [
+        "CRITICAL: project.root 验收项与 G10 验证项“响应不含密钥”无持久测试",
+        "WARNING: 模型 uses 关系与实际编排不一致（story.writing 由 life.advance 调用）；持久化编排在 server；4xx 不重试无测试；含推一把的整局重放与并行两局无测试；一次性真实 Jev/LLM 验证无记录"
+      ],
+      "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "3452ceb7e875d9b06820864b7a8ed956f06526ce",
+      "result": "PASS",
+      "summary": "The cumulative change (base 00879ee..HEAD 3452ceb) is complete and correct against the Contract, with no CRITICAL findings. I traced the paths below through committed code and tests. Character creation: seed-derived offer and X, validation, X=2 cases. Idle year: 0.7 threshold, top-3 fallback, fate ×2 for 5 years, empty candidates. Push: 9-year gate, P formula (38%, 98%, 2%), R==P fails, 0.75/0.74 fit threshold, LLM story with 0.8 death threshold. Atomic round and seed replay. 100-year ending. Summary score/grade/format. Failure handling: 3 attempts, 5s/10s timeouts, no retry on key or 4xx errors. Atomic save, corruption handling. Secrets, HOST default, web serving. The layer rule holds: no import from foundation up to gameplay/server/web, from gameplay to server/web, or from web to gameplay/foundation. The `@typesafe-ai/sdk` answer shape (`noul`, `choice`, `probabilities`) matches `src/foundation/judge.ts`. I ran `npx vitest run` (11 files, 74 tests passed), `npm run typecheck` (clean) and `npx playwright test` (4 passed). Behaviour tests have strong boundaries (0.72/0.69, 0.79/0.8, 0.75/0.74, R==P). Only WARNING-level coherence and robustness points remain.",
+      "findings": [
+        "WARNING (Coherence): `relationships/triggers.yaml` declares `life.advance triggers life.summary`, and the life.advance Contract says the summary is triggered when the life ends. In the implementation, `advanceLife` (src/gameplay/advance.ts:112-119) only marks the life as ended. The summary is generated only when the browser POSTs `/api/lives/:id/summary` (src/web/Play.tsx:63-68, src/server/app.ts:127-129). Player-visible behaviour matches, but a client that advances a life to its end never produces a summary. Either describe the play.web-driven trigger in the model or trigger it from the advance flow.",
+        "WARNING (Coherence): `relationships/uses.yaml` omits real dependencies on `event.catalog`. `character.creation` draws, replaces and scores talents through `pullTalents`, `replaceTalents` and `extraPoints` (src/gameplay/creation.ts:7,26,52-54). `life.summary` and the context builder read talent names from the catalog (src/gameplay/summary.ts:56, src/gameplay/context.ts:12). These intra-layer dependencies are allowed but not recorded.",
+        "WARNING (Correctness, input hygiene): `createLife` validates `allocation` and `traits` per known key but then stores `{...allocation}` and `{...traits}` unfiltered (src/gameplay/creation.ts:85-86). `newState` also spreads `allocation` into `props` (src/gameplay/creation.ts:86). Extra client-supplied keys (up to the 64KB body limit) therefore end up in the save file and in the `/api/lives/:id` view. Picking only the known keys would fix this.",
+        "WARNING (Correctness, robustness): after the first chunk the writer has no stall timeout (src/foundation/failure.ts `progress()` clears the timer; src/foundation/writer.ts:29-41). This is what the Contract specifies (first-chunk timeout only) and a test asserts it. A stream that stalls forever mid-text would keep that life in the server's `busy` set until restart (src/server/app.ts:84-102). Consider an overall cap or an abort on client disconnect.",
+        "WARNING (Coherence, minor unspecified behaviour): the first year of a new life auto-plays after 800ms instead of 7s (src/web/Play.tsx:166). play.web only specifies 7s per year (14s, 7s and 3.5s by speed).",
+        "WARNING (Evidence): the one-time checks in design.md (real Jev/LLM latency of hundreds of ms for idle years and first text within 2-3s for pushes, plausibility spot checks) have no committed record. `scripts/verify-providers.ts` exists, but I could not confirm a run. The LAN-access acceptance case is covered only by a config unit test (`HOST` default), not by an actual two-device check.",
+        "NOTE (Cleanliness): no TODO/FIXME/debug leftovers in src or tests. The only console output is intentional (server start banner, scripts). The README documents the known limitation that the seed is browser-visible. HEAD was unchanged during the review; the only uncommitted file is `.quality.json`, which I did not use as evidence."
+      ],
+      "recordedRevision": 3
+    },
+    {
+      "reviewKind": "incremental",
+      "commit": "ed5cf8522dd97a871866e37b3f8b0ad0b14ad482",
+      "result": "PASS",
+      "summary": "I reviewed 3452ceb..HEAD (one commit, ed5cf85) at committed HEAD. The code change is correct and tested. In src/gameplay/creation.ts:57-59 and 89-90, createLife copies only the known ALLOCATED_ATTRS and TRAITS keys into start.allocation, start.traits and the initial state. Those keys are validated as integers at lines 66-81 before they are copied, and spirit is still set from INITIAL_SPIRIT. Nothing else in the creation flow changed: seed, talent, point and cap validation are intact. The new test (tests/unit/creation.test.ts:79-85) sends an extra 'hacked' key in both traits and allocation and asserts it is absent from JSON.stringify(life). Reverting to the old `{...allocation}` or `{...traits}` spread in either start or state would make it fail. `npm run typecheck` passes and the full vitest run passes (11 files, 75 tests). The relationship additions (character.creation→event.catalog, life.summary→event.catalog) match the code: the catalog is used for talent lookup in creation.ts and in summary.ts's talentNames. The life.advance step 4 rewording matches the implementation: summary generation is a separate POST /api/lives/:id/summary route (src/server/app.ts:127-128), requested by src/web/Play.tsx Summary (lines 36-64) once the life has ended, and not run inside advance. One WARNING remains, a leftover wording inconsistency in the artifacts.",
+      "findings": [
+        "WARNING (coherence, not behavior): the ed5cf85 artifact alignment is incomplete. life.advance.md step 4 now says the summary is requested by the play UI and not generated inside the advance round. Three other places still imply the advance capability starts the summary. They are the life.advance definition ('以及人生结束时触发总结'), life.summary.md Business Logic ('人生结束时由人生推进触发'), and relationships/triggers.yaml (life.advance triggers life.summary). The triggers kind means the source starts the target's processing, which does not match the actual UI-initiated flow in src/server/app.ts:127 and src/web/Play.tsx:47. The code behaves correctly, so this does not block PASS. The main Agent or user should decide whether to reword these three places or to read 'triggers' as the loose timing relation 'the end of life enters the summary stage'."
+      ],
+      "recordedRevision": 4
+    }
+  ],
+  "opt": {
+    "disposition": "not_performed",
+    "reason": "Demo 规模的一次性实现：三轮独立 Review 已逐项收敛（崩溃、分层、测试缺口、密钥、输入清洗），剩余发现均为 WARNING 级的文字一致性或产品取舍（写作流无停滞超时、首年 800ms 间隔、种子可见），不值得再追加优化批次的风险与成本。"
+  },
+  "seal": {
+    "commit": "ed5cf8522dd97a871866e37b3f8b0ad0b14ad482",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "Vitest 75 个单元测试（规则、失败处理与超时、存档、HTTP、密钥不外泄、网页服务）、Playwright 4 个浏览器测试（假 Jev/LLM）、typecheck；真实 Jev 跑 60 轮空闲年（平均 251ms）。",
+    "assessment": "全部 10 个目标已完成，三轮独立 Review 后最终 PASS。未验证：真实 LLM（.env 里的 llm_api 被服务商拒绝，401），推一把首字延迟与总结生成未对真实服务测过；局域网双设备未实测。残留 WARNING：life.advance 定义、life.summary 业务逻辑、triggers.yaml 仍写“推进触发总结”而实际由游玩界面请求；写作流首段后无停滞超时；新局首年 800ms 间隔；种子可被客户端挑选（README 已记录）。"
+  }
+}

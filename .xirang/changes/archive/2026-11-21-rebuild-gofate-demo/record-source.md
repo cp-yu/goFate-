@@ -90,9 +90,9 @@ entries:
     decision: accepted
     content: |
       demo 采用方案 A：先用代码粗筛，再请求一次 Jev。
-      - 事件带年龄段、前置条件（include/exclude）、标签等结构化信息；代码按当前年龄和已发生事件把候选缩到约 30～50 条。
+      - 事件带年龄段（年龄事件池）和前置条件（include/exclude）；代码按当前年龄和人生状态形成候选集，数量规则见 candidate-cap（最多 50 条）。事件标签以后再加，demo 不设。
       - 推一把的轮次，在同一次 Jev 请求里并行问：难度、相关属性、相关性格及方向（代码据此算出 P）、成功侧最匹配事件（Choice）、失败侧最匹配事件（Choice）、是否有合适事件（伴随 Noul）。
-      - 代码按 P 掷骰子，取对应一侧的事件；伴随 Noul 偏否时，交给 LLM 按已定结果写新事件。
+      - 代码按 P 掷骰子，取对应一侧的事件；伴随 Noul 低于门槛（noul-thresholds）时，交给 LLM 按已定结果写新事件。
       TODO（很大的课题，demo 不做）：候选召回和筛选的优化，例如多轮漏斗（每个候选一个 Noul，再对前 20 个做 Choice），用于事件库变大或 LLM 新增事件累积之后。
   - identity: push-round-flow
     nature: normative
@@ -136,7 +136,7 @@ entries:
       用户选择 C：用数值属性加性格倾向来描述人物（后经用户同意，把性格从一句话描述改为点数分配）。
       - 数值属性沿用 remake 的几项（颜值、智力、体质、家境、快乐）及天赋，用于代码筛选事件、记录事件对属性的影响、结局打分。
       - 性格：若干项带点数的性格倾向（例如“冒险 8 / 稳健 2”），不用一句话描述。交给 Jev 时附上每项的含义，例如“冒险倾向：8/10，越高越愿意冒风险”。性格点数也可参与代码筛选或概率计算。
-      - 经历标签保留，与性格倾向一起交给 Jev 判断这个人会不会这么做、成功概率多大。
+      - 经历：demo 把这个人的全部经历（每年的事件原文）与性格倾向一起交给 Jev，用于判断这个人会不会这么做、成功概率多大。经历标签体系以后再加（用户在 Propose 阶段确认：“后面再加”），demo 不设标签。
       - demo 复用 remake 事件库（MIT 许可）及其前置条件；旧库共 1720 条，其中 454 条的条件依赖属性或天赋。
       - 玩家推一把是否改变性格点数，以后再定；demo 先不改。
   - identity: start-setup
@@ -338,7 +338,7 @@ entries:
     decision: accepted
     content: |
       新模型按玩法职责组织，不沿用 C4 技术分层。按用户要求“做好分层”，用户确认第一层按“层”这一维度划分（修订了先前确认的单层平铺方案）：
-      gofate（根）
+      project.root（根，标题 goFate!）
       ├─ play.web：界面层（单一元素）——网页、局域网访问、流式显示、错误暂停与重试按钮
       ├─ gameplay：玩法层（分组）
       │   ├─ character.creation 角色开局：天赋 10 选 3、属性分配、性格 -5～5 且总和 ≤ X
@@ -356,6 +356,7 @@ entries:
       失败后的响应由使用方负责：回滚与重放归 life.advance，暂停与重试按钮归 play.web，总结重试归 life.summary。
       Element Kind：project（根）、layer（分组，只写层边界与依赖规则）、capability（具体职责元素）。
       demo 阶段 capability 不再往下拆。
+      根元素 identity 使用 xirang setup 生成的 project.root（用户确认，替换先前记录的 gofate）。setup 生成的 element、perspective 两种 Element Kind 保留（用户确认）。
   - identity: hierarchy-storage-gap
     nature: normative
     decision: accepted
@@ -410,26 +411,56 @@ entries:
       - 推一把轮次的伴随 Noul“是否有合适事件” ≥ 0.75 时，采用 Choice 选出的事件；< 0.75 时交给 LLM 写新事件；
       - LLM 新事件的 Noul“是否导致死亡” ≥ 0.8 时，判定死亡。
       成功侧和失败侧的事件均取对应 Choice 中概率最高的选项。
+  - identity: candidate-cap
+    nature: normative
+    decision: accepted
+    content: |
+      用户选择 A（Propose 阶段确认）：候选集如何形成。
+      - 沿用 remake 的分层规则：每个年龄的事件池按优先级分层，先取“有符合前置条件事件”的最高一层（必然事件靠此保证）；
+      - 该层符合条件的事件超过 50 条时，用本局种子等概率随机抽 50 条作为候选；不超过 50 条时全部作为候选；
+      - 进入候选后，再按权重抽取（idle-round-weighting），稀有度比例不变。
+      背景：remake 上游每个年龄的事件池有 100～300 条（例如 9 岁 203 条、30 岁 298 条），原先“约 30～50 条”的前提不成立。
+      未选方案：按权重抽 50 条（权重会被计算两次，稀有事件更难出现）；不设上限（推一把的 Choice 最多 255 个选项，且准确度和延迟变差）。
+  - identity: remake-rules-evidence
+    nature: informative
+    decision: accepted
+    content: |
+      2026-11 查阅 VickScarlet/remake 上游源码，“按 remake 规则”的具体含义：
+      - 属性：颜值、智力、体质、家境共 20 点，每项最多 10；快乐初始为 5；天赋随机抽 10 个（按稀有度 0/1/2/3 的基础权重 889/100/10/1），选 3 个；
+      - 死亡：事件 effect 中的 LIF 改变生命值，生命值 < 1 时人生结束；
+      - 打分：summary = floor((颜值、智力、体质、家境、快乐五项一生最高值之和) × 2 + 最高年龄 / 2)；评级线为 0/41/50/60/80/100/110/120；
+      - 事件分层：每个年龄的事件池按优先级分层，选“有符合条件事件”的最高一层，层内按权重抽。
+      来源：packages/core/src/game.ts、state.ts、apps/web/src/config.ts、packages/data/utils/age.convert.ts。
+  - identity: life-resume
+    nature: normative
+    decision: accepted
+    content: |
+      用户选择 A（Propose 阶段确认）：可以接着玩，每局人生有自己的链接。
+      - 开局生成人生 ID，网页地址为 /life/<id>；浏览器记住“当前这局”；刷新或重新打开该链接，从最后保存的一年继续；
+      - 不需要账号系统；知道链接的人都能打开这局并继续推进（局域网 demo 可接受）；
+      - 自动播放中关闭页面：服务端完成正在进行的这一轮并保存，然后停止，不自行继续推进。
+      未选方案：不能接着玩（误刷新会丢掉整局）；“我的人生”列表（涉及身份，与存档分支一起以后再做）。
+  - identity: summary-persistence
+    nature: normative
+    decision: accepted
+    content: |
+      人生总结（称号与总结文字）生成完成后写入人生存档；再次打开已结束的人生时显示已保存的内容，不重新调用 LLM（用户在 Propose 阶段确认）。
+      结构上新增关系 life.summary writes life.save。
 structure:
   elements:
-    - identity: gofate
-      kind: project
-      parent: null
-      title: goFate!
-      definition: goFate! 是一款快节奏的人生模拟网页游戏：一局约 10 分钟，玩家观看一个人从出生到死亡（或 100 岁）的一生，并可在任一年用文字“推一把”，游戏随之朝该方向发展。它是 Semantic Model 唯一的根，承载整体定位与全局承诺（每步等待 2～3 秒以内、AI 密钥只在服务端、可通过局域网游玩）。具体玩法规则、界面与基础能力由其下的界面层元素、玩法层与基础层精化，根不重复这些细节。
     - identity: play.web
       kind: capability
-      parent: gofate
+      parent: project.root
       title: 游玩界面
       definition: 游玩界面是玩家与游戏交互的唯一入口：在浏览器中呈现开局页、游玩页（自动/手动推进、推一把输入框、成功率组成、流式显示事件文字）和总结页，并在调用失败时暂停、展示错误与重试入口；支持局域网内访问。它单独成为界面层，因为呈现与操作可以独立于游戏规则演进。它不计算任何游戏规则，规则结果全部来自玩法层。
     - identity: gameplay
       kind: layer
-      parent: gofate
+      parent: project.root
       title: 玩法层
       definition: 玩法层是游戏规则本身的集合，按玩法职责划分为角色开局、人生推进、推一把裁定、事件库、叙事撰写和人生总结。它把“游戏怎么玩”与“怎么显示”“用哪个外部服务、怎么存”隔开，只依赖基础层，不依赖界面层。它不包含页面呈现、外部服务供应商细节或存储格式。
     - identity: foundation
       kind: layer
-      parent: gofate
+      parent: project.root
       title: 基础层
       definition: 基础层为玩法层提供与供应商和存储方式无关的能力：判断接口、撰写接口、调用失败处理和人生存档。它的存在让更换 AI 模型、供应商或存储方式时玩法层无需改动，测试也可以在此接入假实现。它不依赖玩法层或界面层，也不包含任何游戏规则。
     - identity: character.creation
@@ -482,6 +513,11 @@ structure:
       parent: foundation
       title: 人生存档
       definition: 人生存档负责一局人生完整记录的持久保存与读取：每局一个 JSON 文件，包含本局种子、初始状态、每年的事件和推一把记录；以整轮为单位原子提交；为将来的存档分支预留接口。它独立成元素，因为存储方式与推进规则可以各自演进。它不包含分支功能本身，本次只预留接口。
+    - identity: project.root
+      kind: project
+      parent: null
+      title: goFate!
+      definition: goFate! 是一款快节奏的人生模拟网页游戏：一局约 10 分钟，玩家观看一个人从出生到死亡（或 100 岁）的一生，并可在任一年用文字“推一把”，游戏随之朝该方向发展。它是 Semantic Model 唯一的根，承载整体定位与全局承诺（每步等待 2～3 秒以内、AI 密钥只在服务端、可通过局域网游玩）。具体玩法规则、界面与基础能力由其下的界面层元素、玩法层与基础层精化，根不重复这些细节。
   relationships:
     - source: play.web
       kind: uses
@@ -540,6 +576,9 @@ structure:
     - source: writer.port
       kind: governed-by
       target: call.failure
+    - source: life.summary
+      kind: writes
+      target: life.save
   elementKinds:
     - identity: project
       contract: required
@@ -597,13 +636,20 @@ objects:
     contract: optional
     root: true
     body: The single Project Root of the Semantic Model.
+  element:project.root:
+    declaration:
+      identity: project.root
+      kind: project
+      parent: null
+      title: goFate!
+      definition: goFate! 是一款快节奏的人生模拟网页游戏：一局约 10 分钟，玩家观看一个人从出生到死亡（或 100 岁）的一生，并可在任一年用文字“推一把”，游戏随之朝该方向发展。它是 Semantic Model 唯一的根，承载整体定位与全局承诺（每步等待 2～3 秒以内、AI 密钥只在服务端、可通过局域网游玩）。具体玩法规则、界面与基础能力由其下的界面层元素、玩法层与基础层精化，根不重复这些细节。
+    sections: []
   identity:call.failure: null
   identity:capability: null
   identity:character.creation: null
   identity:event.catalog: null
   identity:foundation: null
   identity:gameplay: null
-  identity:gofate: null
   identity:governed-by: null
   identity:judge.port: null
   identity:layer: null

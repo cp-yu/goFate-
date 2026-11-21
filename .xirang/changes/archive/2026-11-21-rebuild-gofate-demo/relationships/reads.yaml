@@ -1,0 +1,3 @@
+relationships:
+  - { operation: ADDED, source: life.advance, kind: reads, target: life.save }
+  - { operation: ADDED, source: life.summary, kind: reads, target: life.save }

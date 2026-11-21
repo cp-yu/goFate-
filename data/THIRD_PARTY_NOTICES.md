@@ -1,19 +1,19 @@
 # 第三方内容来源说明
 
-`data/remake-events.json`、`data/remake-buffs.json` 与 `data/remake-event-pools.json` 由
-[VickScarlet/remake](https://github.com/VickScarlet/remake)（人生重开模拟器）的开放数据转换而来。
+`data/remake.json` 由 [VickScarlet/remake](https://github.com/VickScarlet/remake)（人生重开模拟器）的开放数据转换而来。
 
 ## 来源与许可
 
 - 仓库：https://github.com/VickScarlet/remake （MIT License，Copyright (c) 2021-2026 神戸小鳥 and 神户小德）
 - 源文件：`packages/data/src/event.xlsx`、`packages/data/src/age.xlsx`、`packages/data/src/talent.xlsx`
-- 提取中间件：`data/remake-source/{events,ages,talents}.json`（由上述 xlsx 一次性提取）
+- 转换脚本：`scripts/import-remake.ts`（`npm run import:remake`，可重复运行）
 
-## 转换边界
+## 转换内容
 
-- 仅保留事件文本、冲突标记与年龄池归属；remake 的固定数值效果、`include`/`exclude`、branch 条件树与独立天赋规则不进入 goFate! 运行时。
-- 事件是否具备发生前提由 goFate! 的 Jev 判断；年龄池只做粗召回。
-- 天赋仅映射为 goFate! Buff 名称、描述与既有能力维度的初始调整，不引入天赋抽取、互斥或触发系统。
+- 事件：文本、追加文本、稀有度、对属性与生命的影响、前置条件（include/exclude）、分支、是否为非随机事件。
+- 天赋：名称、描述、触发条件、触发上限、稀有度、专属标记、初始属性点调整、互斥天赋、天赋盲盒替换。
+- 年龄事件池：按年龄的事件权重与优先级分层。
+- 游戏规则（条件表达式、天赋触发、天赋盲盒、事件分支、分数与评级）参照上游 `packages/core` 的实现重新编写。
 
 ## 许可证全文
 
