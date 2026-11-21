@@ -1,0 +1,1588 @@
+{
+  "schemaVersion": 1,
+  "filename": "gofate-rebuild.md",
+  "sourceVersion": "2f279d7844945a8a677be8d62554afef4b392f4a460377e9e73e482482438313",
+  "targetFingerprint": "37e152e1da0ebdd18599fe365e3e7a2b7a640640216eb3fcc27aad8001436be2",
+  "recordedAt": "2026-11-21T12:18:27.293Z",
+  "entries": [
+    {
+      "identity": "positioning",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "一局是一个人的一生，有结局",
+          "location": {
+            "element": "project.root",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "goFate! SHALL 提供一局完整人生的网页游玩"
+        },
+        {
+          "detail": "快节奏、一局约 10 分钟",
+          "location": {
+            "element": "project.root"
+          },
+          "quote": "一局约 10 分钟"
+        },
+        {
+          "detail": "大部分时间在看，偶尔推一把",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "一次都不推，体验与人生模拟器相同"
+        },
+        {
+          "detail": "规则/概率裁定结果、AI 负责叙事",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "LLM 只负责撰写文字，MUST NOT 改变成败、属性数值或死亡判定"
+        }
+      ]
+    },
+    {
+      "identity": "player-push-input",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "每轮都提供推一把，推不推由玩家决定",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "玩家在每一年都可以“推一把”（9 岁起开放），推不推由玩家决定"
+        },
+        {
+          "detail": "都不推≈人生模拟器，都推≈酒馆",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "一次都不推，体验与人生模拟器相同；每年都推，就接近自由对话式的游玩"
+        }
+      ]
+    },
+    {
+      "identity": "time-granularity",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "时间粒度固定为一年，只预留接口",
+          "location": {
+            "element": "project.root",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "一轮固定为一年"
+        }
+      ]
+    },
+    {
+      "identity": "world-generation",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "一局一个世界，不动态变化",
+          "location": {
+            "element": "project.root",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "一局只使用一个固定世界，局内不变化"
+        }
+      ]
+    },
+    {
+      "identity": "save-branching",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "存档分支只预留接口",
+          "location": {
+            "element": "life.save",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "存档分支只预留接口，本次不提供分支操作"
+        },
+        {
+          "detail": "为分支预留基础",
+          "location": {
+            "element": "life.save",
+            "section": "Business Logic"
+          },
+          "quote": "记录保存了种子和完整历史，足以复现任意已提交的年份，作为以后存档分支的基础"
+        }
+      ]
+    },
+    {
+      "identity": "web-lan",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "局域网访问",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "主机显式设置监听地址（例如 `HOST=0.0.0.0`）后，局域网内的设备可以访问"
+        },
+        {
+          "detail": "网页交互",
+          "location": {
+            "element": "project.root",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "goFate! SHALL 提供一局完整人生的网页游玩"
+        }
+      ]
+    },
+    {
+      "identity": "step-latency",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "没推年份依靠 Jev 快速判断",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "没推的年份 SHALL 只需要一次判断请求（目标为百毫秒级），不调用 LLM"
+        },
+        {
+          "detail": "每步等待 2～3 秒以内",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "SHALL 以 2～3 秒内开始显示文字为目标"
+        }
+      ]
+    },
+    {
+      "identity": "life-summary",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "remake 方式打分",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "分数 = ⌊(颜值、智力、体质、家境、快乐五项在一生中的最高值之和) × 2 + 最高年龄 ÷ 2⌋"
+        },
+        {
+          "detail": "评级",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "评级按分数线 0 / 41 / 50 / 60 / 80 / 100 / 110 / 120 分为 0～7 级"
+        },
+        {
+          "detail": "LLM 写称号与 100～200 字总结",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "一个人生称号，加上 100～200 字的总结，重点提到玩家推过的几次及其结果"
+        },
+        {
+          "detail": "推一把记录格式示例",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "例如“18 岁 去考清华（38%）✗”"
+        },
+        {
+          "detail": "推一把记录示例验收",
+          "location": {
+            "element": "life.summary",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "推一把记录"
+          },
+          "quote": "总结中列出“18 岁 去考清华（38%）✗”"
+        },
+        {
+          "detail": "边生成边显示",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "通过撰写接口边生成边显示"
+        },
+        {
+          "detail": "一局结束时给出总结",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "人生结束时由人生推进触发"
+        }
+      ]
+    },
+    {
+      "identity": "push-input-form",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "输入框写文字",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "推一把的输入框常驻页面"
+        },
+        {
+          "detail": "Jev 判断哪个事件最符合玩家输入及结果",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "成功时最匹配的事件"
+        }
+      ]
+    },
+    {
+      "identity": "narration-source",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "不推的轮次只从事件库由 Jev 选择，不调用 LLM",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "这些年份 MUST NOT 调用 LLM"
+        },
+        {
+          "detail": "推一把时无合适事件由 LLM 按已定结果写",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "否则交给叙事撰写，按已定的成败写一个新事件"
+        },
+        {
+          "detail": "LLM 不能改写结果",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "文字 SHALL 体现已定的成败，MUST NOT 改变它"
+        },
+        {
+          "detail": "结局总结由 LLM 写",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "一个人生称号，加上 100～200 字的总结"
+        }
+      ]
+    },
+    {
+      "identity": "llm-event-supplement",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "事件库不足时 LLM 提供新事件",
+          "location": {
+            "element": "story.writing",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "由 LLM 按已定的成败写一个新事件"
+        }
+      ]
+    },
+    {
+      "identity": "jev-candidate-scale",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "代码按年龄与前置条件粗筛",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "用前置条件过滤该年龄的事件池"
+        },
+        {
+          "detail": "候选最多 50 条",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "这一层符合条件的事件超过 50 条时，用本局种子从中等概率抽取 50 条"
+        },
+        {
+          "detail": "推一把同一次 Jev 请求并行问",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次请求里同时问"
+        },
+        {
+          "detail": "难度",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事有多难"
+        },
+        {
+          "detail": "相关属性",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "主要靠哪项属性"
+        },
+        {
+          "detail": "相关性格及方向",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事顺着该性格的哪一端"
+        },
+        {
+          "detail": "成功/失败侧事件 Choice",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "失败时最匹配的事件"
+        },
+        {
+          "detail": "伴随 Noul 是否有合适事件",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "成功一侧是否有合适的事件"
+        },
+        {
+          "detail": "代码按 P 掷骰子",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "R < P 为成功，否则为失败"
+        }
+      ]
+    },
+    {
+      "identity": "push-round-flow",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "玩家写文字后 Jev 判断",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "把角色属性、性格及每项含义、天赋、全部经历和玩家原文作为状态"
+        },
+        {
+          "detail": "代码算出 P",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "三项百分点相加，限定在 2%～98%"
+        },
+        {
+          "detail": "掷骰子决定成败",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "骰子 R 是由本局种子和年龄决定的 [0, 1) 均匀随机数"
+        },
+        {
+          "detail": "Jev 挑出符合输入+成败的事件",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "对应一侧“是否有合适的事件”概率 ≥ 0.75 时，采用该侧选出的事件"
+        },
+        {
+          "detail": "LLM 不能改写骰子结果",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "文字 SHALL 体现已定的成败，MUST NOT 改变它"
+        }
+      ]
+    },
+    {
+      "identity": "advance-mode",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "默认自动播放",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "默认自动播放：每年停留 7 秒"
+        },
+        {
+          "detail": "打字暂停、提交继续",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "输入框获得焦点时，自动播放 SHALL 暂停；提交后继续播放"
+        },
+        {
+          "detail": "可以暂停",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "可以随时暂停和继续"
+        },
+        {
+          "detail": "可调速",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "速度可选 0.5×、1×、2×"
+        },
+        {
+          "detail": "手动模式下一年",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "点“下一年”时，输入框有文字就推一把，没有文字就正常过一年"
+        },
+        {
+          "detail": "打字暂停验收",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "打字时暂停"
+          },
+          "quote": "自动播放暂停；玩家写下“去考清华”并提交后，这一年按推一把处理，之后继续自动播放"
+        }
+      ]
+    },
+    {
+      "identity": "round-length",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "一轮一年",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "一轮等于一年，人生从 0 岁那一轮开始"
+        },
+        {
+          "detail": "一生最多到 100 岁",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "100 岁这一轮结算后仍然活着"
+        }
+      ]
+    },
+    {
+      "identity": "character-state",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "数值属性沿用 remake",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "颜值、智力、体质、家境四项共分配 20 点"
+        },
+        {
+          "detail": "快乐属性",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "快乐初始为 5"
+        },
+        {
+          "detail": "性格附含义、全部经历交给 Jev",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "把角色属性、性格及每项含义、天赋、全部经历和玩家原文作为状态"
+        },
+        {
+          "detail": "没推年份同样把全部经历交给 Jev",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "以角色属性、性格及每项含义、天赋、全部经历和当前年龄为状态"
+        },
+        {
+          "detail": "性格参与概率计算",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "该性格值 × 方向（正面 +1，负面 −1）× 2%"
+        },
+        {
+          "detail": "复用 remake 事件库",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "数据来自 remake 上游（MIT 许可，保留版权声明）"
+        }
+      ]
+    },
+    {
+      "identity": "start-setup",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "开局 roll 天赋由玩家挑选",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "玩家 SHALL 恰好选择 3 个"
+        },
+        {
+          "detail": "性格用点数分配",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "5 项性格各取 -5～5 的整数"
+        }
+      ]
+    },
+    {
+      "identity": "personality-details",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "负值含义表",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "颓废、安于现状"
+        },
+        {
+          "detail": "整数、X 均匀随机",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "X 由种子在 -3～8 的整数中等概率取一个"
+        },
+        {
+          "detail": "性格点与属性点各自独立",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "颜值、智力、体质、家境四项共分配 20 点"
+        },
+        {
+          "detail": "X=2 合法示例",
+          "location": {
+            "element": "character.creation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "X=2 时的合法分配"
+          },
+          "quote": "总和为 2，开局成功"
+        },
+        {
+          "detail": "X=2 不合法示例",
+          "location": {
+            "element": "character.creation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "X=2 时超出上限"
+          },
+          "quote": "总和为 8，大于 X，开局被拒绝"
+        },
+        {
+          "detail": "全部 -5 示例",
+          "location": {
+            "element": "character.creation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "全部为 -5"
+          },
+          "quote": "总和为 -25，不超过 X，开局成功"
+        }
+      ]
+    },
+    {
+      "identity": "personality-dimensions",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "总和 ≤ X",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "5 项之和 MUST ≤ X"
+        },
+        {
+          "detail": "五项性格",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "追求成功和地位"
+        }
+      ]
+    },
+    {
+      "identity": "talent-count",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "随机 10 个",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "不重复抽取 10 个"
+        },
+        {
+          "detail": "选 3 个",
+          "location": {
+            "element": "character.creation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "天赋必须选 3 个"
+          },
+          "quote": "开局被拒绝，提示需要选择 3 个"
+        }
+      ]
+    },
+    {
+      "identity": "idle-round-selection",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Jev 判断合乎逻辑",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "对每条候选问是非题“此时发生是否合乎逻辑”"
+        },
+        {
+          "detail": "程序抽一个",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "用本局种子按权重抽取一件"
+        }
+      ]
+    },
+    {
+      "identity": "idle-round-details",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "门槛 0.7",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "“合乎逻辑”概率 ≥ 0.7 的候选进入抽取池"
+        },
+        {
+          "detail": "兜底取最高 3 条",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "没有候选达到 0.7 时，取“合乎逻辑”概率最高的 3 条，按权重抽取一件"
+        },
+        {
+          "detail": "兜底不调用 LLM",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "这些年份 MUST NOT 调用 LLM"
+        },
+        {
+          "detail": "门槛示例",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "0.7 门槛"
+          },
+          "quote": "甲进入抽取池，乙不会被抽到"
+        }
+      ]
+    },
+    {
+      "identity": "idle-round-weighting",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "按年龄权重",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "每条事件带有该年龄的权重（未标注时为 1）"
+        },
+        {
+          "detail": "加权抽取",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "用本局种子按权重抽取一件"
+        }
+      ]
+    },
+    {
+      "identity": "life-ending",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "死亡",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "生命值小于 1 即死亡"
+        },
+        {
+          "detail": "到上限寿终正寝",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "就追加“寿终正寝”收尾"
+        },
+        {
+          "detail": "推一把致死算数",
+          "location": {
+            "element": "push.resolution",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "角色死亡，这次死亡算数"
+        },
+        {
+          "detail": "进入总结",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "结束后触发人生总结"
+        }
+      ]
+    },
+    {
+      "identity": "age-cap-value",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "100 岁",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "活到 100 岁"
+          },
+          "quote": "追加“寿终正寝”作为最后一条经历，人生结束并进入总结"
+        }
+      ]
+    },
+    {
+      "identity": "llm-event-effects",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "五项属性档位",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "选项为 -2 / -1 / 0 / +1 / +2，取概率最高的一档作为变化值"
+        },
+        {
+          "detail": "致死 Noul",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "再问是非题“这件事是否导致死亡”"
+        },
+        {
+          "detail": "写完后再判定，不计入首字等待",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "文字完成后，发一次判断请求"
+        }
+      ]
+    },
+    {
+      "identity": "push-success-probability",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Jev 判断难度与相关属性",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "主要靠哪项属性"
+        },
+        {
+          "detail": "界面显示 P 组成",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "推一把的结果 SHALL 显示成功率的组成"
+        },
+        {
+          "detail": "显示示例",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "显示成功率组成"
+          },
+          "quote": "页面显示基础 20%、智力 +12%、自律 +6%、最终成功率 38%"
+        }
+      ]
+    },
+    {
+      "identity": "push-probability-formula",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "基础成功率五档",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "几乎不可能 5%、很难 20%、一半一半 50%、较易 75%、几乎必成 95%"
+        },
+        {
+          "detail": "属性修正",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "(该属性值 − 5) × 4%，限定在 ±20%；“无关”为 0"
+        },
+        {
+          "detail": "性格修正",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "该性格值 × 方向（正面 +1，负面 −1）× 2%，限定在 ±10%"
+        },
+        {
+          "detail": "最终 P 范围",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "三项百分点相加，限定在 2%～98%"
+        },
+        {
+          "detail": "考清华示例",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "考清华得 38%"
+          },
+          "quote": "P = 20% + 12% + 6% = 38%"
+        },
+        {
+          "detail": "同一次请求",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次请求里同时问"
+        }
+      ]
+    },
+    {
+      "identity": "push-input-meaning",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "按角色打算计算",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "玩家写的话按“角色自己的打算”理解"
+        }
+      ]
+    },
+    {
+      "identity": "push-lingering-influence",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "输入成为命运方向",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "玩家写的原文就成为命运方向"
+        },
+        {
+          "detail": "下次替换",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "下一次推一把会用新方向替换旧方向"
+        },
+        {
+          "detail": "同请求问相关",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次请求里再对每条候选问“是否与当前命运方向相关”"
+        },
+        {
+          "detail": "复读示例",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "命运方向持续 5 年"
+          },
+          "quote": "19～23 岁时它的权重 ×2；到 24 岁不再加权"
+        }
+      ]
+    },
+    {
+      "identity": "push-lingering-params",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "持续 5 年",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "在 A+1 到 A+5 这 5 年内有效"
+        },
+        {
+          "detail": "相关 0.7、权重 ×2",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "其中“相关”概率 ≥ 0.7 的，权重 ×2"
+        }
+      ]
+    },
+    {
+      "identity": "push-start-age",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "9 岁起",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "推一把 SHALL 只在 9 岁及以上可用"
+        },
+        {
+          "detail": "0～8 岁只能看",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "9 岁之前不能推"
+          },
+          "quote": "输入框不能提交，并提示“9 岁起可以推一把”；到 9 岁后可以提交"
+        }
+      ]
+    },
+    {
+      "identity": "failure-handling",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "先自动重试",
+          "location": {
+            "element": "call.failure",
+            "section": "Business Logic"
+          },
+          "quote": "每次外部调用最多自动重试 2 次，共 3 次尝试"
+        },
+        {
+          "detail": "不降级",
+          "location": {
+            "element": "call.failure",
+            "section": "Business Logic"
+          },
+          "quote": "MUST NOT 返回降级或伪造的结果"
+        },
+        {
+          "detail": "报错暂停，玩家点重试",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "推进失败时，SHALL 停止自动播放，显示失败原因和“重试”按钮"
+        }
+      ]
+    },
+    {
+      "identity": "failure-details",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "超时",
+          "location": {
+            "element": "call.failure",
+            "section": "Business Logic"
+          },
+          "quote": "判断接口每次尝试的超时为 5 秒；撰写接口每次尝试 SHALL 在 10 秒内收到第一段文字"
+        },
+        {
+          "detail": "输入保留",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "推一把写的文字保留在输入框中"
+        },
+        {
+          "detail": "一轮原子",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "任何一步最终失败，本轮都不生效，人生状态不变"
+        },
+        {
+          "detail": "总结允许重试",
+          "location": {
+            "element": "life.summary",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "称号和总结提供重试"
+        }
+      ]
+    },
+    {
+      "identity": "atomic-retry-dice",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "种子+年龄",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "一轮内所有随机结果（候选抽样、骰子、加权抽取）SHALL 由本局种子和年龄决定"
+        },
+        {
+          "detail": "重试不变、P 可小幅变化",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "重试同一年时，随机结果与失败前相同；判断接口重新判断，可能让成功率略有变化"
+        },
+        {
+          "detail": "开局生成种子",
+          "location": {
+            "element": "character.creation",
+            "section": "Business Logic"
+          },
+          "quote": "开局时生成本局种子"
+        },
+        {
+          "detail": "可复现",
+          "location": {
+            "element": "gameplay",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一种子重放结果相同"
+          },
+          "quote": "两局的逐年事件、骰子结果、属性变化和结局完全相同"
+        }
+      ]
+    },
+    {
+      "identity": "tech-stack",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "密钥只在服务端",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "Jev 与 LLM 的密钥 SHALL 只在服务端配置"
+        },
+        {
+          "detail": "Jev 实现判断接口",
+          "location": {
+            "element": "judge.port",
+            "section": "Business Logic"
+          },
+          "quote": "当前实现为 Jev"
+        },
+        {
+          "detail": "LLM 为 OpenAI 兼容接口",
+          "location": {
+            "element": "writer.port",
+            "section": "Business Logic"
+          },
+          "quote": "当前实现为 OpenAI Chat Completions 兼容接口"
+        },
+        {
+          "detail": "流式推送",
+          "location": {
+            "element": "writer.port",
+            "section": "Business Logic"
+          },
+          "quote": "输出为逐段到达的文字流"
+        },
+        {
+          "detail": "每局一个 JSON 文件",
+          "location": {
+            "element": "life.save",
+            "section": "Business Logic"
+          },
+          "quote": "每局人生在存档目录下保存为一个 JSON 文件"
+        }
+      ]
+    },
+    {
+      "identity": "testing-strategy",
+      "result": "not-applicable",
+      "reason": "测试策略属于 design.md（测试策略小节）与 tasks.md 的验证方向，是 Plan 内容而非 Contract 义务；其覆盖的行为已分别定位在各元素 Contract 中。"
+    },
+    {
+      "identity": "model-baseline",
+      "result": "not-applicable",
+      "reason": "从空模型通过 Change 建立是流程决定，已由 master 清理与 xirang setup 完成；目标模型本身不承载该义务。"
+    },
+    {
+      "identity": "master-reset",
+      "result": "not-applicable",
+      "reason": "master 清理已在 Propose 前作为独立提交完成（fe2846b、00879ee），不是目标模型的语义义务。"
+    },
+    {
+      "identity": "reset-side-effects",
+      "result": "not-applicable",
+      "reason": "清理连带处理（记录恢复、proseLanguage、jev skill、.env 保留）已在 Propose 前执行完毕，不是目标模型的语义义务。"
+    },
+    {
+      "identity": "model-hierarchy",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "三层结构",
+          "location": {
+            "element": "project.root"
+          },
+          "quote": "具体玩法规则、界面与基础能力由其下的界面层元素、玩法层与基础层精化"
+        },
+        {
+          "detail": "依赖方向",
+          "location": {
+            "element": "gameplay",
+            "section": "Business Logic"
+          },
+          "quote": "玩法层 SHALL 只通过基础层的接口使用外部判断、文字撰写和存储"
+        },
+        {
+          "detail": "只能从上层到下层",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "界面层（`play.web`）只使用玩法层；玩法层（`gameplay`）只使用基础层；基础层（`foundation`）不依赖上层"
+        },
+        {
+          "detail": "更换供应商只改 port",
+          "location": {
+            "element": "foundation",
+            "section": "Business Logic"
+          },
+          "quote": "更换判断或撰写的供应商、模型或存储实现时，SHALL 只改动基础层"
+        },
+        {
+          "detail": "失败响应由使用方负责",
+          "location": {
+            "element": "call.failure",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "失败之后游戏怎么回应，由各使用方负责"
+        },
+        {
+          "detail": "Element Kind layer",
+          "location": {
+            "elementKind": "layer"
+          }
+        },
+        {
+          "detail": "Element Kind capability",
+          "location": {
+            "elementKind": "capability"
+          }
+        },
+        {
+          "detail": "project Kind",
+          "location": {
+            "elementKind": "project"
+          }
+        }
+      ]
+    },
+    {
+      "identity": "hierarchy-storage-gap",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "人生存档元素",
+          "location": {
+            "element": "life.save"
+          },
+          "quote": "人生存档负责一局人生完整记录的持久保存与读取"
+        },
+        {
+          "detail": "叙事撰写与总结边界",
+          "location": {
+            "element": "story.writing"
+          },
+          "quote": "它不决定成败，也不撰写人生总结"
+        }
+      ]
+    },
+    {
+      "identity": "layering-request",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "外部服务抽象为接口",
+          "location": {
+            "element": "judge.port"
+          },
+          "quote": "判断接口是玩法层提出类型化判断问题的抽象接口"
+        },
+        {
+          "detail": "失败处理单独成元素",
+          "location": {
+            "element": "call.failure"
+          },
+          "quote": "调用失败处理是所有外部服务调用共用的失败规则"
+        },
+        {
+          "detail": "做好分层",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "基础层（`foundation`）不依赖上层"
+        }
+      ]
+    },
+    {
+      "identity": "relationship-kinds",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "uses",
+          "location": {
+            "relationshipKind": "uses"
+          }
+        },
+        {
+          "detail": "reads",
+          "location": {
+            "relationshipKind": "reads"
+          }
+        },
+        {
+          "detail": "writes",
+          "location": {
+            "relationshipKind": "writes"
+          }
+        },
+        {
+          "detail": "triggers",
+          "location": {
+            "relationshipKind": "triggers"
+          }
+        },
+        {
+          "detail": "governed-by",
+          "location": {
+            "relationshipKind": "governed-by"
+          }
+        },
+        {
+          "detail": "结束时触发总结",
+          "location": {
+            "relationship": {
+              "source": "life.advance",
+              "kind": "triggers",
+              "target": "life.summary"
+            }
+          }
+        },
+        {
+          "detail": "判断接口遵守失败处理",
+          "location": {
+            "relationship": {
+              "source": "judge.port",
+              "kind": "governed-by",
+              "target": "call.failure"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "identity": "autoplay-speed",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "速度三档",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "速度可选 0.5×、1×、2×，分别停留 14 秒、7 秒、3.5 秒"
+        },
+        {
+          "detail": "推一把那年等文字显示完",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "推一把的那一年，等文字全部显示完后才开始计时"
+        },
+        {
+          "detail": "2× 示例",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "2 倍速"
+          },
+          "quote": "没推的年份每年停留 3.5 秒"
+        }
+      ]
+    },
+    {
+      "identity": "lan-visitors",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "各玩各的",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "每个访问者各玩各的人生，互不影响"
+        },
+        {
+          "detail": "默认只本机",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "服务默认只允许本机访问"
+        },
+        {
+          "detail": "局域网验收",
+          "location": {
+            "element": "project.root",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "局域网访问需要显式开放"
+          },
+          "quote": "无法访问；设置 `HOST=0.0.0.0` 重启后，两台设备都能打开并各自开局，彼此的人生互不影响"
+        }
+      ]
+    },
+    {
+      "identity": "noul-thresholds",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "合适事件 0.75",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "对应一侧“是否有合适的事件”概率 ≥ 0.75 时，采用该侧选出的事件"
+        },
+        {
+          "detail": "致死 0.8",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "概率 ≥ 0.8 时判定死亡"
+        },
+        {
+          "detail": "0.5 表示模糊",
+          "location": {
+            "element": "gameplay",
+            "section": "Business Logic"
+          },
+          "quote": "0.5 表示“是”与“否”可能性相当，MUST NOT 当作“是”的门槛"
+        },
+        {
+          "detail": "Choice 取最高",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "选择题取概率最高的选项"
+        },
+        {
+          "detail": "0.74/0.75 示例",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "合适事件门槛 0.75"
+          },
+          "quote": "该概率为 0.75 时，则采用事件库选出的事件"
+        },
+        {
+          "detail": "0.79/0.8 示例",
+          "location": {
+            "element": "story.writing",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "死亡门槛 0.8"
+          },
+          "quote": "概率为 0.8 时，角色死亡，人生结束"
+        }
+      ]
+    },
+    {
+      "identity": "candidate-cap",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "分层规则",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "选出“有符合条件事件”的最高优先级层"
+        },
+        {
+          "detail": "等概率抽 50",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "这一层符合条件的事件超过 50 条时，用本局种子从中等概率抽取 50 条；不超过 50 条时全部入选"
+        },
+        {
+          "detail": "120 条示例",
+          "location": {
+            "element": "event.catalog",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "超过 50 条时随机抽 50 条"
+          },
+          "quote": "候选集恰好 50 条；同一种子、同一年龄重放，得到同样的 50 条"
+        },
+        {
+          "detail": "必然事件层优先",
+          "location": {
+            "element": "event.catalog",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "必然事件层优先"
+          },
+          "quote": "候选集只来自这一层"
+        }
+      ]
+    },
+    {
+      "identity": "life-resume",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "链接续玩",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "刷新页面或重新打开 `/life/<id>`，SHALL 从最后保存的那一年继续显示"
+        },
+        {
+          "detail": "浏览器记住当前局",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "浏览器记住“当前这局”的链接"
+        },
+        {
+          "detail": "关闭页面完成本轮后停止",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "已经开始的一轮不会因页面关闭而中止，完成后照常保存"
+        },
+        {
+          "detail": "不自行继续",
+          "location": {
+            "element": "project.root",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "正在进行的这一轮完成并保存，之后不再自动推进"
+        }
+      ]
+    },
+    {
+      "identity": "summary-persistence",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "写入存档、不重新生成",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "称号和总结生成完成后，SHALL 写入人生存档；再次打开这局时显示已保存的内容，不重新生成"
+        },
+        {
+          "detail": "新增关系",
+          "location": {
+            "relationship": {
+              "source": "life.summary",
+              "kind": "writes",
+              "target": "life.save"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
