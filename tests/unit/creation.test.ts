@@ -75,4 +75,12 @@ describe('角色开局', () => {
     expect(() => createLife(catalog, input(s, traits([0]), { charm: 11, intelligence: 9, strength: 0, money: 0 }))).toThrow(/0～10/)
     expect(createLife(catalog, input(s, traits([0]), { charm: 10, intelligence: 10, strength: 0, money: 0 })).state.props.current.intelligence).toBe(10)
   })
+
+  it('客户端多带的字段不会进入人生记录', () => {
+    const s = setup(seedWhere((seed) => traitCapOf(seed) === 2))
+    const extraTraits = { ...traits([0]), hacked: 99 } as Traits
+    const extraAllocation = { ...split(s.total), hacked: 99 } as Allocation
+    const life = createLife(catalog, input(s, extraTraits, extraAllocation))
+    expect(JSON.stringify(life)).not.toContain('hacked')
+  })
 })

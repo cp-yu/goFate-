@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "rebuild-gofate-demo",
-  "revision": 1,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -15,6 +15,33 @@
         "WARNING: Play.tsx 最终失败后未清掉半截文字；种子由客户端带回；持久化编排位于 server；save.ts 临时文件残留与 LLM 基础地址 /v1 约定"
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c064269d7a8eaf662c7ccb665a22b975a87bef72",
+      "result": "FAIL",
+      "summary": "1 CRITICAL：“密钥不外泄”验收项没有持久测试。上一轮三项 CRITICAL 已修复。",
+      "findings": [
+        "CRITICAL: project.root 验收项与 G10 验证项“响应不含密钥”无持久测试",
+        "WARNING: 模型 uses 关系与实际编排不一致（story.writing 由 life.advance 调用）；持久化编排在 server；4xx 不重试无测试；含推一把的整局重放与并行两局无测试；一次性真实 Jev/LLM 验证无记录"
+      ],
+      "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "3452ceb7e875d9b06820864b7a8ed956f06526ce",
+      "result": "PASS",
+      "summary": "The cumulative change (base 00879ee..HEAD 3452ceb) is complete and correct against the Contract, with no CRITICAL findings. I traced the paths below through committed code and tests. Character creation: seed-derived offer and X, validation, X=2 cases. Idle year: 0.7 threshold, top-3 fallback, fate ×2 for 5 years, empty candidates. Push: 9-year gate, P formula (38%, 98%, 2%), R==P fails, 0.75/0.74 fit threshold, LLM story with 0.8 death threshold. Atomic round and seed replay. 100-year ending. Summary score/grade/format. Failure handling: 3 attempts, 5s/10s timeouts, no retry on key or 4xx errors. Atomic save, corruption handling. Secrets, HOST default, web serving. The layer rule holds: no import from foundation up to gameplay/server/web, from gameplay to server/web, or from web to gameplay/foundation. The `@typesafe-ai/sdk` answer shape (`noul`, `choice`, `probabilities`) matches `src/foundation/judge.ts`. I ran `npx vitest run` (11 files, 74 tests passed), `npm run typecheck` (clean) and `npx playwright test` (4 passed). Behaviour tests have strong boundaries (0.72/0.69, 0.79/0.8, 0.75/0.74, R==P). Only WARNING-level coherence and robustness points remain.",
+      "findings": [
+        "WARNING (Coherence): `relationships/triggers.yaml` declares `life.advance triggers life.summary`, and the life.advance Contract says the summary is triggered when the life ends. In the implementation, `advanceLife` (src/gameplay/advance.ts:112-119) only marks the life as ended. The summary is generated only when the browser POSTs `/api/lives/:id/summary` (src/web/Play.tsx:63-68, src/server/app.ts:127-129). Player-visible behaviour matches, but a client that advances a life to its end never produces a summary. Either describe the play.web-driven trigger in the model or trigger it from the advance flow.",
+        "WARNING (Coherence): `relationships/uses.yaml` omits real dependencies on `event.catalog`. `character.creation` draws, replaces and scores talents through `pullTalents`, `replaceTalents` and `extraPoints` (src/gameplay/creation.ts:7,26,52-54). `life.summary` and the context builder read talent names from the catalog (src/gameplay/summary.ts:56, src/gameplay/context.ts:12). These intra-layer dependencies are allowed but not recorded.",
+        "WARNING (Correctness, input hygiene): `createLife` validates `allocation` and `traits` per known key but then stores `{...allocation}` and `{...traits}` unfiltered (src/gameplay/creation.ts:85-86). `newState` also spreads `allocation` into `props` (src/gameplay/creation.ts:86). Extra client-supplied keys (up to the 64KB body limit) therefore end up in the save file and in the `/api/lives/:id` view. Picking only the known keys would fix this.",
+        "WARNING (Correctness, robustness): after the first chunk the writer has no stall timeout (src/foundation/failure.ts `progress()` clears the timer; src/foundation/writer.ts:29-41). This is what the Contract specifies (first-chunk timeout only) and a test asserts it. A stream that stalls forever mid-text would keep that life in the server's `busy` set until restart (src/server/app.ts:84-102). Consider an overall cap or an abort on client disconnect.",
+        "WARNING (Coherence, minor unspecified behaviour): the first year of a new life auto-plays after 800ms instead of 7s (src/web/Play.tsx:166). play.web only specifies 7s per year (14s, 7s and 3.5s by speed).",
+        "WARNING (Evidence): the one-time checks in design.md (real Jev/LLM latency of hundreds of ms for idle years and first text within 2-3s for pushes, plausibility spot checks) have no committed record. `scripts/verify-providers.ts` exists, but I could not confirm a run. The LAN-access acceptance case is covered only by a config unit test (`HOST` default), not by an actual two-device check.",
+        "NOTE (Cleanliness): no TODO/FIXME/debug leftovers in src or tests. The only console output is intentional (server start banner, scripts). The README documents the known limitation that the seed is browser-visible. HEAD was unchanged during the review; the only uncommitted file is `.quality.json`, which I did not use as evidence."
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,

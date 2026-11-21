@@ -54,6 +54,10 @@ export function resolveTalents(catalog: Catalog, seed: string, picked: number[])
   return { talents: final.map((id) => talentView(catalog, id)), extraPoints: extra, totalPoints: BASE_POINTS + extra }
 }
 
+function onlyKeys<K extends string>(source: Record<K, number>, keys: readonly K[]): Record<K, number> {
+  return Object.fromEntries(keys.map((key) => [key, source[key]])) as Record<K, number>
+}
+
 export function createLife(catalog: Catalog, input: CreateInput, now: Date = new Date()): LifeRecord {
   const { seed, talents: picked, allocation, traits } = input
   const resolved = resolveTalents(catalog, seed, picked)
@@ -82,8 +86,8 @@ export function createLife(catalog: Catalog, input: CreateInput, now: Date = new
     id: newLifeId(),
     seed,
     createdAt: now.toISOString(),
-    start: { picked, talents: finalIds, allocation: { ...allocation }, traits: { ...traits }, traitCap: cap },
-    state: newState({ ...allocation, spirit: INITIAL_SPIRIT }, finalIds),
+    start: { picked, talents: finalIds, allocation: onlyKeys(allocation, ALLOCATED_ATTRS), traits: onlyKeys(traits, TRAITS), traitCap: cap },
+    state: newState({ ...onlyKeys(allocation, ALLOCATED_ATTRS), spirit: INITIAL_SPIRIT }, finalIds),
     history: [],
     pushes: [],
     fate: null,

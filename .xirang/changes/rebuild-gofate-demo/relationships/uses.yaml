@@ -2,6 +2,7 @@ relationships:
   - { operation: ADDED, source: play.web, kind: uses, target: character.creation }
   - { operation: ADDED, source: play.web, kind: uses, target: life.advance }
   - { operation: ADDED, source: play.web, kind: uses, target: life.summary }
+  - { operation: ADDED, source: character.creation, kind: uses, target: event.catalog }
   - { operation: ADDED, source: life.advance, kind: uses, target: event.catalog }
   - { operation: ADDED, source: life.advance, kind: uses, target: push.resolution }
   - { operation: ADDED, source: life.advance, kind: uses, target: judge.port }
@@ -10,4 +11,5 @@ relationships:
   - { operation: ADDED, source: push.resolution, kind: uses, target: judge.port }
   - { operation: ADDED, source: story.writing, kind: uses, target: writer.port }
   - { operation: ADDED, source: story.writing, kind: uses, target: judge.port }
+  - { operation: ADDED, source: life.summary, kind: uses, target: event.catalog }
   - { operation: ADDED, source: life.summary, kind: uses, target: writer.port }
