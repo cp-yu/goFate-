@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "rebuild-gofate-demo",
-  "revision": 3,
+  "revision": 6,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -42,8 +42,27 @@
         "NOTE (Cleanliness): no TODO/FIXME/debug leftovers in src or tests. The only console output is intentional (server start banner, scripts). The README documents the known limitation that the seed is browser-visible. HEAD was unchanged during the review; the only uncommitted file is `.quality.json`, which I did not use as evidence."
       ],
       "recordedRevision": 3
+    },
+    {
+      "reviewKind": "incremental",
+      "commit": "ed5cf8522dd97a871866e37b3f8b0ad0b14ad482",
+      "result": "PASS",
+      "summary": "I reviewed 3452ceb..HEAD (one commit, ed5cf85) at committed HEAD. The code change is correct and tested. In src/gameplay/creation.ts:57-59 and 89-90, createLife copies only the known ALLOCATED_ATTRS and TRAITS keys into start.allocation, start.traits and the initial state. Those keys are validated as integers at lines 66-81 before they are copied, and spirit is still set from INITIAL_SPIRIT. Nothing else in the creation flow changed: seed, talent, point and cap validation are intact. The new test (tests/unit/creation.test.ts:79-85) sends an extra 'hacked' key in both traits and allocation and asserts it is absent from JSON.stringify(life). Reverting to the old `{...allocation}` or `{...traits}` spread in either start or state would make it fail. `npm run typecheck` passes and the full vitest run passes (11 files, 75 tests). The relationship additions (character.creation→event.catalog, life.summary→event.catalog) match the code: the catalog is used for talent lookup in creation.ts and in summary.ts's talentNames. The life.advance step 4 rewording matches the implementation: summary generation is a separate POST /api/lives/:id/summary route (src/server/app.ts:127-128), requested by src/web/Play.tsx Summary (lines 36-64) once the life has ended, and not run inside advance. One WARNING remains, a leftover wording inconsistency in the artifacts.",
+      "findings": [
+        "WARNING (coherence, not behavior): the ed5cf85 artifact alignment is incomplete. life.advance.md step 4 now says the summary is requested by the play UI and not generated inside the advance round. Three other places still imply the advance capability starts the summary. They are the life.advance definition ('以及人生结束时触发总结'), life.summary.md Business Logic ('人生结束时由人生推进触发'), and relationships/triggers.yaml (life.advance triggers life.summary). The triggers kind means the source starts the target's processing, which does not match the actual UI-initiated flow in src/server/app.ts:127 and src/web/Play.tsx:47. The code behaves correctly, so this does not block PASS. The main Agent or user should decide whether to reword these three places or to read 'triggers' as the loose timing relation 'the end of life enters the summary stage'."
+      ],
+      "recordedRevision": 4
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "not_performed",
+    "reason": "Demo 规模的一次性实现：三轮独立 Review 已逐项收敛（崩溃、分层、测试缺口、密钥、输入清洗），剩余发现均为 WARNING 级的文字一致性或产品取舍（写作流无停滞超时、首年 800ms 间隔、种子可见），不值得再追加优化批次的风险与成本。"
+  },
+  "seal": {
+    "commit": "ed5cf8522dd97a871866e37b3f8b0ad0b14ad482",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "Vitest 75 个单元测试（规则、失败处理与超时、存档、HTTP、密钥不外泄、网页服务）、Playwright 4 个浏览器测试（假 Jev/LLM）、typecheck；真实 Jev 跑 60 轮空闲年（平均 251ms）。",
+    "assessment": "全部 10 个目标已完成，三轮独立 Review 后最终 PASS。未验证：真实 LLM（.env 里的 llm_api 被服务商拒绝，401），推一把首字延迟与总结生成未对真实服务测过；局域网双设备未实测。残留 WARNING：life.advance 定义、life.summary 业务逻辑、triggers.yaml 仍写“推进触发总结”而实际由游玩界面请求；写作流首段后无停滞超时；新局首年 800ms 间隔；种子可被客户端挑选（README 已记录）。"
+  }
 }
