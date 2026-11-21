@@ -1,0 +1,43 @@
+relationships:
+  - source: character.creation
+    kind: uses
+    target: event.catalog
+  - source: life.advance
+    kind: uses
+    target: event.catalog
+  - source: life.advance
+    kind: uses
+    target: judge.port
+  - source: life.advance
+    kind: uses
+    target: push.resolution
+  - source: life.advance
+    kind: uses
+    target: story.writing
+  - source: life.summary
+    kind: uses
+    target: event.catalog
+  - source: life.summary
+    kind: uses
+    target: writer.port
+  - source: play.web
+    kind: uses
+    target: character.creation
+  - source: play.web
+    kind: uses
+    target: life.advance
+  - source: play.web
+    kind: uses
+    target: life.summary
+  - source: push.resolution
+    kind: uses
+    target: event.catalog
+  - source: push.resolution
+    kind: uses
+    target: judge.port
+  - source: story.writing
+    kind: uses
+    target: judge.port
+  - source: story.writing
+    kind: uses
+    target: writer.port
