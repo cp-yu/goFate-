@@ -8,3 +8,6 @@ relationships:
   - source: life.summary
     kind: writes
     target: life.save
+  - source: story.pool
+    kind: writes
+    target: life.save
