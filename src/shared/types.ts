@@ -29,14 +29,14 @@ export const TRAIT_CAP_MAX = 8
 export const PUSH_MIN_AGE = 9
 export const AGE_CAP = 100
 
-/** 推一把成功把握的 7 个等级：label 与 phrase（{他} 换成“他”或“她”）用于界面显示，value 是该等级的成功率代表值（百分点）。 */
+/** 推一把成功把握的 7 个等级：label 与第二人称 phrase用于界面显示，value 是该等级的成功率代表值（百分点）。 */
 export const PUSH_LEVELS = [
-  { label: '完全超出条件', phrase: '像{他}这样的人从来没有谁做到过', value: 1 },
-  { label: '极难', phrase: '像{他}这样的人里万里挑一才有人做到', value: 5 },
-  { label: '很难', phrase: '像{他}这样的人大多会失败，只有少数能做到', value: 20 },
-  { label: '成败难料', phrase: '像{他}这样的人做这件事，成功和失败的都很常见', value: 50 },
-  { label: '比较容易', phrase: '像{他}这样的人多数能做到', value: 80 },
-  { label: '很容易', phrase: '像{他}这样的人几乎都能做到，只有意外才会失败', value: 95 },
+  { label: '完全超出条件', phrase: '像你这样的人从来没有谁做到过', value: 1 },
+  { label: '极难', phrase: '像你这样的人里万里挑一才有人做到', value: 5 },
+  { label: '很难', phrase: '像你这样的人大多会失败，只有少数能做到', value: 20 },
+  { label: '成败难料', phrase: '像你这样的人做这件事，成功和失败的都很常见', value: 50 },
+  { label: '比较容易', phrase: '像你这样的人多数能做到', value: 80 },
+  { label: '很容易', phrase: '像你这样的人几乎都能做到，只有意外才会失败', value: 95 },
   { label: '顺理成章', phrase: '没有失败的可能', value: 99 }
 ] as const
 /** 多年目标最长持续的年数：开始后第 10 年仍未见分晓就强制见分晓。 */
@@ -119,7 +119,6 @@ export interface LifeView {
   /** 进行中的多年目标 */
   goal: { text: string; age: number } | null
   /** 展示成功率说明里的人称：“他”或“她” */
-  pronoun: '他' | '她'
   ended: boolean
   endReason?: 'death' | 'cap'
   summary?: SummaryView

@@ -38,11 +38,12 @@ describe('没推的年份：合理并符合走向', () => {
   })
 
   it('全部低于 0.7 时由 LLM 当场写当年事件，不从低于合格线的候选里抽', async () => {
-    const writer = fakeWriter('这一年她在街角遇到了一位老朋友。')
+    const writer = fakeWriter('这一年你在街角遇到了一位老朋友。')
     const judge = scripted({ plausible: () => 0.6 })
     const { entry: year, life } = await advanceLife(deps(catalog, judge, writer), makeLife(catalog, { lastAge: 9 }), undefined)
-    expect(year).toMatchObject({ source: 'llm', lines: ['这一年她在街角遇到了一位老朋友。'] })
+    expect(year).toMatchObject({ source: 'llm', lines: ['这一年你在街角遇到了一位老朋友。'] })
     expect(writer.requests).toHaveLength(1)
+    expect(writer.requests[0]?.system).toMatch(/第二人称.*“你”/)
     expect(life.state.events).toEqual([])
   })
 
@@ -101,17 +102,20 @@ describe('填充事件', () => {
   })
 
   it('上一年不是填充事件、合格的只剩填充事件：50% 抽填充、50% 由 LLM 写，同一种子重放结果相同', async () => {
-    const outcome = async (seed: string) => {
-      const writer = fakeWriter('他换了一份新工作。')
-      const { entry: year } = await advanceLife(deps(onlyFiller, scripted(), writer), makeLife(onlyFiller, { lastAge: 9, seed, history: [entry(9, '你升职了。')] }), undefined)
+    const outcome = async (seed: string, withRejectedPool = false) => {
+      const writer = fakeWriter('你换了一份新工作。')
+      const pool = withRejectedPool ? [{ text: '不合格的后续事件。', positive: true, from: 10, to: 12 }] : []
+      const judge = scripted({ plausible: (id) => id.startsWith('q') ? 0.69 : 0.9 })
+      const { entry: year } = await advanceLife(deps(onlyFiller, judge, writer), makeLife(onlyFiller, { lastAge: 9, seed, pool, history: [entry(9, '你升职了。')] }), undefined)
       return year.source
     }
-    const many = Array.from({ length: 80 }, (_, i) => (i + 100).toString(16).padStart(16, '0'))
-    const first = await Promise.all(many.map(outcome))
-    expect(first).toEqual(await Promise.all(many.map(outcome)))
+    const many = Array.from({ length: 240 }, (_, i) => (i + 100).toString(16).padStart(16, '0'))
+    const first = await Promise.all(many.map((seed) => outcome(seed)))
+    expect(first).toEqual(await Promise.all(many.map((seed) => outcome(seed))))
+    expect(first).toEqual(await Promise.all(many.map((seed) => outcome(seed, true))))
     const filled = first.filter((source) => source === 'catalog').length
-    expect(filled).toBeGreaterThan(24)
-    expect(filled).toBeLessThan(56)
+    expect(filled).toBeGreaterThan(96)
+    expect(filled).toBeLessThan(144)
     expect(first.filter((source) => source === 'llm').length).toBe(many.length - filled)
   })
 
@@ -127,18 +131,33 @@ describe('事件库与剧情池两个来源', () => {
   const injury: PoolEvent = { text: '训练中手腕受伤了。', positive: false, from: 10, to: 12 }
   const life = (seed: string, pool = [injury]) => makeLife(catalog, { lastAge: 9, seed, pool, pushes: [{ age: 9, text: '练电竞', kind: 'now', status: 'done', p: 0.5, level: 3, roll: 0.1, success: true }] })
 
-  it('两边都有合格事件：50% 骰子决定用哪一边；抽中的剧情池事件移出剧情池', async () => {
-    const years = await Promise.all(seeds.map(async (seed) => advanceLife(deps(catalog, scripted({ plausible: () => 0.9 }), noWriter), life(seed), undefined)))
-    const pool = years.filter(({ entry: year }) => year.source === 'pool')
-    const cat = years.filter(({ entry: year }) => year.source === 'catalog')
-    expect(pool.length).toBeGreaterThan(5)
-    expect(cat.length).toBeGreaterThan(5)
-    expect(pool.length + cat.length).toBe(seeds.length)
-    for (const { life: next, entry: year } of pool) {
-      expect(year.lines).toEqual(['训练中手腕受伤了。'])
+  it('合格剧情池旁只有合格填充：只用剧情池，不让填充争来源', async () => {
+    const mixed = makeCatalog({ 1: { text: '与你的经历不符' }, 10069: { text: '平平淡淡。' } }, { 10: [[[1, 1], [10069, 1]]] })
+    const judge = scripted({ plausible: (_id, text) => text.includes('与你的经历不符') ? 0.69 : 0.9 })
+    for (const seed of seeds) {
+      const { entry: year, life: next } = await advanceLife(deps(mixed, judge, noWriter), life(seed), undefined)
+      expect(year).toMatchObject({ source: 'pool', lines: [injury.text] })
       expect(next.pool).toEqual([])
     }
-    for (const { life: next } of cat) expect(next.pool).toEqual([injury])
+  })
+
+  it('两边都有合格非填充事件：各半，选中事件库也不出填充', async () => {
+    const mixed = makeCatalog({ 1: { text: '甲' }, 10069: { text: '平平淡淡。' } }, { 10: [[[1, 1], [10069, 99]]] })
+    const many = Array.from({ length: 240 }, (_, i) => (i + 100).toString(16).padStart(16, '0'))
+    const years = await Promise.all(many.map((seed) => advanceLife(deps(mixed, scripted(), noWriter), life(seed), undefined)))
+    const pool = years.filter(({ entry: year }) => year.source === 'pool')
+    const cat = years.filter(({ entry: year }) => year.source === 'catalog')
+    expect(pool.length).toBeGreaterThan(96)
+    expect(pool.length).toBeLessThan(144)
+    expect(pool.length + cat.length).toBe(many.length)
+    for (const { life: next, entry: year } of pool) {
+      expect(year.lines).toEqual([injury.text])
+      expect(next.pool).toEqual([])
+    }
+    for (const { life: next, entry: year } of cat) {
+      expect(year.lines).toEqual(['甲'])
+      expect(next.pool).toEqual([injury])
+    }
   })
 
   it('只有剧情池一边有合格事件：用剧情池；只有事件库一边有：用事件库，剧情池保持不变', async () => {

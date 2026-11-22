@@ -40,7 +40,7 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(page.getByText('下一年：9 岁')).toBeVisible()
   // 4 岁这一年没有合适的事件，由 LLM 当场写
   await expect(entries(page).nth(4)).toHaveClass(/llm/)
-  await expect(entries(page).nth(4)).toContainText('他在院子里发呆。')
+  await expect(entries(page).nth(4)).toContainText('你在院子里发呆。')
   await expect(entries(page).nth(3)).toHaveClass(/catalog/)
 
   // 点进输入框：自动播放暂停
@@ -61,10 +61,11 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page)).toHaveCount(10)
   const pushed = entries(page).nth(9)
   await expect(pushed).toContainText('你推了一把：「期末考第一」')
-  await expect(pushed).toContainText('很难：像他这样的人大多会失败，只有少数能做到（成功率 20%）')
+  await expect(pushed).toContainText('很难：像你这样的人大多会失败，只有少数能做到（成功率 20%）')
+  await expect(pushed.locator('.push')).toHaveText(/（成功率 20%） (成功|失败)$/)
   await expect(pushed).not.toContainText('基础')
   await expect(pushed).not.toContainText('修正')
-  await expect(pushed).toContainText('他在考场上拼尽了全力。')
+  await expect(pushed).toContainText('你在考场上拼尽了全力。')
   await expect(page.getByText(/进行中：/)).toHaveCount(0)
 
   // 提交后继续自动播放：10、11 岁，12 岁死亡 → 总结
@@ -103,8 +104,8 @@ test('多年目标：进行中显示目标，不显示成功率；到 11 岁见�
   await input.fill('考上清华')
   await input.press('Enter')
   await expect(entries(page)).toHaveCount(10)
-  await expect(entries(page).nth(9)).toContainText('你推了一把：「考上清华」——这是一个长期目标')
-  await expect(entries(page).nth(9)).toContainText('他开始每天刷题。')
+  await expect(entries(page).nth(9)).toContainText('你定下长期目标「考上清华」')
+  await expect(entries(page).nth(9)).toContainText('你开始每天刷题。')
   await expect(entries(page).nth(9)).not.toContainText('成功率')
   await expect(page.getByText('进行中：考上清华')).toBeVisible()
 
@@ -114,8 +115,8 @@ test('多年目标：进行中显示目标，不显示成功率；到 11 岁见�
   await expect(page.getByText('进行中：考上清华')).toBeVisible()
   await page.clock.runFor(7100)
   await expect(entries(page)).toHaveCount(12)
-  await expect(entries(page).nth(11)).toContainText('长期目标「考上清华」见分晓——很难')
-  await expect(entries(page).nth(11)).toContainText('他在考场上拼尽了全力。')
+  await expect(entries(page).nth(11).locator('.push')).toHaveText(/长期目标「考上清华」见分晓——很难：像你这样的人.*（成功率 20%） (做到了|没做到)$/)
+  await expect(entries(page).nth(11)).toContainText('你在考场上拼尽了全力。')
   await expect(page.getByText(/进行中：/)).toHaveCount(0)
 
   await page.clock.runFor(7100)

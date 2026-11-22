@@ -38,16 +38,20 @@ describe('人生总结', () => {
     expect(pushLine(goal({ status: 'ongoing', p: undefined, success: undefined }))).toBe('12 岁起 考清华（未见分晓）')
   })
 
-  it('展示成功把握：等级、描述和成功率；人称由出生那条经历决定', () => {
-    expect(levelText(push({ p: 0.3, level: 2 }), '她')).toBe('很难：像她这样的人大多会失败，只有少数能做到（成功率 30%）')
-    const girl = { ...makeLife(catalog, { lastAge: 1, history: [{ age: 0, lines: ['你出生了，是个女孩。'], source: 'catalog', talents: [] }] }), ended: false }
-    expect(lifeView(catalog, girl).pronoun).toBe('她')
-    expect(lifeView(catalog, makeLife(catalog, { lastAge: 1, history: [{ age: 0, lines: ['你出生了，是个男孩。'], source: 'catalog', talents: [] }] })).pronoun).toBe('他')
+  it('展示成功把握：等级说明直接称主角为“你”', () => {
+    expect(levelText(push({ p: 0.3, level: 2 }))).toBe('很难：像你这样的人大多会失败，只有少数能做到（成功率 30%）')
+  })
+
+  it('打开已有存档时不改写过去的第三人称经历', () => {
+    const past = { age: 1, lines: ['他在院子里玩。'], source: 'llm' as const, talents: [] }
+    const life = makeLife(catalog, { lastAge: 1, history: [past] })
+    expect(lifeView(catalog, life).history).toEqual([past])
   })
 
   it('人生结束时仍在进行的目标，总结的事实里记为未见分晓', async () => {
     const writer = fakeWriter('称号\n\n总结。')
     await writeSummary({ catalog, writer }, { ...ended(), pushes: [push({ age: 12, text: '考清华', kind: 'goal', status: 'ongoing', p: undefined, success: undefined })] })
+    expect(writer.requests[0]?.system).toMatch(/第二人称.*“你”/)
     expect(writer.requests[0]?.user).toContain('12 岁起 考清华（未见分晓）')
   })
 

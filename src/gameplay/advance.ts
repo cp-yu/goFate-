@@ -143,12 +143,12 @@ async function idleYear(round: Round): Promise<void> {
     if (noul(answers, 'gone') >= GOAL_GONE_THRESHOLD) return abandonGoal(round, goal)
   }
 
-  // 合格的候选：填充事件上一年出现过，今年就不能再出现
+  // 合格的候选：有合格剧情池或上一年是填充事件时，排除填充
   const lastFiller = life.history.at(-1)?.filler === true
+  const poolOk = poolHere.filter((_, index) => noul(answers, `q${index}`) >= PLAUSIBLE_THRESHOLD)
   const catalogOk = candidates
     .map((candidate, index) => ({ ...candidate, plausible: noul(answers, `p${index}`) }))
-    .filter((item) => item.plausible >= PLAUSIBLE_THRESHOLD && !(lastFiller && FILLER_IDS.has(item.id)))
-  const poolOk = poolHere.filter((_, index) => noul(answers, `q${index}`) >= PLAUSIBLE_THRESHOLD)
+    .filter((item) => item.plausible >= PLAUSIBLE_THRESHOLD && !((lastFiller || poolOk.length > 0) && FILLER_IDS.has(item.id)))
 
   const llm = () => writeLlm(round, situation.idle(age, life.goal)).then(() => undefined)
   const takeCatalog = () => adoptCatalog(round, pickWeighted(rngFor(life.seed, age, 'pick'), catalogOk.map((item) => [item.id, item.weight] as [number, number])) as number)

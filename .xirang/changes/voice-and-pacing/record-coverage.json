@@ -1,0 +1,335 @@
+{
+  "schemaVersion": 1,
+  "filename": "voice-and-pacing.md",
+  "sourceVersion": "64165741bc847b5dc602cfa453db61c843f9f538f6e22e799565b397c99099a9",
+  "targetFingerprint": "0020f193bb7ac193ceaae8499bc2db5417829eee2fd164cf6a73b79629f5bf40",
+  "recordedAt": "2026-11-22T07:01:53.557Z",
+  "entries": [
+    {
+      "identity": "second-person",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "所有当年事件称主角为你",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "1. 以角色状态、全部经历、进行中的多年目标，以及（推一把时的）玩家原文和已定的成败为输入，通过撰写接口边生成边返回一段事件文字。叙述主角时用第二人称“你”。有已定的成败时，文字 SHALL 体现它，MUST NOT 改变它。生活方向只写这一步是否迈出，不把整段生活写成已完成；今年能揭晓的明确结果则写是否达到，不以开始尝试代替结果。"
+        },
+        {
+          "detail": "后续事件同一视角",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "一批 6 个事件：正面 3 个、负面 3 个。在年龄 A 这一轮之后生成的一批，覆盖 A+1～A+3 这 3 年；每个事件带最早、最晚适用年龄，都在这 3 年之内。文字由叙事撰写写出，以“你”称呼主角。生活方向在推的当年已判起步成败，后续事件承接实际经历，不把这次起步再写成待揭晓的多年目标。"
+        },
+        {
+          "detail": "结局总结沿用第二人称",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "通过撰写接口边生成边显示：一个人生称号，加上以“你”称呼主角的 100～200 字人生总结，重点提到玩家推过的几次及其结果；一次都没推过时，概括这一生。"
+        },
+        {
+          "detail": "不按女孩等字样推代词",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "推一把说明用“你”称呼主角，不按出生事件是否含“女孩”选择代词。当年见分晓时 SHALL 先显示等级说明与成功率，再显示“成功／失败”；不显示属性、性格等组成。"
+        },
+        {
+          "detail": "等级说明使用像你这样的人",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "显示等级与成功率"
+          },
+          "quote": "页面显示“很难：像你这样的人大多会失败，只有少数能做到（成功率 30%）”和“失败”，不显示属性或性格的加减"
+        },
+        {
+          "detail": "判断标准不必改为第二人称",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "P = Σ（各等级的概率 × 代表值），限定在 2%～98%。展示用的等级取概率最高的一档，以“你”称呼主角；以上判断问题与等级标准仅用于内部判断，可以使用第三人称。"
+        }
+      ]
+    },
+    {
+      "identity": "filler-rate",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "剧情池合格且库中无合格非填充时直选剧情池",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "4. 有合格剧情池事件时，不抽填充：事件库没有合格非填充事件就直接抽剧情池；若有，两边各以 50% 概率被选中。抽剧情池时等权，抽事件库时只在合格非填充事件中按该年龄的权重抽。"
+        },
+        {
+          "detail": "都有真实候选时各半，库只按非填充权重抽",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "4. 有合格剧情池事件时，不抽填充：事件库没有合格非填充事件就直接抽剧情池；若有，两边各以 50% 概率被选中。抽剧情池时等权，抽事件库时只在合格非填充事件中按该年龄的权重抽。"
+        },
+        {
+          "detail": "没有合格池时保留原规则和权重，第一次推前不变",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "5. 没有合格剧情池事件时（包括从未推过一把），沿用事件库规则。有合格非填充事件，按原权重在合格且未排除的候选中抽；只剩可抽的填充事件时，50% 按权重抽填充、50% 由叙事撰写当场写；两边都无可抽候选时直接当场写。"
+        },
+        {
+          "detail": "填充不得连续两年",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "3. 上一年发生过填充事件时，先排除本年的所有填充事件（名单由事件库规定）。"
+        },
+        {
+          "detail": "仅余可抽填充时各半",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "5. 没有合格剧情池事件时（包括从未推过一把），沿用事件库规则。有合格非填充事件，按原权重在合格且未排除的候选中抽；只剩可抽的填充事件时，50% 按权重抽填充、50% 由叙事撰写当场写；两边都无可抽候选时直接当场写。"
+        },
+        {
+          "detail": "都无候选时当场写",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "5. 没有合格剧情池事件时（包括从未推过一把），沿用事件库规则。有合格非填充事件，按原权重在合格且未排除的候选中抽；只剩可抽的填充事件时，50% 按权重抽填充、50% 由叙事撰写当场写；两边都无可抽候选时直接当场写。"
+        }
+      ]
+    },
+    {
+      "identity": "goal-display",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "起始文字与进行中标识，不提前显示把握",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "新建多年目标当年显示“你定下长期目标「<目标>」”；目标进行中显示“进行中：<目标>”，不显示到期年龄或成功把握。见分晓时指明目标，先显示结合目标期间经历重新判断的等级、成功率，再显示“做到了／没做到”。"
+        },
+        {
+          "detail": "见分晓重估后依次给等级、概率、结果",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "新建多年目标当年显示“你定下长期目标「<目标>」”；目标进行中显示“进行中：<目标>”，不显示到期年龄或成功把握。见分晓时指明目标，先显示结合目标期间经历重新判断的等级、成功率，再显示“做到了／没做到”。"
+        },
+        {
+          "detail": "30% 很难的完整成功示例和失败结果词",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "进行中的目标"
+          },
+          "quote": "当年显示“你定下长期目标「考上清华」”；进行中显示“进行中：考上清华”，不显示到期年龄或成功率。见分晓时若等级为很难、成功率 30%、结果成功，显示“长期目标「考上清华」见分晓——很难：像你这样的人大多会失败，只有少数能做到（成功率 30%）做到了”；若失败，结果词为“没做到”"
+        }
+      ]
+    },
+    {
+      "identity": "goal-timing",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "没推年份门槛 0.7，达到即见分晓",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "| 见分晓 ≥ 0.7（不论过期概率） | 见分晓 |"
+        },
+        {
+          "detail": "10 年上限兜底与推一把顺延",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "开始年龄为 A 的目标，到 A + 10 岁仍未见分晓，就在这一年强制见分晓，结果可以只是目标的一部分；这一年推了一把时，顺延到下一个没推的年份。"
+        }
+      ]
+    },
+    {
+      "identity": "goal-kind",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "有明确终点且仍需多年，包括成为职业运动员和攒够一百万买房",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次判断请求里问成功把握和类型，不为区分裁定对象增加请求。结合玩家原话、当前年龄和处境：只有说出了明确终点，且还需多年才知道能否达到，才是多年目标（如成为职业运动员、攒够一百万买房）。今年能知道结果的具体事情，以及可以在今年开始的尝试、发展方向或生活选择（如搬去乡下、转行、开始创业），都按当年见分晓处理。"
+        },
+        {
+          "detail": "搬去乡下、转行、创业按起步处理",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次判断请求里问成功把握和类型，不为区分裁定对象增加请求。结合玩家原话、当前年龄和处境：只有说出了明确终点，且还需多年才知道能否达到，才是多年目标（如成为职业运动员、攒够一百万买房）。今年能知道结果的具体事情，以及可以在今年开始的尝试、发展方向或生活选择（如搬去乡下、转行、开始创业），都按当年见分晓处理。"
+        },
+        {
+          "detail": "原话“正式退休，全球旅行。”",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "生活方向的成败只判当年起步"
+          },
+          "quote": "66 岁推「正式退休，全球旅行。」"
+        },
+        {
+          "detail": "当年判定是否出发、失败可因钱不够，不会在 76 岁再判",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "生活方向的成败只判当年起步"
+          },
+          "quote": "当年打分并掷骰；成功是办好退休、出发旅行，失败可以是积蓄不足未能出发。这次推一把没有待定的多年结果，76 岁不再为它掷骰。"
+        },
+        {
+          "detail": "原话“尝试展现自己的运动天赋，往体育事业发展。”",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "生活方向的成败只判当年起步"
+          },
+          "quote": "13 岁推「尝试展现自己的运动天赋，往体育事业发展。」"
+        },
+        {
+          "detail": "与成为职业运动员的明确终点区分",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "生活方向的成败只判当年起步"
+          },
+          "quote": "当年决定能否开始付诸行动，而非等多年后再判；若原话是「成为职业运动员」，且还要多年训练才知道结果，则建立多年目标。"
+        },
+        {
+          "detail": "后续事件承接当年结果",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "一批 6 个事件：正面 3 个、负面 3 个。在年龄 A 这一轮之后生成的一批，覆盖 A+1～A+3 这 3 年；每个事件带最早、最晚适用年龄，都在这 3 年之内。文字由叙事撰写写出，以“你”称呼主角。生活方向在推的当年已判起步成败，后续事件承接实际经历，不把这次起步再写成待揭晓的多年目标。"
+        }
+      ]
+    },
+    {
+      "identity": "kind-near-term-endpoint",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "分类考虑原话、年龄、处境和距离终点的时间",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次判断请求里问成功把握和类型，不为区分裁定对象增加请求。结合玩家原话、当前年龄和处境：只有说出了明确终点，且还需多年才知道能否达到，才是多年目标（如成为职业运动员、攒够一百万买房）。今年能知道结果的具体事情，以及可以在今年开始的尝试、发展方向或生活选择（如搬去乡下、转行、开始创业），都按当年见分晓处理。"
+        },
+        {
+          "detail": "9 岁考清华是多年目标",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一终点在不同年龄"
+          },
+          "quote": "9 岁推「考上清华」，还需多年才参加高考"
+        },
+        {
+          "detail": "高三今年能出结果，按当年见分晓",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一终点在不同年龄"
+          },
+          "quote": "建立多年目标；换成 17 岁高三、今年就会知道结果，则按当年见分晓，成功指被清华录取，不是报名或参加考试。"
+        },
+        {
+          "detail": "当年能考并知道结果的公务员示例",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一终点在不同年龄"
+          },
+          "quote": "20 岁推「考上公务员」，按处境今年能考且能知道结果"
+        },
+        {
+          "detail": "公务员案例的判定",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一终点在不同年龄"
+          },
+          "quote": "按当年见分晓。"
+        }
+      ]
+    },
+    {
+      "identity": "first-step-scope",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "分类与打分仍同一次请求",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次判断请求里问成功把握和类型，不为区分裁定对象增加请求。结合玩家原话、当前年龄和处境：只有说出了明确终点，且还需多年才知道能否达到，才是多年目标（如成为职业运动员、攒够一百万买房）。今年能知道结果的具体事情，以及可以在今年开始的尝试、发展方向或生活选择（如搬去乡下、转行、开始创业），都按当年见分晓处理。"
+        },
+        {
+          "detail": "七档期望和原概率范围不变",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "P = Σ（各等级的概率 × 代表值），限定在 2%～98%。展示用的等级取概率最高的一档，以“你”称呼主角；以上判断问题与等级标准仅用于内部判断，可以使用第三人称。"
+        },
+        {
+          "detail": "两个分支的打分对象与裁定保持一致",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "当年见分晓：对生活方向，打分与骰子裁定的是今年能否迈出第一步；对今年就能见分晓的明确终点，裁定的是能否达到终点，而非能否尝试。叙事撰写按同一对象写出已定的成败。生活方向不登记为多年目标，之后剧情池可接着写，不再为这次推一把裁定成败。进行中的多年目标不受影响。"
+        },
+        {
+          "detail": "只写出发而非当年完成全球旅行，失败则没能起步",
+          "location": {
+            "element": "story.writing",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "当年叙事兑现的是骰子裁定的结果"
+          },
+          "quote": "写你办好退休、踏上旅途，不写你这一年已完成全球旅行；若失败，写今年没能迈出这一步。"
+        },
+        {
+          "detail": "高三成功须写录取，不能只写尝试",
+          "location": {
+            "element": "story.writing",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "当年叙事兑现的是骰子裁定的结果"
+          },
+          "quote": "写你被清华录取，只写你报了名或参加了考试不能算兑现这个结果。"
+        }
+      ]
+    }
+  ]
+}

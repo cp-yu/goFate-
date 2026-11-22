@@ -30,7 +30,7 @@ export function summaryOf(life: LifeRecord): SummaryView {
   return { score, grade: gradeOf(score), ...life.summary }
 }
 
-const SYSTEM = '你是一款中文人生模拟游戏的旁白，现在为一个刚刚结束的人生写结语。第一行只写一个人生称号（不超过 12 个字，不加书名号和标点）；空一行后写 100～200 字的人生总结，重点提到玩家推过的几次及其结果（没有推过就概括这一生）。只输出这两部分，不要其他说明。'
+const SYSTEM = '你是一款中文人生模拟游戏的旁白，现在为一个刚刚结束的人生写结语。第一行只写一个人生称号（不超过 12 个字，不加书名号和标点）；空一行后写 100～200 字的人生总结，用第二人称“你”称呼主角，即使已有经历使用第三人称。重点提到玩家推过的几次及其结果（没有推过就概括这一生）。只输出这两部分，不要其他说明。'
 
 export function parseSummary(raw: string): { title: string; text: string } {
   const lines = raw.trim().split('\n')

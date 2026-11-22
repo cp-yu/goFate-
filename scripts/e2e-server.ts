@@ -63,7 +63,7 @@ const writer: SafeWriter = {
       summaryFailedOnce = true
       throw new CallFailedError('LLM 超时', 3)
     }
-    const text = summary ? '屡败屡战的复读之王\n\n他的一生平淡而倔强。' : request.user.includes('长期目标') && !request.user.includes('已经确定的结果') ? '他开始每天刷题。' : request.user.includes('已经确定的结果') ? '他在考场上拼尽了全力。' : '他在院子里发呆。'
+    const text = summary ? '屡败屡战的复读之王\n\n你的一生平淡而倔强。' : request.user.includes('长期目标') && !request.user.includes('已经确定的结果') ? '你开始每天刷题。' : request.user.includes('已经确定的结果') ? '你在考场上拼尽了全力。' : '你在院子里发呆。'
     for (const ch of text) {
       onChunk(ch)
       await sleep(20)

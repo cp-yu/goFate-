@@ -17,7 +17,6 @@ export function lifeView(catalog: Catalog, life: LifeRecord): LifeView {
     history: life.history,
     pushes: life.pushes,
     goal: life.goal,
-    pronoun: life.history[0]?.lines.some((line) => line.includes('女孩')) ? '她' : '他',
     ended: life.ended,
     endReason: life.endReason,
     summary: life.ended ? summaryOf(life) : undefined
