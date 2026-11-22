@@ -16,8 +16,8 @@ const deps = (catalog: ReturnType<typeof makeCatalog>, judge: JudgePort = script
 describe('没推的年份：合理并符合走向', () => {
   const catalog = makeCatalog({ 1: { text: '甲' }, 2: { text: '乙' }, 3: { text: '丙' }, 4: { text: '丁' } }, { 10: [[[1, 1], [2, 1], [3, 1], [4, 1]]] })
 
-  it('合格线 0.7：0.72 入选、0.69 不入选；有合格事件时整年不调用 LLM', async () => {
-    const p: Record<string, number> = { p0: 0.72, p1: 0.69, p2: 0.1, p3: 0.1 }
+  it.each([0.70, 0.72])('合格线 0.7：%f 入选、0.69 不入选；有合格事件时不调用 LLM', async (plausible) => {
+    const p: Record<string, number> = { p0: plausible, p1: 0.69, p2: 0.1, p3: 0.1 }
     for (const seed of seeds) {
       const { entry: year } = await advanceLife(deps(catalog, scripted({ plausible: (id) => p[id] ?? 0 }), noWriter), makeLife(catalog, { lastAge: 9, seed }), undefined)
       expect(year.lines).toEqual(['甲'])
@@ -122,6 +122,13 @@ describe('填充事件', () => {
     expect(heavier / filled.length).toBeLessThan(0.9)
   })
 
+  it('只剩填充时，固定种子在 50% 两侧分别抽填充和当场写', async () => {
+    const advance = (seed: string) => advanceLife(deps(onlyFiller), makeLife(onlyFiller, { lastAge: 9, seed }), undefined)
+    // 填充骰分别为 0.49976、0.50041，不只是检验两个分支大约各半。
+    expect((await advance('0000000000000283')).entry).toMatchObject({ source: 'catalog', filler: true })
+    expect((await advance('000000000000033c')).entry.source).toBe('llm')
+  })
+
   it('上一年不是填充事件、还有非填充的合格事件：填充事件照常按权重参与抽取', async () => {
     const years = await Promise.all(sampleSeeds.map(async (seed) => (await advanceLife(deps(filler, scripted(), noWriter), makeLife(filler, { lastAge: 9, seed, history: [entry(9, '你升职了。')] }), undefined)).entry))
     expect(years.every((year) => year.source === 'catalog')).toBe(true)
@@ -177,6 +184,9 @@ describe('事件库与剧情池两个来源', () => {
     const advance = (seed: string) => advanceLife(deps(catalog, judge, noWriter), life(seed), undefined)
     expect((await advance('0000000000000001')).entry).toMatchObject({ source: 'catalog', lines: ['甲'] })
     expect((await advance('0000000000000065')).entry).toMatchObject({ source: 'pool', lines: [injury.text] })
+    // 来源骰分别为 0.49999、0.50005，保护 50% 的分界。
+    expect((await advance('0000000000000feb')).entry).toMatchObject({ source: 'catalog', lines: ['甲'] })
+    expect((await advance('000000000000009f')).entry).toMatchObject({ source: 'pool', lines: [injury.text] })
   })
 
   it('只有剧情池一边有合格事件：用剧情池；只有事件库一边有：用事件库，剧情池保持不变', async () => {

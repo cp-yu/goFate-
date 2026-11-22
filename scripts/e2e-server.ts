@@ -82,7 +82,10 @@ export async function startE2EServer() {
   // 一个旧版本的存档，用来检查旧存档的提示
   await writeFile(join(dir, `${'b'.repeat(24)}.json`), JSON.stringify({ version: 1, id: 'b'.repeat(24), fate: null }))
   // 两个马上到 9 岁的人生，9 岁和 11 岁的 20% 骰分别落在成功和失败区间。
-  for (const [id, seed] of [['c'.repeat(24), '0000000000000013'], ['d'.repeat(24), '0000000000000000']]) {
+  for (const [id, seed, birth] of [
+    ['c'.repeat(24), '0000000000000013', '你出生了，是个女孩。'],
+    ['d'.repeat(24), '0000000000000000', '你出生了，是个男孩。']
+  ]) {
     const allocation = { charm: 5, intelligence: 5, strength: 5, money: 5 }
     const traits = { ambition: 0, adventure: 0, loyalty: 0, discipline: 0, rebellion: 0 }
     const state = newState({ ...allocation, spirit: 5 }, [])
@@ -90,7 +93,7 @@ export async function startE2EServer() {
     await store.create({
       version: LIFE_VERSION, id, seed, createdAt: '2026-01-01T00:00:00.000Z',
       start: { picked: [], talents: [], allocation, traits, traitCap: 0 }, state,
-      history: [{ age: 8, lines: ['你每天练习数学。'], source: 'catalog', talents: [] }],
+      history: [{ age: 0, lines: [birth], source: 'catalog', talents: [] }],
       pushes: [], goal: null, pool: [], ended: false
     })
   }

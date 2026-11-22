@@ -107,13 +107,14 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page)).toHaveCount(13)
 })
 
-for (const { id, now, goal, mark } of [
-  { id: 'c'.repeat(24), now: '成功', goal: '做到了', mark: '✓' },
-  { id: 'd'.repeat(24), now: '失败', goal: '没做到', mark: '✗' }
+for (const { id, birth, now, goal, mark } of [
+  { id: 'c'.repeat(24), birth: '女孩', now: '成功', goal: '做到了', mark: '✓' },
+  { id: 'd'.repeat(24), birth: '男孩', now: '失败', goal: '没做到', mark: '✗' }
 ]) {
   test(`当年推一把：确定显示「${now}」，不建立多年目标`, async ({ page }) => {
     await page.clock.install()
     await page.goto(`/life/${id}`)
+    await expect(entries(page).first()).toContainText(`你出生了，是个${birth}。`)
     await page.getByRole('button', { name: '切换为手动' }).click()
     const input = page.getByLabel('推一把')
     await input.fill('赢得校内短跑比赛')
@@ -127,6 +128,7 @@ for (const { id, now, goal, mark } of [
   test(`多年目标：进行中不显示把握和期限，见分晓时显示「${goal}」`, async ({ page }) => {
     await page.clock.install()
     await page.goto(`/life/${id}`)
+    await expect(entries(page).first()).toContainText(`你出生了，是个${birth}。`)
     await page.getByRole('button', { name: '切换为手动' }).click()
     const input = page.getByLabel('推一把')
     await input.fill('考上清华')
