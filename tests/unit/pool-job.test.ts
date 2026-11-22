@@ -1,8 +1,11 @@
-import { mkdtemp, writeFile } from 'node:fs/promises'
+import { once } from 'node:events'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { setImmediate } from 'node:timers/promises'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { CallFailedError } from '../../src/foundation/failure.ts'
 import { createLifeStore } from '../../src/foundation/save.ts'
 import type { SafeWriter } from '../../src/foundation/writer.ts'
@@ -10,9 +13,6 @@ import { LIFE_VERSION, type LifeRecord } from '../../src/gameplay/model.ts'
 import { createApp } from '../../src/server/app.ts'
 import type { LifeView, StreamEvent } from '../../src/shared/types.ts'
 import { level, makeCatalog, makeLife, scripted, type Script } from './helpers.ts'
-
-const servers: { close(): void }[] = []
-afterEach(() => servers.splice(0).forEach((server) => server.close()))
 
 const batch = (count = 6) => JSON.stringify(Array.from({ length: count }, (_, i) => ({ text: `后续事件${i}`, positive: i < 3, from: 10, to: 12 })))
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -40,16 +40,46 @@ function poolWriter(options: { pool?: () => Promise<string> } = {}) {
   return { writer, state }
 }
 
-async function setup(writer: SafeWriter, poolWaitMs?: number, script?: Script) {
+async function setup(writer: SafeWriter, { poolWaitMs, script, releasePool }: {
+  poolWaitMs?: number
+  script?: Script
+  releasePool?: () => void
+} = {}) {
   const catalog = makeCatalog({ 1: { text: '平安度过的一年。' } }, Object.fromEntries(Array.from({ length: 6 }, (_, i) => [8 + i, [[[1, 1]]]])))
   const dir = await mkdtemp(join(tmpdir(), 'gofate-pool-'))
-  const store = createLifeStore<LifeRecord>(dir, LIFE_VERSION)
+  const pending = new Set<Promise<unknown>>()
+  const requests = new Set<Promise<unknown>>()
+  function track<T>(operation: Promise<T>, tasks = pending): Promise<T> {
+    tasks.add(operation)
+    const finished = () => { tasks.delete(operation) }
+    void operation.then(finished, finished)
+    return operation
+  }
+  let server: Server | undefined
+  onTestFinished(async () => {
+    // 断言失败时也先放行门控，等在途推进结束再关闭 HTTP。
+    releasePool?.()
+    await Promise.allSettled(requests)
+    if (server?.listening) await server[Symbol.asyncDispose]()
+    // 关闭 HTTP 不会等后台任务；文件操作之间的微任务可能发起下一次读写。
+    do {
+      await Promise.allSettled(pending)
+      await setImmediate()
+    } while (pending.size > 0)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  const disk = createLifeStore<LifeRecord>(dir, LIFE_VERSION)
+  const store: typeof disk = {
+    create: (record) => track(disk.create(record)),
+    get: (id) => track(disk.get(id)),
+    put: (record) => track(disk.put(record))
+  }
   const life = makeLife(catalog, { lastAge: 8, seed: '0'.repeat(16) })
   await store.create(life)
   const judge = scripted(script)
-  const server = createApp({ catalog, judge, writer, store, poolWaitMs })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  servers.push(server)
+  server = createApp({ catalog, judge, writer: { write: (request, handlers) => track(writer.write(request, handlers)) }, store, poolWaitMs })
+  await once(server.listen(0, '127.0.0.1'), 'listening')
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const advance = async (text?: string) => {
     const response = await fetch(`${base}/api/lives/${life.id}/advance`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })
@@ -57,7 +87,7 @@ async function setup(writer: SafeWriter, poolWaitMs?: number, script?: Script) {
     const events = body.split('\n\n').filter(Boolean).map((chunk) => JSON.parse(chunk.replace(/^data: /, '')) as StreamEvent)
     return { status: response.status, events }
   }
-  return { store, id: life.id, judge, advance, dir, base }
+  return { store, id: life.id, judge, advance: (text?: string) => track(advance(text), requests), dir, base }
 }
 
 describe('后台生成剧情池', () => {
@@ -87,7 +117,7 @@ describe('后台生成剧情池', () => {
         return event
       }
     }
-    const t = await setup(writer, undefined, { score: level(success ? 6 : 0), plausible: (id) => id.startsWith('q') ? 0.9 : 0.1 })
+    const t = await setup(writer, { script: { score: level(success ? 6 : 0), plausible: (id) => id.startsWith('q') ? 0.9 : 0.1 } })
     const pushed = await t.advance(wish)
     expect(pushed.events.at(-1)).toMatchObject({ type: 'done', entry: { push: { text: wish, kind: 'now', status: 'done', success } }, life: { goal: null } })
     const next = await t.advance()
@@ -102,10 +132,11 @@ describe('后台生成剧情池', () => {
     let release: () => void = () => {}
     const gate = new Promise<void>((resolve) => (release = resolve))
     const { writer } = poolWriter({ pool: async () => (await gate, batch()) })
-    const t = await setup(writer)
+    const t = await setup(writer, { releasePool: release })
     await t.advance('练电竞')
     let finished = false
-    const next = t.advance().then((result) => ((finished = true), result))
+    const next = t.advance()
+    void next.then(() => { finished = true }, () => {})
     await sleep(40)
     expect(finished).toBe(false)
     release()
@@ -118,7 +149,7 @@ describe('后台生成剧情池', () => {
     let release: () => void = () => {}
     const gate = new Promise<void>((resolve) => (release = resolve))
     const { writer } = poolWriter({ pool: async () => (await gate, batch()) })
-    const t = await setup(writer, 40)
+    const t = await setup(writer, { poolWaitMs: 40, releasePool: release })
     await t.advance('练电竞')
     const started = Date.now()
     const next = await t.advance()
