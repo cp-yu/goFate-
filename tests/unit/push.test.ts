@@ -40,6 +40,20 @@ describe('推一把那一年的判断', () => {
     expect(judged.p).toBeCloseTo(0.185, 10)
   })
 
+  it('分类题原样发送真实服务已验证的 v5 规则，包括起步与多年终点的区别', async () => {
+    const judge = scripted()
+    const life = makeLife(catalog, { lastAge: 65 })
+    await judgePush({ catalog, judge }, life, state(life), '正式退休，全球旅行。')
+    expect(judge.calls[0]?.questions.kind).toEqual({
+      type: 'choice',
+      instructions: '玩家希望这个人：「正式退休，全球旅行。」。看玩家的原话，并结合他现在的年龄和处境：如果原话说出了一个明确的终点，而且以他现在的情况还要再经过多年才能知道有没有达到（比如还要读很多年书才考的学校、要多年训练才能当上的职业、要多年积攒的钱数、要多年拼搏才拿得到的奖），就是多年目标；如果今年就能做成、今年就能知道结果，或者只是要去做、去尝试、去开始、往某个方向发展、换一种生活，就是当年见分晓——今年就能迈出第一步，这一步能不能迈出就是今年的结果。',
+      options: {
+        now: '当年见分晓：今年就能有结果，或者今年就能迈出第一步、之后持续下去',
+        goal: '多年目标：有一个明确的终点，以他现在的情况要经过多年才能知道最终有没有达到'
+      }
+    })
+  })
+
   it('判为多年目标；选项缺失或异常时按当年见分晓处理', async () => {
     const life = makeLife(catalog, { lastAge: 11 })
     expect((await judgePush({ catalog, judge: scripted({ kind: 'goal' }) }, life, state(life), '考上清华')).kind).toBe('goal')

@@ -1,4 +1,16 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
+import { startE2EServer } from '../../scripts/e2e-server.ts'
+
+const test = base.extend({
+  baseURL: async ({}, use) => {
+    const server = await startE2EServer()
+    try {
+      await use(server.url)
+    } finally {
+      await server.close()
+    }
+  }
+})
 
 const entries = (page: Page) => page.getByRole('list', { name: '人生经历' }).locator('.entry')
 /** 文字还在边生成边显示时（live），这一年的计时还没有开始 */
@@ -95,11 +107,24 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page)).toHaveCount(13)
 })
 
-for (const { id, result, mark } of [
-  { id: 'c'.repeat(24), result: '做到了', mark: '✓' },
-  { id: 'd'.repeat(24), result: '没做到', mark: '✗' }
+for (const { id, now, goal, mark } of [
+  { id: 'c'.repeat(24), now: '成功', goal: '做到了', mark: '✓' },
+  { id: 'd'.repeat(24), now: '失败', goal: '没做到', mark: '✗' }
 ]) {
-  test(`多年目标：进行中不显示把握和期限，见分晓时显示「${result}」`, async ({ page }) => {
+  test(`当年推一把：确定显示「${now}」，不建立多年目标`, async ({ page }) => {
+    await page.clock.install()
+    await page.goto(`/life/${id}`)
+    await page.getByRole('button', { name: '切换为手动' }).click()
+    const input = page.getByLabel('推一把')
+    await input.fill('赢得校内短跑比赛')
+    await input.press('Enter')
+    await expect(entries(page).last().locator('.push')).toHaveText(`你推了一把：「赢得校内短跑比赛」——很难：像你这样的人大多会失败，只有少数能做到（成功率 20%） ${now}`)
+    await expect(page.getByRole('complementary')).not.toContainText('进行中')
+    await page.getByRole('button', { name: '下一年', exact: true }).click()
+    await expect(entries(page).last().locator('.age')).toHaveText('10 岁')
+  })
+
+  test(`多年目标：进行中不显示把握和期限，见分晓时显示「${goal}」`, async ({ page }) => {
     await page.clock.install()
     await page.goto(`/life/${id}`)
     await page.getByRole('button', { name: '切换为手动' }).click()
@@ -122,12 +147,13 @@ for (const { id, result, mark } of [
     await expect(sidebar).not.toContainText(/成功率|把握|到期/)
     await next.click()
     await expect(log).toHaveCount(4)
-    await expect(log.last().locator('.push')).toHaveText(`长期目标「考上清华」见分晓——很难：像你这样的人大多会失败，只有少数能做到（成功率 20%） ${result}`)
+    await expect(log.last().locator('.push')).toHaveText(`长期目标「考上清华」见分晓——很难：像你这样的人大多会失败，只有少数能做到（成功率 20%） ${goal}`)
     await expect(log.last()).toContainText('你在考场上拼尽了全力。')
     await expect(ongoing).toHaveCount(0)
 
     await next.click()
     await expect(page.getByText(`9～11 岁 考上清华（20%）${mark}`, { exact: true })).toBeVisible()
+    await expect(page.getByTestId('title')).toHaveText('屡败屡战的复读之王')
   })
 }
 
