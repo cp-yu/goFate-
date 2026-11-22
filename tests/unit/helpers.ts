@@ -1,10 +1,13 @@
 import type { Answer, JudgePort, Question } from '../../src/foundation/judge.ts'
 import type { SafeWriter, WriteRequest } from '../../src/foundation/writer.ts'
 import { changeProps, newState, parseCatalog, type Catalog, type RemakeEvent, type RemakeTalent } from '../../src/gameplay/catalog.ts'
-import { LIFE_VERSION, type LifeRecord } from '../../src/gameplay/model.ts'
-import type { Traits } from '../../src/shared/types.ts'
+import { LIFE_VERSION, type LifeRecord, type PoolEvent } from '../../src/gameplay/model.ts'
+import { ATTRS, type Entry, type PushRecord, type Traits } from '../../src/shared/types.ts'
 
 export const noul = (p: number): Answer => ({ type: 'noul', p })
+export const score = (levels: number[]): Answer => ({ type: 'score', probabilities: Object.fromEntries(levels.map((p, i) => [String(i), p])) })
+/** 打分题全部落在第 index 级（0～6） */
+export const level = (index: number): Answer => score(Array.from({ length: 7 }, (_, i) => (i === index ? 1 : 0)))
 export const choice = (value: string): Answer => ({ type: 'choice', choice: value, probabilities: { [value]: 1 } })
 
 /** 用简单描述搭一个小事件库：events 的 text 之外字段可选，ages 为按优先级分层的 [事件 id, 权重]。 */
@@ -19,7 +22,19 @@ export function makeCatalog(events: Record<number, Partial<RemakeEvent> & { text
 export const ZERO_TRAITS: Traits = { ambition: 0, adventure: 0, loyalty: 0, discipline: 0, rebellion: 0 }
 
 /** 直接搭一局人生：lastAge 是上一轮已经过完的年龄（-1 表示还没开始）。 */
-export function makeLife(catalog: Catalog, options: { lastAge?: number; traits?: Partial<Traits>; props?: Partial<Record<'charm' | 'intelligence' | 'strength' | 'money' | 'spirit', number>>; seed?: string } = {}): LifeRecord {
+export function makeLife(
+  catalog: Catalog,
+  options: {
+    lastAge?: number
+    traits?: Partial<Traits>
+    props?: Partial<Record<'charm' | 'intelligence' | 'strength' | 'money' | 'spirit', number>>
+    seed?: string
+    goal?: { text: string; age: number }
+    pool?: PoolEvent[]
+    pushes?: PushRecord[]
+    history?: Entry[]
+  } = {}
+): LifeRecord {
   const props = { charm: 5, intelligence: 5, strength: 5, money: 5, spirit: 5, ...options.props }
   const state = newState(props, [])
   changeProps(state, { age: (options.lastAge ?? -1) + 1 })
@@ -30,9 +45,10 @@ export function makeLife(catalog: Catalog, options: { lastAge?: number; traits?:
     createdAt: '2026-01-01T00:00:00.000Z',
     start: { picked: [], talents: [], allocation: { charm: 5, intelligence: 5, strength: 5, money: 5 }, traits: { ...ZERO_TRAITS, ...options.traits }, traitCap: 0 },
     state,
-    history: [],
-    pushes: [],
-    fate: null,
+    history: options.history ?? [],
+    pushes: options.pushes ?? [],
+    goal: options.goal ?? null,
+    pool: options.pool ?? [],
     ended: false
   }
 }
@@ -74,25 +90,36 @@ export const noWriter: SafeWriter = {
   }
 }
 
-/** 推一把那一轮 Jev 的回答；候选相关的问题只在存在时回答。 */
-export function pushAnswers(questions: Record<string, Question>, overrides: Record<string, Answer> = {}): Record<string, Answer> {
-  const base: Record<string, Answer> = {
-    difficulty: choice('hard'),
-    attr: choice('intelligence'),
-    trait: choice('discipline'),
-    direction: choice('positive'),
-    success_event: choice('c0'),
-    fail_event: choice('c0'),
-    success_fit: noul(0.9),
-    fail_fit: noul(0.9)
-  }
-  return Object.fromEntries(Object.keys(questions).map((id) => [id, overrides[id] ?? base[id] ?? noul(0)]))
+/** 脚本化的 Jev：按问题的 id 回答，没有特别设定的问题给出平常的回答。 */
+export interface Script {
+  /** 候选事件（p*、q*）“合理并符合走向”的概率，默认 0.9；参数是问题的 id 和问题文字 */
+  plausible?: (id: string, instructions: string) => number
+  due?: number
+  gone?: number
+  score?: Answer
+  kind?: 'now' | 'goal'
+  effects?: Record<string, string>
+  dead?: number
 }
 
-/** 写完新事件后 Jev 的回答：属性变化档位与是否致死。 */
-export function effectAnswers(questions: Record<string, Question>, values: Record<string, string> = {}, dead = 0.1): Record<string, Answer> {
-  return Object.fromEntries(Object.keys(questions).map((id) => [id, id === 'dead' ? noul(dead) : choice(values[id] ?? '0')]))
+export function scripted(script: Script = {}): FakeJudge {
+  return fakeJudge((_state, questions) =>
+    Object.fromEntries(
+      Object.entries(questions).map(([id, question]): [string, Answer] => {
+        if (id === 'dead') return [id, noul(script.dead ?? 0.1)]
+        if ((ATTRS as readonly string[]).includes(id)) return [id, choice(script.effects?.[id] ?? '0')]
+        if (id === 'score') return [id, script.score ?? level(3)]
+        if (id === 'kind') return [id, choice(script.kind ?? 'now')]
+        if (id === 'due') return [id, noul(script.due ?? 0)]
+        if (id === 'gone') return [id, noul(script.gone ?? 0)]
+        return [id, noul(script.plausible?.(id, question.instructions) ?? 0.9)]
+      })
+    )
+  )
 }
+
+/** 一个已经发生的经历，用来搭历史。 */
+export const entry = (age: number, text: string, over: Partial<Entry> = {}): Entry => ({ age, lines: [text], source: 'catalog', talents: [], ...over })
 
 /** 每次撰写都失败的撰写接口。 */
 export function noExtraWriter(error: Error): SafeWriter {

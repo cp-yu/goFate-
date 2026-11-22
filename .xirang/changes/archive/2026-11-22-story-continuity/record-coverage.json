@@ -1,0 +1,1222 @@
+{
+  "schemaVersion": 1,
+  "filename": "gofate-story-continuity.md",
+  "sourceVersion": "3973cacc4aa56a3d44b617dae76a2cd6a95f50bc8b6439059b20d8321426878c",
+  "targetFingerprint": "5d207d0882009ade40e395c0c33377088107f135bb4c47bef3fcc92a53edc0b0",
+  "recordedAt": "2026-11-22T04:14:47.001Z",
+  "entries": [
+    {
+      "identity": "fix-trigger-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "life.advance 定义不再说触发总结",
+          "location": {
+            "element": "life.advance"
+          },
+          "quote": "也不生成人生总结（总结由游玩界面在人生结束后请求）"
+        },
+        {
+          "detail": "life.advance 流程：总结由界面请求",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "人生结束后由游玩界面请求生成总结，推进这一轮不生成总结"
+        },
+        {
+          "detail": "life.summary 业务逻辑措辞",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "人生结束后，由游玩界面请求生成称号和总结"
+        }
+      ]
+    },
+    {
+      "identity": "user-idea-llm-batch",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "当年事件与剧情池分两次请求，当年只写一个",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "与当年事件分开请求，当年事件的请求只写这一个事件"
+        },
+        {
+          "detail": "当年事件流式显示",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "通过撰写接口边生成边返回一段事件文字"
+        },
+        {
+          "detail": "剧情池事件带适用年龄，供后续几年使用",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "每个事件带最早、最晚适用年龄"
+        },
+        {
+          "detail": "剧情池事件与事件库候选一起交 Jev 判断后抽取",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "这局有剧情池时，再加上适用年龄覆盖今年的剧情池事件"
+        },
+        {
+          "detail": "判断标准改为合理并符合走向",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "这件事此时发生合理，并且符合他现在的人生走向吗"
+        }
+      ]
+    },
+    {
+      "identity": "push-percent-calibration",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "只用一道打分题，不另加修正",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "P 只来自判断接口的一道打分题，不另加属性或性格修正"
+        },
+        {
+          "detail": "问题措辞",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "结合他的属性、性格、天赋和经历，他做成这件事的把握有多大？"
+        },
+        {
+          "detail": "见分晓时结合目标期间进展",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "多年目标见分晓时，还包括目标原文和目标期间的经历"
+        },
+        {
+          "detail": "等级1 代表值1",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事完全超出他的条件，像他这样的人从来没有谁做到过 | 1%"
+        },
+        {
+          "detail": "等级2 代表值5",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事对他来说极难，像他这样的人里万里挑一才有人做到 | 5%"
+        },
+        {
+          "detail": "等级3 代表值20",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事对他来说很难，像他这样的人大多会失败，只有少数能做到 | 20%"
+        },
+        {
+          "detail": "等级4 代表值50",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "成败难料，像他这样的人做这件事，成功和失败的都很常见 | 50%"
+        },
+        {
+          "detail": "等级5 代表值80",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事对他来说比较容易，像他这样的人多数能做到 | 80%"
+        },
+        {
+          "detail": "等级6 代表值95",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事对他来说很容易，像他这样的人几乎都能做到，只有意外才会失败 | 95%"
+        },
+        {
+          "detail": "等级7 代表值99",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事对他来说是顺理成章的事，没有失败的可能 | 99%"
+        },
+        {
+          "detail": "期望公式与 2%～98% 限定",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "P = Σ（各等级的概率 × 代表值），限定在 2%～98%"
+        },
+        {
+          "detail": "R < P 成功，由种子与年龄决定",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "骰子 R 是由本局种子和年龄决定的 [0, 1) 均匀随机数；R < P 为成功，否则为失败"
+        },
+        {
+          "detail": "R 恰好等于 P 算失败",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "骰子等于 P 时失败"
+          },
+          "quote": "P 为 30%，R 恰好为 0.30"
+        },
+        {
+          "detail": "期望计算的例子",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "成功率来自打分题的期望"
+          },
+          "quote": "P = 0.3 × 5% + 0.6 × 20% + 0.1 × 50% = 18.5%"
+        },
+        {
+          "detail": "上下限例子",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "上下限"
+          },
+          "quote": "P 为 98%；“完全超出”的概率为 1 时，P 为 2%"
+        }
+      ]
+    },
+    {
+      "identity": "pool-generation-timing",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "这一年先提交，后台生成不阻塞显示",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "生成在这一轮提交之后于后台进行，不阻塞这一轮的显示"
+        },
+        {
+          "detail": "下一轮开始前等待",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "下一轮开始前 SHALL 等待进行中的生成完成"
+        },
+        {
+          "detail": "最终失败不暂停，只用事件库",
+          "location": {
+            "element": "story.pool",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "推一把后的生成失败时剧情池为空，这一年只用事件库候选"
+        },
+        {
+          "detail": "下次需要时再生成",
+          "location": {
+            "element": "story.pool",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "之后每轮按续写条件再次生成"
+        },
+        {
+          "detail": "服务重启按失败处理",
+          "location": {
+            "element": "story.pool",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "后台生成期间服务重启 | 生成丢失，按失败处理"
+        },
+        {
+          "detail": "不暂停游戏",
+          "location": {
+            "element": "story.pool",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "以下情形 SHALL 按表中方式处理，都不暂停游戏"
+        },
+        {
+          "detail": "失败不暂停的验收",
+          "location": {
+            "element": "story.pool",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "生成失败不暂停"
+          },
+          "quote": "下一年照常推进，只用事件库候选，界面不出现“重试”"
+        },
+        {
+          "detail": "项目级例外",
+          "location": {
+            "element": "project.root",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "后台生成剧情池失败 | 不暂停，这一年只用事件库候选"
+        }
+      ]
+    },
+    {
+      "identity": "pool-refill-idle",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "后台续写",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "续写一批，加入剧情池"
+        },
+        {
+          "detail": "没有合适事件时 LLM 当场写",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "没有任何合格事件时，转交叙事撰写当场写当年事件"
+        },
+        {
+          "detail": "当场写的属性与死亡由 Jev 判定",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "再问是非题“这件事是否导致死亡”，概率 ≥ 0.8 时判定死亡"
+        },
+        {
+          "detail": "取代取前 3 兜底",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "没有合适事件时由 LLM 当场写"
+          },
+          "quote": "这一年的事件由叙事撰写当场写出，不从低于门槛的候选中抽取"
+        },
+        {
+          "detail": "没推年份只在没有合适事件时等 LLM",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "只有当年没有合适的事件、需要 LLM 当场写当年事件时，才等待 LLM"
+        },
+        {
+          "detail": "首字 2～3 秒目标",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "以 2～3 秒内开始显示文字为目标"
+        },
+        {
+          "detail": "剧情池续写在后台不让玩家等",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "剧情池在后台生成，不阻塞当年的显示"
+        }
+      ]
+    },
+    {
+      "identity": "filler-events",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "上一年是填充则今年排除填充",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "上一年是填充事件：今年排除所有填充事件"
+        },
+        {
+          "detail": "只剩填充时 50% 掷骰",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "上一年不是填充事件、合格的只剩填充事件：掷一次骰子，50% 从填充事件中按权重抽取，50% 转交叙事撰写当场写当年事件"
+        },
+        {
+          "detail": "骰子由种子与年龄决定可重放",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "填充事件的 50% 选择"
+        },
+        {
+          "detail": "连续两年例子",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "填充事件不连续两年"
+          },
+          "quote": "22 岁不会是填充事件，由叙事撰写当场写当年事件"
+        },
+        {
+          "detail": "50% 重放例子",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "只剩填充事件时 50% 掷骰"
+          },
+          "quote": "同一种子、同一年龄重放时结果相同"
+        }
+      ]
+    },
+    {
+      "identity": "pool-start",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "第一次推一把后才维护",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "剧情池 SHALL 在这局第一次推一把之后才开始维护；从没推过一把的人生没有剧情池"
+        },
+        {
+          "detail": "没推过的例子",
+          "location": {
+            "element": "story.pool",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "没推过一把就没有剧情池"
+          },
+          "quote": "没有剧情池，也没有发起过剧情池的生成"
+        },
+        {
+          "detail": "LLM 当场写与填充规则对所有人生生效",
+          "location": {
+            "element": "project.root",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "一次都不推的一局"
+          },
+          "quote": "整局没有剧情池，总结之前只有在某一年没有合适的事件时才调用 LLM 写当年事件"
+        }
+      ]
+    },
+    {
+      "identity": "filler-list-and-mixing",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "10069",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "10069 | 平平淡淡，没有什么特别的事。"
+        },
+        {
+          "detail": "10070",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "10070 | 可能是运气不佳，这年里有好多小事让你烦心。"
+        },
+        {
+          "detail": "10071",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "10071 | 比较顺风顺水，快乐的一年。"
+        },
+        {
+          "detail": "10273",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "10273 | 普通的家庭生活。"
+        },
+        {
+          "detail": "10274",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "10274 | 你感觉生活越来越无趣，你很怀念小时候。"
+        },
+        {
+          "detail": "10588/10589",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "10588 | 无事发生。（特定天赋）"
+        },
+        {
+          "detail": "带年龄感的事件不算",
+          "location": {
+            "element": "event.catalog",
+            "section": "Business Logic"
+          },
+          "quote": "“你的胃口越来越小，感觉时间过得越来越快”这类带年龄感的事件不是填充事件"
+        },
+        {
+          "detail": "有非填充合格事件时填充照常参与",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "上一年不是填充事件、还有非填充的合格事件：填充事件照常按权重参与抽取"
+        }
+      ]
+    },
+    {
+      "identity": "pool-shape",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "6 个、正反各 3",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "一批 6 个事件：正面 3 个、负面 3 个"
+        },
+        {
+          "detail": "覆盖 3 年",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "覆盖 A+1～A+3 这 3 年"
+        },
+        {
+          "detail": "最早最晚适用年龄",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "每个事件带最早、最晚适用年龄，都在这 3 年之内"
+        },
+        {
+          "detail": "抽中移出",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "被抽中的事件移出剧情池，不会再次发生"
+        },
+        {
+          "detail": "过期作废",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "年龄超过最晚适用年龄仍未被抽中的事件作废"
+        },
+        {
+          "detail": "推一把后替换",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "这一轮提交时清空剩下的旧事件；提交后生成新的一批"
+        },
+        {
+          "detail": "续写条件 2 年少于 2 个",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "适用于 A+1～A+2 的未用事件少于 2 个"
+        },
+        {
+          "detail": "续写例子",
+          "location": {
+            "element": "story.pool",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "续写条件"
+          },
+          "quote": "后台续写一批；剩 2 个时不续写"
+        }
+      ]
+    },
+    {
+      "identity": "long-push",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "推的当年判断当年还是多年",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这件事今年就能见分晓，还是需要持续多年的努力"
+        },
+        {
+          "detail": "多年目标当年不掷骰",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "多年目标：当年不掷骰子"
+        },
+        {
+          "detail": "见分晓时结合期间历史给 P 再掷骰",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "见分晓：再发一次判断请求，用打分题给出 P（结合目标期间的经历），用当年骰子决定成败"
+        }
+      ]
+    },
+    {
+      "identity": "long-push-details",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "最长 10 年",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "开始年龄为 A 的目标，到 A + 10 岁仍未见分晓，就在这一年强制见分晓"
+        },
+        {
+          "detail": "当年见分晓流程",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "当年见分晓：掷骰子决定成败，叙事撰写按已定的成败写结果事件"
+        },
+        {
+          "detail": "第一年写行动事件",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "叙事撰写写这一年玩家推动的行动事件"
+        },
+        {
+          "detail": "界面呈现进行中",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "有进行中的多年目标时，SHALL 显示“进行中：<目标>”"
+        },
+        {
+          "detail": "见分晓那年不走普通抽取，结果由 LLM 写",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "叙事撰写按已定的成败写结果事件，作为这一年的事件"
+        },
+        {
+          "detail": "当年见分晓不影响目标",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "进行中的多年目标不受影响"
+        },
+        {
+          "detail": "新多年目标替换旧目标，旧目标不出结果",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "替换进行中的旧目标，旧目标作废、不出结果事件"
+        },
+        {
+          "detail": "同一时间最多一个",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "同一时间最多只有一个多年目标"
+        },
+        {
+          "detail": "替换例子",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "新的多年目标替换旧目标"
+          },
+          "quote": "“打职业”作废，不出结果事件；进行中的目标变为“考上清华”"
+        }
+      ]
+    },
+    {
+      "identity": "long-push-due-age",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "只显示进行中，不显示到期年龄和成功率",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "不显示到期年龄和成功率"
+        },
+        {
+          "detail": "每年判断见分晓与过期",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "今年是否到了这个目标见分晓的时候"
+        },
+        {
+          "detail": "过期判断",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这个目标是否已经不可能或被放弃"
+        },
+        {
+          "detail": "进行中显示的例子",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "进行中的目标"
+          },
+          "quote": "页面显示“进行中：考上清华”，不显示到期年龄和成功率"
+        }
+      ]
+    },
+    {
+      "identity": "goal-judge-owner",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "放进当年同一次请求",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "有进行中的多年目标时，目标的两道每年判断题放在同一次请求里"
+        },
+        {
+          "detail": "同一次请求例子",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "目标判断与候选判断同一次请求"
+          },
+          "quote": "候选判断题和两道目标判断题在同一次判断请求中提出"
+        },
+        {
+          "detail": "见分晓 0.7",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "见分晓 ≥ 0.7（不论过期概率） | 见分晓"
+        },
+        {
+          "detail": "过期 0.8",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "见分晓 < 0.7 且过期 ≥ 0.8 | 过期"
+        },
+        {
+          "detail": "过期时写交代事件",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "过期：叙事撰写写一条交代目标被放下的事件，作为这一年的事件"
+        },
+        {
+          "detail": "第 10 年强制见分晓，结果可为一部分",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "结果可以只是目标的一部分"
+        },
+        {
+          "detail": "门槛例子",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "见分晓与过期门槛"
+          },
+          "quote": "见分晓 0.69、过期 0.79"
+        },
+        {
+          "detail": "第 10 年例子",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "第 10 年强制见分晓"
+          },
+          "quote": "22 岁强制见分晓"
+        }
+      ]
+    },
+    {
+      "identity": "push-always-llm",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "推一把当年事件一律 LLM 写",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "推一把当年的事件一律由叙事撰写写出，MUST NOT 采用事件库的事件"
+        },
+        {
+          "detail": "证据例子",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "推一把不采用事件库事件"
+          },
+          "quote": "事件库候选里有“信息课上，你和同学玩可以联机的游戏”"
+        },
+        {
+          "detail": "首字 2～3 秒代价",
+          "location": {
+            "element": "project.root",
+            "section": "Business Logic"
+          },
+          "quote": "推一把那一年由 LLM 写文字，SHALL 以 2～3 秒内开始显示文字为目标"
+        }
+      ]
+    },
+    {
+      "identity": "idle-draw-sources",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "走向定义",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "有进行中的多年目标时，走向为该目标加最近的经历；没有时为最近的经历"
+        },
+        {
+          "detail": "0.7 合格",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "概率 ≥ 0.7 为合格"
+        },
+        {
+          "detail": "0.7 例子",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "0.7 门槛"
+          },
+          "quote": "候选甲“合理并符合走向”为 0.72，候选乙为 0.69"
+        },
+        {
+          "detail": "删除命运方向",
+          "location": {
+            "element": "life.advance"
+          },
+          "quote": "事件库与剧情池两个来源的选择"
+        },
+        {
+          "detail": "两个来源 50%",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "事件库和剧情池都有合格事件时，掷一次骰子，50% 用事件库、50% 用剧情池；只有一边有合格事件就用那一边"
+        },
+        {
+          "detail": "剧情池事件权重相同",
+          "location": {
+            "element": "life.advance",
+            "section": "Business Logic"
+          },
+          "quote": "剧情池事件权重相同"
+        },
+        {
+          "detail": "来源选择例子",
+          "location": {
+            "element": "life.advance",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "两个来源各 50%"
+          },
+          "quote": "由骰子 50% 决定今年用哪一边，再在那一边按权重抽取"
+        }
+      ]
+    },
+    {
+      "identity": "pool-event-effects",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "抽中时 Jev 判断属性",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "剧情池事件被抽中的那一年，再发一次判断请求"
+        },
+        {
+          "detail": "死亡 0.8",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "概率 ≥ 0.8 时判定死亡"
+        },
+        {
+          "detail": "例子",
+          "location": {
+            "element": "story.pool",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "被抽中时判定影响"
+          },
+          "quote": "体质 -1，角色没有死亡"
+        },
+        {
+          "detail": "写作时不判定",
+          "location": {
+            "element": "story.writing",
+            "section": "Business Logic"
+          },
+          "quote": "剧情池事件的属性影响和是否死亡不在写作时判定"
+        }
+      ]
+    },
+    {
+      "identity": "push-display",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "等级+成功率格式",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "你推了一把：「去考清华」——很难：像她这样的人大多会失败（成功率 30%）✗"
+        },
+        {
+          "detail": "等级取最可能一级",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "展示用的等级取概率最高的一级"
+        },
+        {
+          "detail": "见分晓标明哪个目标",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "多年目标见分晓时标明是哪个目标的结果"
+        },
+        {
+          "detail": "不显示组成",
+          "location": {
+            "element": "play.web",
+            "section": "Business Logic"
+          },
+          "quote": "不显示属性、性格等组成"
+        },
+        {
+          "detail": "总结页格式",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "当年见分晓 | 年龄 岁 原文（P）✓/✗"
+        },
+        {
+          "detail": "显示例子",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "显示等级与成功率"
+          },
+          "quote": "页面显示“很难：像她这样的人大多会失败（成功率 30%）”和失败标记，不显示属性或性格的加减"
+        }
+      ]
+    },
+    {
+      "identity": "old-saves",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "不迁移、报告旧版本",
+          "location": {
+            "element": "life.save",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "格式版本早于当前版本（旧存档） | 报告“旧版本存档”，不迁移、不覆盖原文件"
+        },
+        {
+          "detail": "界面提示与开新局",
+          "location": {
+            "element": "play.web",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "提示“这局人生来自旧版本，无法继续”，并提供开新局的入口"
+        },
+        {
+          "detail": "旧存档例子",
+          "location": {
+            "element": "play.web",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "旧存档"
+          },
+          "quote": "页面提示“这局人生来自旧版本，无法继续”，并提供开新局的入口"
+        }
+      ]
+    },
+    {
+      "identity": "pool-wait-limit",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "最多 15 秒",
+          "location": {
+            "element": "story.pool",
+            "section": "Business Logic"
+          },
+          "quote": "最多等 15 秒"
+        },
+        {
+          "detail": "超时放弃按失败",
+          "location": {
+            "element": "story.pool",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "放弃这次生成，按失败处理；被放弃的生成即使之后完成也不写入"
+        },
+        {
+          "detail": "例子",
+          "location": {
+            "element": "story.pool",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "最多等 15 秒"
+          },
+          "quote": "放弃这次生成，下一年只用事件库候选"
+        }
+      ]
+    },
+    {
+      "identity": "model-impact",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "新增 story.pool",
+          "location": {
+            "element": "story.pool"
+          },
+          "quote": "它独立成元素，因为生成时机、替换、过期、续写与失败处理是一套可以单独调整的规则"
+        },
+        {
+          "detail": "push.resolution 定义",
+          "location": {
+            "element": "push.resolution"
+          },
+          "quote": "当年见分晓时由 Jev 直接给出成功率"
+        },
+        {
+          "detail": "life.advance 定义",
+          "location": {
+            "element": "life.advance"
+          },
+          "quote": "填充事件的限制、没有合适事件时转交叙事撰写当场写、多年目标每年判断的提问"
+        },
+        {
+          "detail": "story.writing 定义",
+          "location": {
+            "element": "story.writing"
+          },
+          "quote": "以及剧情池的一批后续事件"
+        },
+        {
+          "detail": "play.web 定义",
+          "location": {
+            "element": "play.web"
+          },
+          "quote": "推一把的成功率与等级、进行中的多年目标"
+        },
+        {
+          "detail": "gameplay 定义",
+          "location": {
+            "element": "gameplay"
+          },
+          "quote": "事件库、剧情池、叙事撰写和人生总结"
+        },
+        {
+          "detail": "life.advance uses story.pool",
+          "location": {
+            "relationship": {
+              "source": "life.advance",
+              "kind": "uses",
+              "target": "story.pool"
+            }
+          }
+        },
+        {
+          "detail": "story.pool uses story.writing",
+          "location": {
+            "relationship": {
+              "source": "story.pool",
+              "kind": "uses",
+              "target": "story.writing"
+            }
+          }
+        },
+        {
+          "detail": "story.pool uses judge.port",
+          "location": {
+            "relationship": {
+              "source": "story.pool",
+              "kind": "uses",
+              "target": "judge.port"
+            }
+          }
+        },
+        {
+          "detail": "story.pool reads life.save",
+          "location": {
+            "relationship": {
+              "source": "story.pool",
+              "kind": "reads",
+              "target": "life.save"
+            }
+          }
+        },
+        {
+          "detail": "story.pool writes life.save",
+          "location": {
+            "relationship": {
+              "source": "story.pool",
+              "kind": "writes",
+              "target": "life.save"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "identity": "goal-edge-cases",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "当年/多年与 B7 同一次请求",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "在同一次判断请求里同时问成功把握（上面的打分题）和选择题"
+        },
+        {
+          "detail": "过期那年交代事件作为当年事件",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "过期：叙事撰写写一条交代目标被放下的事件，作为这一年的事件"
+        },
+        {
+          "detail": "同时成立按见分晓",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "见分晓与过期门槛"
+          },
+          "quote": "见分晓 0.7、过期 0.9 时按见分晓处理"
+        },
+        {
+          "detail": "推一把那年不做目标判断",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "推一把的那一年，不做多年目标的每年判断"
+        },
+        {
+          "detail": "第 10 年顺延",
+          "location": {
+            "element": "push.resolution",
+            "section": "Business Logic"
+          },
+          "quote": "这一年推了一把时，顺延到下一个没推的年份"
+        },
+        {
+          "detail": "力挽狂澜",
+          "location": {
+            "element": "push.resolution",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "进行中推一把，力挽狂澜"
+          },
+          "quote": "判断状态里的经历包含 17 岁的“考前冲刺”"
+        },
+        {
+          "detail": "总结：见分晓格式",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "12～18 岁 考清华（30%）✓"
+        },
+        {
+          "detail": "总结：过期格式",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "12～15 岁 考清华（放弃）"
+        },
+        {
+          "detail": "总结：未见分晓格式",
+          "location": {
+            "element": "life.summary",
+            "section": "Business Logic"
+          },
+          "quote": "12 岁起 考清华（未见分晓）"
+        }
+      ]
+    },
+    {
+      "identity": "verification-plan",
+      "result": "not-applicable",
+      "reason": "验证方案是实现与验证安排，不是语义模型承诺；已写入本 Change 的 tasks.md（各目标的验证方向与一次性验证）和 design.md（测试维护）。"
+    }
+  ]
+}

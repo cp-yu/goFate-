@@ -1,5 +1,6 @@
 // 人生总结：remake 式打分评级，推一把记录，以及 LLM 写的称号与总结。
-import { ATTRS, ATTR_LABEL, type LifeView, type SummaryView } from '../shared/types.ts'
+import { pushLine } from '../shared/format.ts'
+import { ATTRS, ATTR_LABEL, type SummaryView } from '../shared/types.ts'
 import type { SafeWriter } from '../foundation/writer.ts'
 import type { Catalog } from './catalog.ts'
 import { RejectError } from './errors.ts'
@@ -27,11 +28,6 @@ export function gradeOf(score: number): number {
 export function summaryOf(life: LifeRecord): SummaryView {
   const score = scoreOf(life.state)
   return { score, grade: gradeOf(score), ...life.summary }
-}
-
-/** 推一把记录：“18 岁 去考清华（38%）✗” */
-export function pushLine(push: LifeView['pushes'][number]): string {
-  return `${push.age} 岁 ${push.text}（${Math.round(push.p * 100)}%）${push.success ? '✓' : '✗'}`
 }
 
 const SYSTEM = '你是一款中文人生模拟游戏的旁白，现在为一个刚刚结束的人生写结语。第一行只写一个人生称号（不超过 12 个字，不加书名号和标点）；空一行后写 100～200 字的人生总结，重点提到玩家推过的几次及其结果（没有推过就概括这一生）。只输出这两部分，不要其他说明。'

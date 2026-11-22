@@ -42,6 +42,8 @@ describe('角色开局', () => {
     const s = setup(seedWhere((seed) => traitCapOf(seed) === 2))
     const life = createLife(catalog, input(s, traits([3, 2, -2, 1, -2])))
     expect(life.start.traits).toEqual(traits([3, 2, -2, 1, -2]))
+    expect(life).toMatchObject({ version: 2, goal: null, pool: [] })
+    expect('fate' in life).toBe(false)
     expect(life.state.props.current.spirit).toBe(5)
     expect(life.state.props.current.age).toBe(-1)
   })

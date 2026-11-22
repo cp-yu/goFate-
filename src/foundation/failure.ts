@@ -39,6 +39,8 @@ export interface FailureOptions {
   /** 首次尝试之外最多再重试几次，默认 2。 */
   retries?: number
   backoffMs?: number
+  /** 外部取消：取消后立即以“已取消”最终失败，不再重试。 */
+  signal?: AbortSignal
   /** 一次尝试失败、即将重试之前调用（例如让界面清掉已收到的半截文字）。 */
   onRetry?: () => void
 }
@@ -48,7 +50,10 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 export async function withFailure<T>(run: (ctx: AttemptContext) => Promise<T>, options: FailureOptions): Promise<T> {
   const retries = options.retries ?? 2
   for (let attempt = 0; ; attempt += 1) {
+    if (options.signal?.aborted) throw new CallFailedError('已取消', attempt)
     const controller = new AbortController()
+    const cancel = () => controller.abort()
+    options.signal?.addEventListener('abort', cancel, { once: true })
     let timedOut = false
     const timer = setTimeout(() => {
       timedOut = true
@@ -57,11 +62,13 @@ export async function withFailure<T>(run: (ctx: AttemptContext) => Promise<T>, o
     try {
       return await run({ signal: controller.signal, progress: () => clearTimeout(timer) })
     } catch (error) {
+      if (options.signal?.aborted) throw new CallFailedError('已取消', attempt + 1)
       const retryable = timedOut || (error instanceof CallError && error.retryable)
       const reason = timedOut ? `请求超时（${options.timeoutMs / 1000} 秒）` : error instanceof Error ? error.message : String(error)
       if (!retryable || attempt >= retries) throw new CallFailedError(reason, attempt + 1)
     } finally {
       clearTimeout(timer)
+      options.signal?.removeEventListener('abort', cancel)
     }
     options.onRetry?.()
     await sleep((options.backoffMs ?? 300) * (attempt + 1))

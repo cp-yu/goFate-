@@ -1,4 +1,1 @@
-relationships:
-  - source: life.advance
-    kind: triggers
-    target: life.summary
+relationships: []

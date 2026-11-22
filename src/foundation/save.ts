@@ -16,6 +16,14 @@ export class CorruptError extends Error {
   }
 }
 
+/** 存档来自更早的格式版本：不迁移，也不改动原文件。 */
+export class OutdatedError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'OutdatedError'
+  }
+}
+
 export interface Stored {
   version: number
   id: string
@@ -66,6 +74,7 @@ export function createLifeStore<T extends Stored>(dir: string, version: number):
       } catch {
         throw new CorruptError(`存档文件已损坏：${id}`)
       }
+      if (typeof record.version === 'number' && record.version < version && record.id === id) throw new OutdatedError('这局人生来自旧版本，无法继续')
       if (record.version !== version || record.id !== id) throw new CorruptError(`存档格式版本未知：${id}`)
       return record
     }

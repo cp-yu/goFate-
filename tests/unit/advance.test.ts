@@ -1,132 +1,302 @@
 import { describe, expect, it } from 'vitest'
 import { CallFailedError } from '../../src/foundation/failure.ts'
-import { advanceLife, checkAdvance, fateActive, selectPool, type Deps } from '../../src/gameplay/advance.ts'
+import type { JudgePort } from '../../src/foundation/judge.ts'
+import type { SafeWriter } from '../../src/foundation/writer.ts'
+import { advanceLife, checkAdvance, type Deps } from '../../src/gameplay/advance.ts'
 import { RejectError } from '../../src/gameplay/errors.ts'
-import type { LifeRecord } from '../../src/gameplay/model.ts'
-import { choice, effectAnswers, fakeJudge, fakeWriter, makeCatalog, makeLife, noExtraWriter, noul, noWriter, pushAnswers } from './helpers.ts'
+import type { PoolEvent } from '../../src/gameplay/model.ts'
+import type { PushRecord } from '../../src/shared/types.ts'
+import { entry, fakeJudge, fakeWriter, level, makeCatalog, makeLife, noExtraWriter, noWriter, scripted } from './helpers.ts'
 
 const seeds = Array.from({ length: 25 }, (_, i) => i.toString(16).padStart(16, '0'))
-const kinds = (questions: Record<string, unknown>) => Object.keys(questions)
+const keys = (questions: Record<string, unknown> | undefined) => Object.keys(questions ?? {})
+const deps = (catalog: ReturnType<typeof makeCatalog>, judge: JudgePort = scripted(), writer: SafeWriter = fakeWriter()): Deps => ({ catalog, judge, writer })
 
-describe('没推的年份', () => {
+describe('没推的年份：合理并符合走向', () => {
   const catalog = makeCatalog({ 1: { text: '甲' }, 2: { text: '乙' }, 3: { text: '丙' }, 4: { text: '丁' } }, { 10: [[[1, 1], [2, 1], [3, 1], [4, 1]]] })
-  const idle = (p: number[], seed: string) => {
-    const judge = fakeJudge((_s, questions) => Object.fromEntries(kinds(questions).map((id) => [id, noul(p[Number(id.slice(1))] ?? 0)])))
-    return advanceLife({ catalog, judge, writer: noWriter }, makeLife(catalog, { lastAge: 9, seed }), undefined)
-  }
 
-  it('合乎逻辑 ≥ 0.7 的才会被抽到：0.72 入选，0.69 不入选；整年不调用 LLM', async () => {
+  it('合格线 0.7：0.72 入选、0.69 不入选；有合格事件时整年不调用 LLM', async () => {
+    const p: Record<string, number> = { p0: 0.72, p1: 0.69, p2: 0.1, p3: 0.1 }
     for (const seed of seeds) {
-      const { entry } = await idle([0.72, 0.69, 0.1, 0.1], seed)
-      expect(entry.lines).toEqual(['甲'])
-      expect(entry.source).toBe('catalog')
+      const { entry: year } = await advanceLife(deps(catalog, scripted({ plausible: (id) => p[id] ?? 0 }), noWriter), makeLife(catalog, { lastAge: 9, seed }), undefined)
+      expect(year.lines).toEqual(['甲'])
+      expect(year.source).toBe('catalog')
     }
   })
 
-  it('全部低于 0.7 时只从概率最高的三条里抽，不调用 LLM', async () => {
-    const chosen = new Set<string>()
-    for (const seed of seeds) chosen.add((await idle([0.6, 0.55, 0.5, 0.1], seed)).entry.lines[0] as string)
-    expect(chosen.has('丁')).toBe(false)
-    expect(chosen.size).toBeGreaterThan(1)
+  it('与已推动的走向冲突的事件不会被抽到：电竞路线上的 15 岁抽不到“考到重点高中”', async () => {
+    const school = makeCatalog({ 1: { text: '你考到了一所重点高中。' }, 2: { text: '你在网吧通宵打比赛。' } }, { 15: [[[1, 1], [2, 1]]] })
+    const judge = scripted({ plausible: (_id, text) => (text.includes('重点高中') ? 0.4 : 0.9) })
+    for (const seed of seeds) {
+      const life = makeLife(school, { lastAge: 14, seed, goal: { text: '准备电竞事业', age: 9 } })
+      const { entry: year } = await advanceLife(deps(school, judge, noWriter), life, undefined)
+      expect(year.lines).toEqual(['你在网吧通宵打比赛。'])
+    }
+    const asked = judge.calls[0]
+    expect(JSON.stringify(asked?.state)).toContain('准备电竞事业（9岁起）')
+    expect(asked?.questions.p0?.instructions).toContain('符合他现在的人生走向')
+  })
+
+  it('全部低于 0.7 时由 LLM 当场写当年事件，不从低于合格线的候选里抽', async () => {
+    const writer = fakeWriter('这一年她在街角遇到了一位老朋友。')
+    const judge = scripted({ plausible: () => 0.6 })
+    const { entry: year, life } = await advanceLife(deps(catalog, judge, writer), makeLife(catalog, { lastAge: 9 }), undefined)
+    expect(year).toMatchObject({ source: 'llm', lines: ['这一年她在街角遇到了一位老朋友。'] })
+    expect(writer.requests).toHaveLength(1)
+    expect(life.state.events).toEqual([])
+  })
+
+  it('没有候选事件时不问候选判断题，直接由 LLM 写；写完只发一次属性与死亡判断', async () => {
+    const empty = makeCatalog({}, {})
+    const judge = scripted()
+    const writer = fakeWriter('平静中也有小小的变化。')
+    const { entry: year } = await advanceLife(deps(empty, judge, writer), makeLife(empty, { lastAge: 9 }), undefined)
+    expect(year.source).toBe('llm')
+    expect(judge.calls).toHaveLength(1)
+    expect(keys(judge.calls[0]?.questions)).toContain('dead')
+    expect(keys(judge.calls[0]?.questions)).not.toContain('p0')
   })
 
   it('候选超过 50 条时，一次判断请求只问其中的 50 条', async () => {
     const events = Object.fromEntries(Array.from({ length: 120 }, (_, i) => [100 + i, { text: `事件${i}` }]))
     const big = makeCatalog(events, { 10: [Array.from({ length: 120 }, (_, i) => [100 + i, 1] as [number, number])] })
-    const judge = fakeJudge((_s, questions) => Object.fromEntries(kinds(questions).map((id) => [id, noul(0.9)])))
-    await advanceLife({ catalog: big, judge, writer: noWriter }, makeLife(big, { lastAge: 9 }), undefined)
+    const judge = scripted()
+    await advanceLife(deps(big, judge, noWriter), makeLife(big, { lastAge: 9 }), undefined)
     expect(judge.calls).toHaveLength(1)
-    expect(kinds(judge.calls[0]?.questions ?? {})).toHaveLength(50)
-  })
-
-  it('没有候选事件时记为平淡的一年，不调用判断接口', async () => {
-    const empty = makeCatalog({}, {})
-    const judge = fakeJudge(() => ({}))
-    const { entry, life } = await advanceLife({ catalog: empty, judge, writer: noWriter }, makeLife(empty, { lastAge: 9 }), undefined)
-    expect(entry.lines).toEqual(['平淡的一年。'])
-    expect(judge.calls).toHaveLength(0)
-    expect(life.state.props.current.age).toBe(10)
-  })
-
-  it('命运方向：相关 ≥ 0.7 的权重 ×2；推一把之后第 1～5 年有效，第 6 年起失效', async () => {
-    expect(selectPool([{ id: 1, weight: 1, plausible: 0.9, related: 0.8 }, { id: 2, weight: 1, plausible: 0.9, related: 0.69 }])).toEqual([[1, 2], [2, 1]])
-    expect([18, 19, 23, 24].map((age) => fateActive({ text: '去考清华', age: 18 }, age))).toEqual([false, true, true, false])
-
-    const fated = makeCatalog({ 1: { text: '复读' } }, { 19: [[[1, 1]]], 24: [[[1, 1]]] })
-    const asked = async (lastAge: number) => {
-      const judge = fakeJudge((_s, questions) => Object.fromEntries(kinds(questions).map((id) => [id, noul(0.9)])))
-      const life: LifeRecord = { ...makeLife(fated, { lastAge }), fate: { text: '去考清华', age: 18 } }
-      await advanceLife({ catalog: fated, judge, writer: noWriter }, life, undefined)
-      return judge.calls[0]?.questions ?? {}
-    }
-    expect(kinds(await asked(18))).toEqual(['p0', 'r0'])
-    expect(kinds(await asked(23))).toEqual(['p0'])
+    expect(keys(judge.calls[0]?.questions)).toHaveLength(50)
   })
 
   it('同一种子的整局重放结果完全相同', async () => {
     const events = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, { text: `事件${i + 1}` }]))
     const game = makeCatalog(events, Object.fromEntries(Array.from({ length: 30 }, (_, age) => [age, [Array.from({ length: 40 }, (_, i) => [i + 1, 1 + (i % 3)] as [number, number])]])))
     const play = async () => {
-      const judge = fakeJudge((_s, questions) => Object.fromEntries(kinds(questions).map((id) => [id, noul(0.8)])))
       let life = makeLife(game, { seed: 'f'.repeat(16) })
-      for (let i = 0; i < 20; i += 1) life = (await advanceLife({ catalog: game, judge, writer: noWriter }, life, undefined)).life
+      for (let i = 0; i < 20; i += 1) life = (await advanceLife(deps(game, scripted({ plausible: () => 0.8 }), noWriter), life, undefined)).life
       return life
     }
     expect(await play()).toEqual(await play())
   })
 })
 
-describe('推一把的一年', () => {
-  const catalog = makeCatalog({ 1: { text: '考上了' }, 2: { text: '落榜了' } }, { 18: [[[1, 1], [2, 1]]] })
-  const base = () => makeLife(catalog, { lastAge: 17, traits: { discipline: 3 }, props: { intelligence: 8 } })
-  const judgeWith = (fit: number, extra: Record<string, string> = {}, dead = 0.1) =>
-    fakeJudge((_s, questions) => ('difficulty' in questions ? pushAnswers(questions, { success_fit: noul(fit), fail_fit: noul(fit), success_event: choice('c0'), fail_event: choice('c1') }) : effectAnswers(questions, extra, dead)))
+describe('填充事件', () => {
+  const filler = makeCatalog({ 10069: { text: '平平淡淡，没有什么特别的事。' }, 10070: { text: '好多小事烦心。' }, 2: { text: '你升职了。' } }, { 10: [[[10069, 1], [10070, 1], [2, 1]]] })
+  const onlyFiller = makeCatalog({ 10069: { text: '平平淡淡，没有什么特别的事。' }, 10070: { text: '好多小事烦心。' } }, { 10: [[[10069, 1], [10070, 1]]] })
+  const after = (text: string, over = {}) => [entry(9, text, { filler: true, ...over })]
 
-  it('有合适的事件：采用事件库的事件，记录成功率组成、成败和来源，并把原文记为命运方向', async () => {
-    const judge = judgeWith(0.9)
-    const { life, entry } = await advanceLife({ catalog, judge, writer: noWriter }, base(), '去考清华')
-    const push = life.pushes[0]
-    expect(push).toMatchObject({ age: 18, text: '去考清华', p: 0.38, source: 'catalog' })
-    expect(entry.lines).toEqual([push?.success ? '考上了' : '落榜了'])
-    expect(life.fate).toEqual({ text: '去考清华', age: 18 })
+  it('上一年是填充事件，今年合格的只剩填充事件：一定由 LLM 当场写', async () => {
+    for (const seed of seeds) {
+      const writer = fakeWriter('他换了一份新工作。')
+      const { entry: year } = await advanceLife(deps(onlyFiller, scripted(), writer), makeLife(onlyFiller, { lastAge: 9, seed, history: after('平平淡淡，没有什么特别的事。') }), undefined)
+      expect(year.source).toBe('llm')
+      expect(writer.requests).toHaveLength(1)
+    }
+  })
+
+  it('上一年是填充事件，今年还有别的合格事件：一定不是填充事件', async () => {
+    for (const seed of seeds) {
+      const { entry: year } = await advanceLife(deps(filler, scripted(), noWriter), makeLife(filler, { lastAge: 9, seed, history: after('平平淡淡，没有什么特别的事。') }), undefined)
+      expect(year.lines).toEqual(['你升职了。'])
+      expect(year.filler).toBe(false)
+    }
+  })
+
+  it('上一年不是填充事件、合格的只剩填充事件：50% 抽填充、50% 由 LLM 写，同一种子重放结果相同', async () => {
+    const outcome = async (seed: string) => {
+      const writer = fakeWriter('他换了一份新工作。')
+      const { entry: year } = await advanceLife(deps(onlyFiller, scripted(), writer), makeLife(onlyFiller, { lastAge: 9, seed, history: [entry(9, '你升职了。')] }), undefined)
+      return year.source
+    }
+    const many = Array.from({ length: 80 }, (_, i) => (i + 100).toString(16).padStart(16, '0'))
+    const first = await Promise.all(many.map(outcome))
+    expect(first).toEqual(await Promise.all(many.map(outcome)))
+    const filled = first.filter((source) => source === 'catalog').length
+    expect(filled).toBeGreaterThan(24)
+    expect(filled).toBeLessThan(56)
+    expect(first.filter((source) => source === 'llm').length).toBe(many.length - filled)
+  })
+
+  it('上一年不是填充事件、还有非填充的合格事件：填充事件照常按权重参与抽取', async () => {
+    const years = await Promise.all(seeds.map(async (seed) => (await advanceLife(deps(filler, scripted(), noWriter), makeLife(filler, { lastAge: 9, seed, history: [entry(9, '你升职了。')] }), undefined)).entry))
+    expect(years.some((year) => year.filler === true)).toBe(true)
+    expect(years.some((year) => year.lines[0] === '你升职了。')).toBe(true)
+  })
+})
+
+describe('事件库与剧情池两个来源', () => {
+  const catalog = makeCatalog({ 1: { text: '甲' } }, { 10: [[[1, 1]]] })
+  const injury: PoolEvent = { text: '训练中手腕受伤了。', positive: false, from: 10, to: 12 }
+  const life = (seed: string, pool = [injury]) => makeLife(catalog, { lastAge: 9, seed, pool, pushes: [{ age: 9, text: '练电竞', kind: 'now', status: 'done', p: 0.5, level: 3, roll: 0.1, success: true }] })
+
+  it('两边都有合格事件：50% 骰子决定用哪一边；抽中的剧情池事件移出剧情池', async () => {
+    const years = await Promise.all(seeds.map(async (seed) => advanceLife(deps(catalog, scripted({ plausible: () => 0.9 }), noWriter), life(seed), undefined)))
+    const pool = years.filter(({ entry: year }) => year.source === 'pool')
+    const cat = years.filter(({ entry: year }) => year.source === 'catalog')
+    expect(pool.length).toBeGreaterThan(5)
+    expect(cat.length).toBeGreaterThan(5)
+    expect(pool.length + cat.length).toBe(seeds.length)
+    for (const { life: next, entry: year } of pool) {
+      expect(year.lines).toEqual(['训练中手腕受伤了。'])
+      expect(next.pool).toEqual([])
+    }
+    for (const { life: next } of cat) expect(next.pool).toEqual([injury])
+  })
+
+  it('只有剧情池一边有合格事件：用剧情池；只有事件库一边有：用事件库，剧情池保持不变', async () => {
+    const onlyPool = scripted({ plausible: (id) => (id.startsWith('q') ? 0.9 : 0.1) })
+    const onlyCatalog = scripted({ plausible: (id) => (id.startsWith('p') ? 0.9 : 0.1) })
+    for (const seed of seeds) {
+      expect((await advanceLife(deps(catalog, onlyPool, noWriter), life(seed), undefined)).entry.source).toBe('pool')
+      const kept = await advanceLife(deps(catalog, onlyCatalog, noWriter), life(seed), undefined)
+      expect(kept.entry.source).toBe('catalog')
+      expect(kept.life.pool).toEqual([injury])
+    }
+  })
+
+  it('只问适用年龄覆盖今年的剧情池事件', async () => {
+    const judge = scripted()
+    await advanceLife(deps(catalog, judge, noWriter), life(seeds[0] as string, [{ ...injury, from: 11, to: 12 }, injury]), undefined)
+    expect(keys(judge.calls[0]?.questions)).toEqual(['p0', 'q0'])
+  })
+
+  it('抽中剧情池事件时，由 Jev 判断它的属性影响与是否死亡（0.79 不死，0.8 死亡）', async () => {
+    const pickPool = (dead: number) => advanceLife(deps(catalog, scripted({ plausible: (id) => (id.startsWith('q') ? 0.9 : 0.1), effects: { strength: '-1' }, dead }), noWriter), life(seeds[0] as string), undefined)
+    const alive = (await pickPool(0.79)).life
+    expect(alive.ended).toBe(false)
+    expect(alive.state.props.current.strength).toBe(4)
+    expect(JSON.stringify((await pickPool(0.79)).life.history.at(-1))).toContain('训练中手腕受伤了')
+    expect((await pickPool(0.8)).life).toMatchObject({ ended: true, endReason: 'death' })
+  })
+})
+
+describe('多年目标：每年的判断', () => {
+  const catalog = makeCatalog({ 1: { text: '甲' } }, { 16: [[[1, 1]]], 22: [[[1, 1]]], 21: [[[1, 1]]], 23: [[[1, 1]]] })
+  const ongoing: PushRecord = { age: 12, text: '考上清华', kind: 'goal', status: 'ongoing' }
+  const withGoal = (lastAge: number, seed = seeds[0] as string, over = {}) => makeLife(catalog, { lastAge, seed, goal: { text: '考上清华', age: 12 }, pushes: [{ ...ongoing }], history: [entry(12, '你开始为高考努力。', { push: ongoing })], ...over })
+
+  it('候选判断题和两道目标判断题在同一次请求里，抽中事件库事件时这一年只有这一次判断请求', async () => {
+    const judge = scripted()
+    await advanceLife(deps(catalog, judge, noWriter), withGoal(15), undefined)
     expect(judge.calls).toHaveLength(1)
+    expect(keys(judge.calls[0]?.questions)).toEqual(['p0', 'due', 'gone'])
   })
 
-  it('没有合适的事件：LLM 按已定的成败写新事件，属性按固定档位变化，新事件不进入事件库', async () => {
-    const writer = fakeWriter('他在考场上发挥失常。')
-    const judge = judgeWith(0.74, { charm: '+1', intelligence: '-2' })
-    const before = structuredClone(base())
-    const { life, entry } = await advanceLife({ catalog, judge, writer }, base(), '去考清华')
-    expect(entry).toMatchObject({ source: 'llm', lines: ['他在考场上发挥失常。'] })
-    expect(writer.requests[0]?.user).toContain(life.pushes[0]?.success ? '已经确定的结果：成功' : '已经确定的结果：失败')
-    expect(life.pushes[0]?.source).toBe('llm')
-    expect(life.state.props.current.charm).toBe(before.state.props.current.charm + 1)
-    expect(life.state.props.current.intelligence).toBe(8 - 2)
-    expect(life.state.events).toEqual([])
-    expect(catalog.events.size).toBe(2)
+  it.each([
+    { due: 0.69, gone: 0.79, expected: 'continue' },
+    { due: 0.7, gone: 0, expected: 'done' },
+    { due: 0.5, gone: 0.8, expected: 'abandoned' },
+    { due: 0.7, gone: 0.9, expected: 'done' }
+  ])('见分晓 $due、过期 $gone → $expected', async ({ due, gone, expected }) => {
+    const { life, entry: year } = await advanceLife(deps(catalog, scripted({ due, gone, score: level(4) }), fakeWriter('结果出来了。')), withGoal(15), undefined)
+    if (expected === 'continue') {
+      expect(life.goal).toEqual({ text: '考上清华', age: 12 })
+      expect(life.pushes[0]).toMatchObject({ status: 'ongoing' })
+      expect(year.push).toBeUndefined()
+    } else {
+      expect(life.goal).toBeNull()
+      expect(life.pushes[0]).toMatchObject({ status: expected, endAge: 16 })
+      expect(year).toMatchObject({ source: 'llm', push: { status: expected } })
+    }
   })
 
-  it('致死门槛 0.8：0.79 不死亡，0.8 死亡，人生结束', async () => {
-    const run = (dead: number) => advanceLife({ catalog, judge: judgeWith(0.1, {}, dead), writer: fakeWriter() }, base(), '去冒险')
-    expect((await run(0.79)).life.ended).toBe(false)
-    const died = (await run(0.8)).life
-    expect(died).toMatchObject({ ended: true, endReason: 'death' })
+  it('见分晓：再问一道打分题，用当年骰子定成败，结果事件按已定的成败由 LLM 写', async () => {
+    const judge = scripted({ due: 0.9, score: level(4) })
+    const writer = fakeWriter('她考上了清华。')
+    const { life } = await advanceLife(deps(catalog, judge, writer), withGoal(15), undefined)
+    expect(judge.calls.map((call) => keys(call.questions)[0])).toEqual(['p0', 'score', 'dead'])
+    const record = life.pushes[0]
+    expect(record).toMatchObject({ kind: 'goal', status: 'done', endAge: 16, level: 4 })
+    expect(record?.p).toBeCloseTo(0.8, 10)
+    expect(writer.requests[0]?.user).toContain(record?.success ? '已经确定的结果：成功' : '已经确定的结果：失败')
+    expect(life.goal).toBeNull()
   })
 
-  it('推一把可以替换上一次的命运方向', async () => {
-    const first = (await advanceLife({ catalog, judge: judgeWith(0.9), writer: noWriter }, base(), '去考清华')).life
-    const second = { ...first, state: { ...first.state } }
-    const catalog2 = makeCatalog({ 1: { text: '甲' }, 2: { text: '乙' } }, { 19: [[[1, 1], [2, 1]]] })
-    const next = (await advanceLife({ catalog: catalog2, judge: judgeWith(0.9), writer: noWriter }, second, '去创业')).life
-    expect(next.fate).toEqual({ text: '去创业', age: 19 })
-    expect(next.pushes).toHaveLength(2)
+  it('过期：写一条交代的事件，不掷骰，目标结束', async () => {
+    const writer = fakeWriter('他渐渐放下了清华梦。')
+    const { life } = await advanceLife(deps(catalog, scripted({ gone: 0.8 }), writer), withGoal(15), undefined)
+    expect(writer.requests[0]?.user).toContain('放下了它')
+    expect(life.pushes[0]).toMatchObject({ status: 'abandoned', endAge: 16 })
+    expect(life.pushes[0]?.roll).toBeUndefined()
+    expect(life.goal).toBeNull()
   })
 
-  it('只有空白的推一把按没推处理', async () => {
-    const judge = fakeJudge((_s, questions) => Object.fromEntries(kinds(questions).map((id) => [id, noul(0.9)])))
-    const { life } = await advanceLife({ catalog, judge, writer: noWriter }, base(), '   ')
-    expect(life.pushes).toEqual([])
-    expect(kinds(judge.calls[0]?.questions ?? {})).toEqual(['p0', 'p1'])
+  it('开始后第 10 年强制见分晓（见分晓概率再低也一样），第 9 年还不强制', async () => {
+    const judge = () => scripted({ due: 0, gone: 0, score: level(4) })
+    expect((await advanceLife(deps(catalog, judge(), fakeWriter()), withGoal(20), undefined)).life.pushes[0]).toMatchObject({ status: 'ongoing' })
+    expect((await advanceLife(deps(catalog, judge(), fakeWriter()), withGoal(21), undefined)).life.pushes[0]).toMatchObject({ status: 'done', endAge: 22 })
+  })
+
+  it('第 10 年推了一把：这一年不做目标判断，顺延到下一个没推的年份强制见分晓', async () => {
+    const judge = scripted({ due: 0, score: level(3) })
+    const pushed = await advanceLife(deps(catalog, judge, fakeWriter()), withGoal(21), '去冲刺')
+    expect(keys(judge.calls[0]?.questions)).not.toContain('due')
+    expect(pushed.life.goal).toEqual({ text: '考上清华', age: 12 })
+    const resolved = await advanceLife(deps(catalog, scripted({ due: 0, score: level(4) }), fakeWriter()), pushed.life, undefined)
+    expect(resolved.life.pushes[0]).toMatchObject({ status: 'done', endAge: 23 })
+  })
+
+  it('进行中推一把（当年见分晓），目标不受影响；之后见分晓时，判断状态里包含这次推一把', async () => {
+    const judge = scripted({ due: 0, score: level(3) })
+    const pushed = await advanceLife(deps(catalog, judge, fakeWriter('他拼了一把。')), withGoal(16), '考前冲刺')
+    expect(pushed.life.goal).toEqual({ text: '考上清华', age: 12 })
+    expect(pushed.life.pushes.map((push) => [push.kind, push.status])).toEqual([['goal', 'ongoing'], ['now', 'done']])
+    const resolveJudge = scripted({ due: 0.9, score: level(4) })
+    await advanceLife(deps(catalog, resolveJudge, fakeWriter()), pushed.life, undefined)
+    const scoreCall = resolveJudge.calls.find((call) => keys(call.questions).join() === 'score')
+    expect(JSON.stringify(scoreCall?.state)).toContain('考前冲刺')
+  })
+
+  it('新的多年目标替换进行中的旧目标：旧目标作废、不出结果事件', async () => {
+    const writer = fakeWriter('她转向了新的方向。')
+    const { life } = await advanceLife(deps(catalog, scripted({ kind: 'goal' }), writer), withGoal(15), '改学艺术')
+    expect(life.goal).toEqual({ text: '改学艺术', age: 16 })
+    expect(life.pushes[0]).toMatchObject({ text: '考上清华', status: 'abandoned', endAge: 16 })
+    expect(life.pushes[1]).toMatchObject({ text: '改学艺术', kind: 'goal', status: 'ongoing' })
+  })
+
+  it('多年目标的第一年不掷骰，写玩家推动的行动事件，不写结果', async () => {
+    const writer = fakeWriter('他每天晚上都在刷题。')
+    const { life, entry: year } = await advanceLife(deps(catalog, scripted({ kind: 'goal' }), writer), makeLife(catalog, { lastAge: 11 }), '考上清华')
+    expect(life.goal).toEqual({ text: '考上清华', age: 12 })
+    expect(life.pushes[0]).toEqual({ age: 12, text: '考上清华', kind: 'goal', status: 'ongoing' })
+    expect(year).toMatchObject({ source: 'llm', push: { status: 'ongoing' } })
+    expect(writer.requests[0]?.user).toContain('长期目标')
+    expect(writer.requests[0]?.user).not.toContain('已经确定的结果')
+  })
+
+  it('目标进行中角色死亡：人生结束，目标保持进行中（总结里记为未见分晓）', async () => {
+    const dying = makeCatalog({ 1: { text: '你死了。', effect: { LIF: -1 } } }, { 16: [[[1, 1]]] })
+    const { life } = await advanceLife(deps(dying, scripted(), noWriter), withGoal(15), undefined)
+    expect(life).toMatchObject({ ended: true, endReason: 'death' })
+    expect(life.pushes[0]).toMatchObject({ status: 'ongoing' })
+  })
+})
+
+describe('是否需要在后台生成剧情池', () => {
+  const catalog = makeCatalog({ 1: { text: '甲' } }, { 10: [[[1, 1]]], 11: [[[1, 1]]], 12: [[[1, 1]]] })
+  const pushed: PushRecord = { age: 9, text: '练电竞', kind: 'now', status: 'done', p: 0.5, level: 3, roll: 0.1, success: true }
+  const pool = (from: number, to: number): PoolEvent => ({ text: `事件${from}`, positive: true, from, to })
+
+  it('推一把的那一轮提交后要生成，并且旧事件已清空', async () => {
+    const advanced = await advanceLife(deps(catalog, scripted(), fakeWriter()), makeLife(catalog, { lastAge: 9, pool: [pool(10, 12)], pushes: [pushed] }), '去创业')
+    expect(advanced.generatePool).toBe(true)
+    expect(advanced.life.pool).toEqual([])
+  })
+
+  it('从没推过一把：不生成', async () => {
+    expect((await advanceLife(deps(catalog, scripted(), noWriter), makeLife(catalog, { lastAge: 9 }), undefined)).generatePool).toBe(false)
+  })
+
+  it('推过一把后，接下来 2 年适用的未用事件剩 1 个要续写，剩 2 个不续写', async () => {
+    const run = (events: PoolEvent[]) => advanceLife(deps(catalog, scripted({ plausible: () => 0 }), fakeWriter()), makeLife(catalog, { lastAge: 9, pool: events, pushes: [pushed] }), undefined)
+    expect((await run([pool(11, 11)])).generatePool).toBe(true)
+    expect((await run([pool(11, 11), pool(12, 12)])).generatePool).toBe(false)
+  })
+
+  it('人生结束的那一轮不生成', async () => {
+    const dying = makeCatalog({ 1: { text: '你死了。', effect: { LIF: -1 } } }, { 10: [[[1, 1]]] })
+    const advanced = await advanceLife(deps(dying, scripted(), noWriter), makeLife(dying, { lastAge: 9, pushes: [pushed] }), undefined)
+    expect(advanced.life.ended).toBe(true)
+    expect(advanced.generatePool).toBe(false)
   })
 })
 
@@ -136,17 +306,13 @@ describe('一轮作为整体生效', () => {
 
   it('判断最终失败时人生保持不变，玩家重试后骰子结果与失败前一致', async () => {
     const snapshot = structuredClone(life)
-    const broken: Deps = {
-      catalog,
-      judge: fakeJudge(() => {
-        throw new CallFailedError('请求超时', 3)
-      }),
-      writer: noWriter
-    }
+    const broken = deps(catalog, fakeJudge(() => {
+      throw new CallFailedError('请求超时', 3)
+    }), noWriter)
     await expect(advanceLife(broken, life, '去考清华')).rejects.toBeInstanceOf(CallFailedError)
     expect(life).toEqual(snapshot)
 
-    const working = { catalog, judge: fakeJudge((_s, q) => pushAnswers(q)), writer: noWriter }
+    const working = deps(catalog, scripted(), fakeWriter())
     const retried = await advanceLife(working, life, '去考清华')
     const again = await advanceLife(working, life, '去考清华')
     expect(retried.life.pushes[0]?.roll).toBe(again.life.pushes[0]?.roll)
@@ -154,11 +320,17 @@ describe('一轮作为整体生效', () => {
   })
 
   it('撰写阶段最终失败时，已经完成的判断也不留下任何记录', async () => {
-    const judge = fakeJudge((_s, q) => pushAnswers(q, { success_fit: noul(0.1), fail_fit: noul(0.1) }))
-    const writer = noExtraWriter(new CallFailedError('LLM 超时', 3))
     const snapshot = structuredClone(life)
-    await expect(advanceLife({ catalog, judge, writer }, life, '去考清华')).rejects.toBeInstanceOf(CallFailedError)
+    await expect(advanceLife(deps(catalog, scripted(), noExtraWriter(new CallFailedError('LLM 超时', 3))), life, '去考清华')).rejects.toBeInstanceOf(CallFailedError)
     expect(life).toEqual(snapshot)
+  })
+
+  it('没推的年份由 LLM 当场写时，撰写最终失败也不改变人生', async () => {
+    const empty = makeCatalog({}, {})
+    const idle = makeLife(empty, { lastAge: 9 })
+    const snapshot = structuredClone(idle)
+    await expect(advanceLife(deps(empty, scripted(), noExtraWriter(new CallFailedError('LLM 超时', 3))), idle, undefined)).rejects.toBeInstanceOf(CallFailedError)
+    expect(idle).toEqual(snapshot)
   })
 })
 
@@ -171,21 +343,27 @@ describe('规则检查与结局', () => {
     expect(() => checkAdvance(makeLife(catalog, { lastAge: 7 }), undefined)).not.toThrow()
   })
 
+  it('只有空白的推一把按没推处理', async () => {
+    const judge = scripted()
+    const { life } = await advanceLife(deps(catalog, judge, noWriter), makeLife(catalog, { lastAge: 8 }), '   ')
+    expect(life.pushes).toEqual([])
+    expect(keys(judge.calls[0]?.questions)).toEqual(['p0'])
+  })
+
   it('人生结束后推进被拒绝', async () => {
     const ended = { ...makeLife(catalog, { lastAge: 50 }), ended: true }
-    await expect(advanceLife({ catalog, judge: fakeJudge(() => ({})), writer: noWriter }, ended, undefined)).rejects.toMatchObject({ status: 409 })
+    await expect(advanceLife(deps(catalog, fakeJudge(() => ({})), noWriter), ended, undefined)).rejects.toMatchObject({ status: 409 })
   })
 
   it('生命值小于 1 时死亡，人生结束', async () => {
-    const judge = fakeJudge((_s, q) => Object.fromEntries(kinds(q).map((id) => [id, noul(0.9)])))
-    const { life } = await advanceLife({ catalog, judge, writer: noWriter }, makeLife(catalog, { lastAge: 49 }), undefined)
+    const { life } = await advanceLife(deps(catalog, scripted(), noWriter), makeLife(catalog, { lastAge: 49 }), undefined)
     expect(life).toMatchObject({ ended: true, endReason: 'death' })
     expect(life.history.at(-1)?.lines).toEqual(['你死了。'])
+    expect(life.summary).toBeUndefined() // 总结由界面在人生结束后请求，这一轮不生成
   })
 
   it('100 岁这一轮结算后仍活着：追加寿终正寝作为最后一条经历，人生结束', async () => {
-    const judge = fakeJudge((_s, q) => Object.fromEntries(kinds(q).map((id) => [id, noul(0.9)])))
-    const { life } = await advanceLife({ catalog, judge, writer: noWriter }, makeLife(catalog, { lastAge: 99 }), undefined)
+    const { life } = await advanceLife(deps(catalog, scripted(), noWriter), makeLife(catalog, { lastAge: 99 }), undefined)
     expect(life).toMatchObject({ ended: true, endReason: 'cap' })
     expect(life.history.at(-1)).toMatchObject({ source: 'ending', lines: ['你寿终正寝，走完了这一生。'] })
     expect(life.history).toHaveLength(2)

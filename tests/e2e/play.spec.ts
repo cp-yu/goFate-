@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
 const entries = (page: Page) => page.getByRole('list', { name: '人生经历' }).locator('.entry')
+/** 文字还在边生成边显示时（live），这一年的计时还没有开始 */
+const settled = (page: Page) => expect(page.locator('.entry.live')).toHaveCount(0)
 
 async function startLife(page: Page) {
   await page.goto('/')
@@ -33,8 +35,13 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   for (let n = 2; n <= 9; n += 1) {
     await page.clock.runFor(7100)
     await expect(entries(page)).toHaveCount(n)
+    await settled(page)
   }
   await expect(page.getByText('下一年：9 岁')).toBeVisible()
+  // 4 岁这一年没有合适的事件，由 LLM 当场写
+  await expect(entries(page).nth(4)).toHaveClass(/llm/)
+  await expect(entries(page).nth(4)).toContainText('他在院子里发呆。')
+  await expect(entries(page).nth(3)).toHaveClass(/catalog/)
 
   // 点进输入框：自动播放暂停
   const input = page.getByLabel('推一把')
@@ -45,21 +52,20 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page)).toHaveCount(9)
 
   // 第一次判断失败：显示原因和重试，输入保留
-  await input.fill('去考清华')
+  await input.fill('期末考第一')
   await input.press('Enter')
   await expect(page.getByRole('alert')).toContainText('请求超时')
-  await expect(input).toHaveValue('去考清华')
+  await expect(input).toHaveValue('期末考第一')
   await expect(entries(page)).toHaveCount(9)
   await page.getByRole('button', { name: '重试' }).click()
   await expect(entries(page)).toHaveCount(10)
   const pushed = entries(page).nth(9)
-  await expect(pushed).toContainText('你推了一把：「去考清华」')
-  await expect(pushed).toContainText('难度「很难」20%')
-  await expect(pushed).toContainText('智力 8 → +12%')
-  await expect(pushed).toContainText('自律 3（顺着正面）→ +6%')
-  await expect(pushed).toContainText('= 38%')
-  await expect(pushed).toContainText('他在考场上发挥失常。')
-  await expect(page.getByText('命运方向：「去考清华」')).toBeVisible()
+  await expect(pushed).toContainText('你推了一把：「期末考第一」')
+  await expect(pushed).toContainText('很难：像他这样的人大多会失败，只有少数能做到（成功率 20%）')
+  await expect(pushed).not.toContainText('基础')
+  await expect(pushed).not.toContainText('修正')
+  await expect(pushed).toContainText('他在考场上拼尽了全力。')
+  await expect(page.getByText(/进行中：/)).toHaveCount(0)
 
   // 提交后继续自动播放：10、11 岁，12 岁死亡 → 总结
   await page.clock.runFor(7100)
@@ -70,7 +76,7 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page).last()).toContainText('你死了。')
   await expect(page.getByTestId('score')).toBeVisible()
   await expect(page.getByTestId('grade')).toBeVisible()
-  await expect(page.getByText(/9 岁 去考清华（38%）[✓✗]/)).toBeVisible()
+  await expect(page.getByText(/9 岁 期末考第一（20%）[✓✗]/)).toBeVisible()
 
   // 总结第一次生成失败：分数与记录照常显示，称号与总结可以重试
   await expect(page.getByRole('alert')).toContainText('LLM 超时')
@@ -83,6 +89,39 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page)).toHaveCount(13)
 })
 
+test('多年目标：进行中显示目标，不显示成功率；到 11 岁见分晓，总结里列出 9～11 岁', async ({ page }) => {
+  await page.clock.install()
+  await startLife(page)
+  await page.clock.runFor(1000)
+  await expect(entries(page)).toHaveCount(1)
+  for (let n = 2; n <= 9; n += 1) {
+    await page.clock.runFor(7100)
+    await expect(entries(page)).toHaveCount(n)
+    await settled(page)
+  }
+  const input = page.getByLabel('推一把')
+  await input.fill('考上清华')
+  await input.press('Enter')
+  await expect(entries(page)).toHaveCount(10)
+  await expect(entries(page).nth(9)).toContainText('你推了一把：「考上清华」——这是一个长期目标')
+  await expect(entries(page).nth(9)).toContainText('他开始每天刷题。')
+  await expect(entries(page).nth(9)).not.toContainText('成功率')
+  await expect(page.getByText('进行中：考上清华')).toBeVisible()
+
+  // 10 岁仍在进行；11 岁见分晓，目标消失，结果事件和成功率显示出来
+  await page.clock.runFor(7100)
+  await expect(entries(page)).toHaveCount(11)
+  await expect(page.getByText('进行中：考上清华')).toBeVisible()
+  await page.clock.runFor(7100)
+  await expect(entries(page)).toHaveCount(12)
+  await expect(entries(page).nth(11)).toContainText('长期目标「考上清华」见分晓——很难')
+  await expect(entries(page).nth(11)).toContainText('他在考场上拼尽了全力。')
+  await expect(page.getByText(/进行中：/)).toHaveCount(0)
+
+  await page.clock.runFor(7100)
+  await expect(page.getByText(/9～11 岁 考上清华（20%）[✓✗]/)).toBeVisible()
+})
+
 test('刷新页面后从最后保存的那一年继续', async ({ page }) => {
   await page.clock.install()
   await startLife(page)
@@ -91,6 +130,7 @@ test('刷新页面后从最后保存的那一年继续', async ({ page }) => {
   for (let n = 2; n <= 3; n += 1) {
     await page.clock.runFor(7100)
     await expect(entries(page)).toHaveCount(n)
+    await settled(page)
   }
   const url = page.url()
   await page.reload()
@@ -100,6 +140,13 @@ test('刷新页面后从最后保存的那一年继续', async ({ page }) => {
   await page.clock.runFor(1000)
   await page.clock.runFor(7100)
   await expect(entries(page)).toHaveCount(4)
+})
+
+test('旧版本存档的链接：提示来自旧版本，并提供开新局入口', async ({ page }) => {
+  await page.goto(`/life/${'b'.repeat(24)}`)
+  await expect(page.getByRole('alert')).toContainText('这局人生来自旧版本，无法继续')
+  await page.getByRole('button', { name: '开新局' }).click()
+  await expect(page.getByRole('heading', { name: 'goFate!' })).toBeVisible()
 })
 
 test('不存在的人生链接：提示并提供开新局入口', async ({ page }) => {

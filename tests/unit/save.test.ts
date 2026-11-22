@@ -2,7 +2,7 @@ import { chmod, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CorruptError, NotFoundError, createLifeStore, type Stored } from '../../src/foundation/save.ts'
+import { CorruptError, NotFoundError, OutdatedError, createLifeStore, type Stored } from '../../src/foundation/save.ts'
 
 interface Doc extends Stored {
   note: string
@@ -46,5 +46,16 @@ describe('人生存档', () => {
     await writeFile(join(dir, `${'d'.repeat(24)}.json`), JSON.stringify({ version: 99, id: 'd'.repeat(24) }))
     await expect(store.get('d'.repeat(24))).rejects.toBeInstanceOf(CorruptError)
     expect(await readFile(join(dir, `${'c'.repeat(24)}.json`), 'utf8')).toBe('{坏掉了')
+  })
+
+  it('更早版本的存档报“旧版本存档”，不迁移也不改动原文件', async () => {
+    const { dir, store } = await fresh()
+    const file = join(dir, `${'e'.repeat(24)}.json`)
+    const old = JSON.stringify({ version: 0, id: 'e'.repeat(24), fate: null })
+    await writeFile(file, old)
+    const error = await store.get('e'.repeat(24)).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(OutdatedError)
+    expect((error as Error).message).toBe('这局人生来自旧版本，无法继续')
+    expect(await readFile(file, 'utf8')).toBe(old)
   })
 })

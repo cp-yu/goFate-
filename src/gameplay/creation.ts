@@ -90,7 +90,8 @@ export function createLife(catalog: Catalog, input: CreateInput, now: Date = new
     state: newState({ ...onlyKeys(allocation, ALLOCATED_ATTRS), spirit: INITIAL_SPIRIT }, finalIds),
     history: [],
     pushes: [],
-    fate: null,
+    goal: null,
+    pool: [],
     ended: false
   }
 }
