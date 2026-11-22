@@ -59,6 +59,7 @@ describe('剧情池一批事件的格式', () => {
     const events = await writePoolEvents({ catalog, writer }, life)
     expect(events).toHaveLength(6)
     expect(writer.requests).toHaveLength(1)
+    expect(writer.requests[0]?.system).toMatch(/第二人称.*“你”/)
     expect(writer.requests[0]?.system).toContain('21～23')
     expect(writer.requests[0]?.system).toContain('不要写出长期目标的成败')
     expect(writer.requests[0]?.user).toContain('考上清华（12岁起）')

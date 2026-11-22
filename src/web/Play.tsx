@@ -9,24 +9,24 @@ const SPEEDS = [0.5, 1, 2]
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 
 /** 推一把的显示：当年见分晓给出等级与成功率；多年目标开始时只说明开始，见分晓时给出结果。 */
-export function PushNote({ push, pronoun }: { push: PushRecord; pronoun: '他' | '她' }) {
-  if (push.kind === 'goal' && push.status === 'ongoing') return <p className="push">你推了一把：「{push.text}」——这是一个长期目标，从现在起持续努力</p>
+export function PushNote({ push }: { push: PushRecord }) {
+  if (push.kind === 'goal' && push.status === 'ongoing') return <p className="push">你定下长期目标「{push.text}」</p>
   if (push.kind === 'goal' && push.status === 'abandoned') return <p className="push">长期目标「{push.text}」不了了之</p>
   return (
     <p className="push">
-      {push.kind === 'goal' ? `长期目标「${push.text}」见分晓` : `你推了一把：「${push.text}」`}——{levelText(push, pronoun)}
-      <span className={push.success ? 'ok' : 'warn'}>{push.success ? ' 成功' : ' 失败'}</span>
+      {push.kind === 'goal' ? `长期目标「${push.text}」见分晓` : `你推了一把：「${push.text}」`}——{levelText(push)}
+      <span className={push.success ? 'ok' : 'warn'}>{' '}{push.kind === 'goal' ? (push.success ? '做到了' : '没做到') : (push.success ? '成功' : '失败')}</span>
     </p>
   )
 }
 
-function EntryView({ entry, pronoun }: { entry: Entry; pronoun: '他' | '她' }) {
+function EntryView({ entry }: { entry: Entry }) {
   return (
     <li className={`entry ${entry.source}`}>
       <span className="age">{entry.age} 岁</span>
       <div>
         {entry.talents.map((name) => <p key={name} className="talent-note">天赋【{name}】发动</p>)}
-        {entry.push && <PushNote push={entry.push} pronoun={pronoun} />}
+        {entry.push && <PushNote push={entry.push} />}
         {entry.lines.map((line, index) => <p key={index}>{line}</p>)}
       </div>
     </li>
@@ -207,7 +207,7 @@ export function Play({ id }: { id: string }) {
 
       <section className="panel log">
         <ol className="entries" aria-label="人生经历">
-          {life.history.map((entry, index) => <EntryView key={index} entry={entry} pronoun={life.pronoun} />)}
+          {life.history.map((entry, index) => <EntryView key={index} entry={entry} />)}
           {live && <li className="entry llm live"><span className="age">{life.nextAge} 岁</span><div><p>{live}</p></div></li>}
           <li ref={logEnd} aria-hidden="true" />
         </ol>
@@ -247,7 +247,7 @@ export function Play({ id }: { id: string }) {
                 aria-label="推一把"
                 value={text}
                 disabled={!canPush}
-                placeholder={canPush ? '写下你想推他一把的方向，例如：去考清华' : `${PUSH_MIN_AGE} 岁起可以推一把`}
+                placeholder={canPush ? '写下你想做的事，例如：去考清华' : `${PUSH_MIN_AGE} 岁起可以推一把`}
                 onChange={(e) => setText(e.target.value)}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}

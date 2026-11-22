@@ -5,6 +5,7 @@ import type { SafeWriter } from '../foundation/writer.ts'
 import type { Catalog } from './catalog.ts'
 import { characterState } from './context.ts'
 import type { LifeRecord, LifeState, PoolEvent } from './model.ts'
+import { NOW_OUTCOME } from './push.ts'
 
 export const DEATH_THRESHOLD = 0.8
 export const POOL_SIZE = 6
@@ -27,18 +28,18 @@ export interface Written extends Effects {
 }
 
 const SYSTEM =
-  '你是一款中文人生模拟游戏的旁白。根据给定的人物、经历和这一年的情形，用 1～3 句话写出这一年发生的事。情形里给出了已经确定的结果（成功或失败）时，必须体现它，不得更改；没有给出结果的长期目标，不要写出它的成败；不要提到概率、骰子、玩家或游戏；文字里不要写出具体的年龄数字；不要加标题、引号或解释，只输出这段文字。'
+  '你是一款中文人生模拟游戏的旁白。根据给定的人物、经历和这一年的情形，用 1～3 句话写出这一年发生的事。用第二人称“你”称呼主角，即使已有经历使用第三人称。情形里给出了已经确定的结果（成功或失败）时，必须体现它，不得更改；没有给出结果的长期目标，不要写出它的成败；不要提到概率、骰子、玩家或游戏；文字里不要写出具体的年龄数字；不要加标题、引号或解释，只输出这段文字。'
 
 /** 这一年的情形：交给叙事撰写的一句话描述。 */
 export const situation = {
-  push: (age: number, text: string, success: boolean) => `这一年（${age}岁），他想要：${text}\n已经确定的结果：${success ? '成功' : '失败'}`,
-  goalStart: (age: number, text: string) => `这一年（${age}岁），他开始为一个长期目标行动：${text}\n写他这一年做了什么；这个目标的成败还没有结果，不要写出结果。`,
+  push: (age: number, text: string, success: boolean) => `这一年（${age}岁），主角想要：${text}\n${NOW_OUTCOME}\n按以上口径写今年发生的事。\n已经确定的结果：${success ? '成功' : '失败'}`,
+  goalStart: (age: number, text: string) => `这一年（${age}岁），主角开始为一个长期目标行动：${text}\n写主角这一年做了什么；这个目标的成败还没有结果，不要写出结果。`,
   goalResult: (age: number, goal: { text: string; age: number }, success: boolean) =>
-    `他从 ${goal.age} 岁起一直在为一个长期目标努力：${goal.text}\n这一年（${age}岁）这个目标有了结果。\n已经确定的结果：${success ? '成功' : '失败'}`,
+    `主角从 ${goal.age} 岁起一直在为一个长期目标努力：${goal.text}\n这一年（${age}岁）这个目标有了结果。\n已经确定的结果：${success ? '成功' : '失败'}`,
   goalGone: (age: number, goal: { text: string; age: number }) =>
-    `他从 ${goal.age} 岁起一直在为一个长期目标努力：${goal.text}\n这一年（${age}岁）这个目标不了了之，他放下了它。写一句交代。`,
+    `主角从 ${goal.age} 岁起一直在为一个长期目标努力：${goal.text}\n这一年（${age}岁）这个目标不了了之，主角放下了它。写一句交代。`,
   idle: (age: number, goal: LifeRecord['goal']) =>
-    `这一年（${age}岁）没有安排好的事。请根据他的处境和此前的经历写一件合理的事（好事坏事都可以）。${goal ? `他正在为一个长期目标努力：${goal.text}，不要写出它的成败。` : ''}`
+    `这一年（${age}岁）没有安排好的事。请根据主角的处境和此前的经历写一件合理的事（好事坏事都可以）。${goal ? `主角正在为一个长期目标努力：${goal.text}，不要写出它的成败。` : ''}`
 }
 
 type StoryDeps = { catalog: Catalog; judge: JudgePort; writer: SafeWriter }
@@ -105,7 +106,7 @@ export async function writePoolEvents(deps: { catalog: Catalog; writer: SafeWrit
   const age = life.state.props.current.age
   const from = age + 1
   const to = Math.min(age + POOL_YEARS, AGE_CAP)
-  const system = `你是一款中文人生模拟游戏的编剧。根据给定的人物、经历和他的长期目标，预先写出他接下来几年可能发生的 ${POOL_SIZE} 件事：${POOL_SIZE / 2} 件好事、${POOL_SIZE / 2} 件坏事，都要符合他的处境和人生走向；不要写出长期目标的成败；不要提到概率、骰子、玩家或游戏；文字里不要写出具体的年龄数字（适用年龄只写在 from 和 to 里）。只输出一个 JSON 数组，每项形如 {"text":"一两句话","positive":true,"from":${from},"to":${to}}，from 和 to 是这件事最早和最晚可能发生的年龄，必须在 ${from}～${to} 之间。不要加说明。`
+  const system = `你是一款中文人生模拟游戏的编剧。根据给定的人物、经历和进行中的长期目标，预先写出主角接下来几年可能发生的 ${POOL_SIZE} 件事：${POOL_SIZE / 2} 件好事、${POOL_SIZE / 2} 件坏事，都要符合主角的处境和人生走向；每条文字用第二人称“你”称呼主角，即使已有经历使用第三人称；不要写出长期目标的成败；不要提到概率、骰子、玩家或游戏；文字里不要写出具体的年龄数字（适用年龄只写在 from 和 to 里）。只输出一个 JSON 数组，每项形如 {"text":"一两句话","positive":true,"from":${from},"to":${to}}，from 和 to 是这件事最早和最晚可能发生的年龄，必须在 ${from}～${to} 之间。不要加说明。`
   const context = characterState(deps.catalog, life, life.state)
   const raw = await deps.writer.write({ system, user: JSON.stringify(context) }, { onChunk: () => {}, onReset: () => {}, signal })
   return parsePool(raw, from, to)

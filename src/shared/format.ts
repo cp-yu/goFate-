@@ -14,8 +14,8 @@ export function pushLine(push: PushRecord): string {
   return `${push.age} 岁起 ${push.text}（未见分晓）`
 }
 
-/** 展示用的成功把握：“很难：像她这样的人大多会失败，只有少数能做到（成功率 30%）”。 */
-export function levelText(push: PushRecord, pronoun: '他' | '她'): string {
+/** 展示用的成功把握：“很难：像你这样的人大多会失败，只有少数能做到（成功率 30%）”。 */
+export function levelText(push: PushRecord): string {
   const level = PUSH_LEVELS[push.level ?? 0]
-  return `${level?.label}：${level?.phrase.replace('{他}', pronoun)}（成功率 ${Math.round((push.p ?? 0) * 100)}%）`
+  return `${level?.label}：${level?.phrase}（成功率 ${Math.round((push.p ?? 0) * 100)}%）`
 }
