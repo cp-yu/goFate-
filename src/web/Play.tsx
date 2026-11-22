@@ -247,7 +247,7 @@ export function Play({ id }: { id: string }) {
                 aria-label="推一把"
                 value={text}
                 disabled={!canPush}
-                placeholder={canPush ? '写下你想推他一把的方向，例如：去考清华' : `${PUSH_MIN_AGE} 岁起可以推一把`}
+                placeholder={canPush ? '写下你想做的事，例如：去考清华' : `${PUSH_MIN_AGE} 岁起可以推一把`}
                 onChange={(e) => setText(e.target.value)}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}

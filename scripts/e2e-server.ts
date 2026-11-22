@@ -6,7 +6,7 @@ import { CallFailedError } from '../src/foundation/failure.ts'
 import type { Answer, JudgePort } from '../src/foundation/judge.ts'
 import { createLifeStore } from '../src/foundation/save.ts'
 import type { SafeWriter } from '../src/foundation/writer.ts'
-import { type Catalog } from '../src/gameplay/catalog.ts'
+import { changeProps, newState, type Catalog } from '../src/gameplay/catalog.ts'
 import { loadCatalog } from '../src/server/catalog-file.ts'
 import { LIFE_VERSION, type LifeRecord } from '../src/gameplay/model.ts'
 import { createApp } from '../src/server/app.ts'
@@ -76,4 +76,17 @@ const dir = await mkdtemp(join(tmpdir(), 'gofate-e2e-'))
 const store = createLifeStore<LifeRecord>(dir, LIFE_VERSION)
 // 一个旧版本的存档，用来检查旧存档的提示
 await writeFile(join(dir, `${'b'.repeat(24)}.json`), JSON.stringify({ version: 1, id: 'b'.repeat(24), fate: null }))
+// 两个马上到 9 岁的人生，11 岁的 20% 骰分别落在成功和失败区间。
+for (const [id, seed] of [['c'.repeat(24), '0000000000000013'], ['d'.repeat(24), '0000000000000000']]) {
+  const allocation = { charm: 5, intelligence: 5, strength: 5, money: 5 }
+  const traits = { ambition: 0, adventure: 0, loyalty: 0, discipline: 0, rebellion: 0 }
+  const state = newState({ ...allocation, spirit: 5 }, [])
+  changeProps(state, { age: 9 })
+  await store.create({
+    version: LIFE_VERSION, id, seed, createdAt: '2026-01-01T00:00:00.000Z',
+    start: { picked: [], talents: [], allocation, traits, traitCap: 0 }, state,
+    history: [{ age: 8, lines: ['你每天练习数学。'], source: 'catalog', talents: [] }],
+    pushes: [], goal: null, pool: [], ended: false
+  })
+}
 createApp({ catalog, judge, writer, store, webDist: 'dist/web' }).listen(4173, '127.0.0.1', () => console.log('e2e 服务已启动：http://127.0.0.1:4173'))

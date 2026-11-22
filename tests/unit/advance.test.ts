@@ -136,9 +136,9 @@ describe('事件库与剧情池两个来源', () => {
   const injury: PoolEvent = { text: '训练中手腕受伤了。', positive: false, from: 10, to: 12 }
   const life = (seed: string, pool = [injury]) => makeLife(catalog, { lastAge: 9, seed, pool, pushes: [{ age: 9, text: '练电竞', kind: 'now', status: 'done', p: 0.5, level: 3, roll: 0.1, success: true }] })
 
-  it('合格剧情池旁只有合格填充：只用剧情池，不让填充争来源', async () => {
+  it('剧情池恰好 0.70 也合格：旁边只有合格填充时只用剧情池', async () => {
     const mixed = makeCatalog({ 1: { text: '与你的经历不符' }, 10069: { text: '平平淡淡。' } }, { 10: [[[1, 1], [10069, 1]]] })
-    const judge = scripted({ plausible: (_id, text) => text.includes('与你的经历不符') ? 0.69 : 0.9 })
+    const judge = scripted({ plausible: (id, text) => id.startsWith('q') ? 0.70 : text.includes('与你的经历不符') ? 0.69 : 0.9 })
     for (const seed of seeds) {
       const { entry: year, life: next } = await advanceLife(deps(mixed, judge, noWriter), life(seed), undefined)
       expect(year).toMatchObject({ source: 'pool', lines: [injury.text] })
@@ -170,6 +170,13 @@ describe('事件库与剧情池两个来源', () => {
       expect(['甲', '乙']).toContain(year.lines[0])
       expect(next.pool).toEqual(available)
     }
+  })
+
+  it('保留固定种子在两个来源间的选择结果', async () => {
+    const judge = scripted()
+    const advance = (seed: string) => advanceLife(deps(catalog, judge, noWriter), life(seed), undefined)
+    expect((await advance('0000000000000001')).entry).toMatchObject({ source: 'catalog', lines: ['甲'] })
+    expect((await advance('0000000000000065')).entry).toMatchObject({ source: 'pool', lines: [injury.text] })
   })
 
   it('只有剧情池一边有合格事件：用剧情池；只有事件库一边有：用事件库，剧情池保持不变', async () => {

@@ -6,6 +6,7 @@ const settled = (page: Page) => expect(page.locator('.entry.live')).toHaveCount(
 
 async function startLife(page: Page) {
   await page.goto('/')
+  await expect(page.getByText(/体验你的一生，偶尔推一把/)).toBeVisible()
   const talents = page.locator('button.talent')
   for (const index of [0, 1, 2]) await talents.nth(index).click()
   await page.getByRole('button', { name: '确定天赋' }).click()
@@ -46,6 +47,7 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   // 点进输入框：自动播放暂停
   const input = page.getByLabel('推一把')
   await expect(input).toBeEnabled()
+  await expect(input).toHaveAttribute('placeholder', '写下你想做的事，例如：去考清华')
   await input.click()
   await expect(page.getByText('正在输入，已暂停')).toBeVisible()
   await page.clock.runFor(30_000)
@@ -93,41 +95,41 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page)).toHaveCount(13)
 })
 
-test('多年目标：进行中显示目标，不显示成功率；到 11 岁见分晓，总结里列出 9～11 岁', async ({ page }) => {
-  await page.clock.install()
-  await startLife(page)
-  await page.clock.runFor(1000)
-  await expect(entries(page)).toHaveCount(1)
-  for (let n = 2; n <= 9; n += 1) {
-    await page.clock.runFor(7100)
-    await expect(entries(page)).toHaveCount(n)
-    await settled(page)
-  }
-  const input = page.getByLabel('推一把')
-  await input.fill('考上清华')
-  await input.press('Enter')
-  await expect(entries(page)).toHaveCount(10)
-  await expect(entries(page).nth(9)).toContainText('你定下长期目标「考上清华」')
-  await expect(entries(page).nth(9)).toContainText('你开始每天刷题。')
-  await expect(entries(page).nth(9)).not.toContainText('成功率')
-  await expect(page.getByText('进行中：考上清华')).toBeVisible()
+for (const { id, result, mark } of [
+  { id: 'c'.repeat(24), result: '做到了', mark: '✓' },
+  { id: 'd'.repeat(24), result: '没做到', mark: '✗' }
+]) {
+  test(`多年目标：进行中不显示把握和期限，见分晓时显示「${result}」`, async ({ page }) => {
+    await page.clock.install()
+    await page.goto(`/life/${id}`)
+    await page.getByRole('button', { name: '切换为手动' }).click()
+    const input = page.getByLabel('推一把')
+    await input.fill('考上清华')
+    await input.press('Enter')
+    const log = entries(page)
+    const sidebar = page.getByRole('complementary')
+    const ongoing = sidebar.getByText('进行中：考上清华', { exact: true })
+    await expect(log).toHaveCount(2)
+    await expect(log.last().locator('.push')).toHaveText('你定下长期目标「考上清华」')
+    await expect(log.last()).toContainText('你开始每天刷题。')
+    await expect(ongoing).toBeVisible()
+    await expect(sidebar).not.toContainText(/成功率|把握|到期/)
 
-  // 10 岁仍在进行；11 岁见分晓，目标消失，结果事件和成功率显示出来
-  await page.clock.runFor(7100)
-  await expect(entries(page)).toHaveCount(11)
-  await expect(page.getByText('进行中：考上清华')).toBeVisible()
-  await page.clock.runFor(7100)
-  await expect(entries(page)).toHaveCount(12)
-  await expect(entries(page).nth(11).locator('.push')).toHaveText(/长期目标「考上清华」见分晓——很难：像你这样的人.*（成功率 20%） (做到了|没做到)$/)
-  await expect(entries(page).nth(11)).toContainText('你在考场上拼尽了全力。')
-  await expect(page.getByText(/进行中：/)).toHaveCount(0)
+    const next = page.getByRole('button', { name: '下一年', exact: true })
+    await next.click()
+    await expect(log).toHaveCount(3)
+    await expect(ongoing).toBeVisible()
+    await expect(sidebar).not.toContainText(/成功率|把握|到期/)
+    await next.click()
+    await expect(log).toHaveCount(4)
+    await expect(log.last().locator('.push')).toHaveText(`长期目标「考上清华」见分晓——很难：像你这样的人大多会失败，只有少数能做到（成功率 20%） ${result}`)
+    await expect(log.last()).toContainText('你在考场上拼尽了全力。')
+    await expect(ongoing).toHaveCount(0)
 
-  await page.clock.runFor(7100)
-  const rollRecord = page.getByText(/9～11 岁 考上清华（20%）[✓✗]/)
-  await expect(rollRecord).toBeVisible()
-  const resultWord = (await rollRecord.innerText()).endsWith('✓') ? '做到了' : '没做到'
-  await expect(entries(page).nth(11).locator('.push')).toContainText(`（成功率 20%） ${resultWord}`)
-})
+    await next.click()
+    await expect(page.getByText(`9～11 岁 考上清华（20%）${mark}`, { exact: true })).toBeVisible()
+  })
+}
 
 test('刷新页面后从最后保存的那一年继续', async ({ page }) => {
   await page.clock.install()

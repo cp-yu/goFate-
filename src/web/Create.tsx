@@ -56,7 +56,7 @@ export function Create() {
   return (
     <section className="panel create">
       <h1>goFate!</h1>
-      <p className="muted">看着一个人过完一生，偶尔推他一把。一局约 10 分钟。</p>
+      <p className="muted">体验你的一生，偶尔推一把。一局约 10 分钟。</p>
       {saved && <p><a href={`/life/${saved}`} onClick={(e) => { e.preventDefault(); navigate(`/life/${saved}`) }}>继续上一局</a></p>}
 
       {!resolved ? (
