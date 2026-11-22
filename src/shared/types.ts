@@ -118,7 +118,6 @@ export interface LifeView {
   pushes: PushRecord[]
   /** 进行中的多年目标 */
   goal: { text: string; age: number } | null
-  /** 展示成功率说明里的人称：“他”或“她” */
   ended: boolean
   endReason?: 'death' | 'cap'
   summary?: SummaryView

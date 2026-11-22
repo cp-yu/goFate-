@@ -48,22 +48,34 @@ describe('推一把那一年的判断', () => {
   })
 
   it.each([
-    { age: 66, text: '正式退休，全球旅行。', success: true },
-    { age: 13, text: '尝试展现自己的运动天赋，往体育事业发展。', success: false },
-    { age: 17, text: '考上清华', success: true }
-  ])('$age 岁推「$text」时，打分和结果叙事收到同一判定口径', async ({ age, text, success }) => {
-    const judge = scripted({ score: level(success ? 6 : 0), kind: 'now' })
+    { age: 66, text: '正式退休，全球旅行。', past: '你正准备把工作交接给下一任。', kind: 'now', success: true },
+    { age: 13, text: '尝试展现自己的运动天赋，往体育事业发展。', past: '你刚开始练短跑。', kind: 'now', success: false },
+    { age: 17, text: '考上清华', past: '你即将读高三，今年能知道录取结果。', kind: 'now', success: true },
+    { age: 9, text: '考上清华', past: '你还在读小学。', kind: 'goal', success: undefined }
+  ] as const)('$age 岁推「$text」时，按当年处境裁定 $kind', async ({ age, text, past, kind, success }) => {
+    const judge = scripted({ score: level(success === false ? 0 : 6), kind })
     const writer = fakeWriter()
-    const { life, entry: year } = await advanceLife({ catalog, judge, writer }, makeLife(catalog, { lastAge: age - 1 }), text)
-    const { kind, score } = judge.calls[0]?.questions ?? {}
-    expect(kind?.instructions).toMatch(/明确的终点.*再经过多年/)
-    expect(kind?.instructions).toContain('现在的年龄和处境')
+    const start = makeLife(catalog, { lastAge: age - 1, props: { intelligence: 8 }, history: [entry(age - 1, past)] })
+    const { life, entry: year } = await advanceLife({ catalog, judge, writer }, start, text)
+    const request = judge.calls[0]
+    expect(request?.state).toMatchObject({ 人物: { 年龄: age, 属性: { 智力: 8 } }, 全部经历: [expect.stringContaining(past)] })
+    const { kind: category, score } = request?.questions ?? {}
+    expect(category?.instructions).toContain(text)
+    expect(category?.instructions).toMatch(/明确的终点.*再经过多年/)
+    expect(category?.instructions).toContain('现在的年龄和处境')
+    expect(score?.instructions).toContain(text)
     expect(score?.instructions).toMatch(/明确结果.*能否达到该结果.*生活方向.*能否迈出第一步/)
-    expect(writer.requests[0]?.user).toMatch(/明确结果.*能否达到该结果.*生活方向.*能否迈出第一步/)
     expect(writer.requests[0]?.user).toContain(text)
-    expect(writer.requests[0]?.user).toContain(`已经确定的结果：${success ? '成功' : '失败'}`)
-    expect(year.push).toMatchObject({ kind: 'now', status: 'done', success })
-    expect(life.goal).toBeNull()
+    if (kind === 'goal') {
+      expect(year.push).toEqual({ age, text, kind: 'goal', status: 'ongoing' })
+      expect(life.goal).toEqual({ text, age })
+      expect(writer.requests[0]?.user).not.toContain('已经确定的结果')
+    } else {
+      expect(year.push).toMatchObject({ kind: 'now', status: 'done', success })
+      expect(life.goal).toBeNull()
+      expect(writer.requests[0]?.user).toMatch(/明确结果.*能否达到该结果.*生活方向.*能否迈出第一步/)
+      expect(writer.requests[0]?.user).toContain(`已经确定的结果：${success ? '成功' : '失败'}`)
+    }
   })
 
   it('见分晓那年的打分题带着目标和期间的经历，并且只问这一道题', async () => {

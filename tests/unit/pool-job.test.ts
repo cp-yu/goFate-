@@ -9,7 +9,7 @@ import type { SafeWriter } from '../../src/foundation/writer.ts'
 import { LIFE_VERSION, type LifeRecord } from '../../src/gameplay/model.ts'
 import { createApp } from '../../src/server/app.ts'
 import type { LifeView, StreamEvent } from '../../src/shared/types.ts'
-import { makeCatalog, makeLife, scripted } from './helpers.ts'
+import { level, makeCatalog, makeLife, scripted, type Script } from './helpers.ts'
 
 const servers: { close(): void }[] = []
 afterEach(() => servers.splice(0).forEach((server) => server.close()))
@@ -40,13 +40,13 @@ function poolWriter(options: { pool?: () => Promise<string> } = {}) {
   return { writer, state }
 }
 
-async function setup(writer: SafeWriter, poolWaitMs?: number) {
+async function setup(writer: SafeWriter, poolWaitMs?: number, script?: Script) {
   const catalog = makeCatalog({ 1: { text: '平安度过的一年。' } }, Object.fromEntries(Array.from({ length: 6 }, (_, i) => [8 + i, [[[1, 1]]]])))
   const dir = await mkdtemp(join(tmpdir(), 'gofate-pool-'))
   const store = createLifeStore<LifeRecord>(dir, LIFE_VERSION)
-  const life = makeLife(catalog, { lastAge: 8 })
+  const life = makeLife(catalog, { lastAge: 8, seed: '0'.repeat(16) })
   await store.create(life)
-  const judge = scripted()
+  const judge = scripted(script)
   const server = createApp({ catalog, judge, writer, store, poolWaitMs })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   servers.push(server)
@@ -69,6 +69,33 @@ describe('后台生成剧情池', () => {
     await until(async () => (await t.store.get(t.id)).pool.length === 6)
     expect(state.poolRequests).toBe(1)
     expect((await t.store.get(t.id)).pool.map((event) => event.positive)).toEqual([true, true, true, false, false, false])
+  })
+
+  it.each([
+    [true, '你加入了校田径队。', '你参加了田径队的集训。'],
+    [false, '校队这次没有录取你。', '你利用课余时间独自练习短跑。']
+  ] as const)('生活方向当年起步结果为 %s：后台写作收到已提交的事实，不建立目标', async (success, event, followUp) => {
+    const wish = '尝试往体育方向发展'
+    const poolInputs: unknown[] = []
+    const writer: SafeWriter = {
+      async write(request, { onChunk }) {
+        if (request.system.includes('编剧')) {
+          poolInputs.push(JSON.parse(request.user))
+          return JSON.stringify(Array.from({ length: 6 }, (_, i) => ({ text: followUp, positive: i < 3, from: 10, to: 12 })))
+        }
+        onChunk(event)
+        return event
+      }
+    }
+    const t = await setup(writer, undefined, { score: level(success ? 6 : 0), plausible: (id) => id.startsWith('q') ? 0.9 : 0.1 })
+    const pushed = await t.advance(wish)
+    expect(pushed.events.at(-1)).toMatchObject({ type: 'done', entry: { push: { text: wish, kind: 'now', status: 'done', success } }, life: { goal: null } })
+    const next = await t.advance()
+    expect(poolInputs).toHaveLength(1)
+    expect(poolInputs[0]).toMatchObject({ 人物: { 年龄: 9 }, 全部经历: [expect.stringContaining(`${event}（玩家推了一把「${wish}」，${success ? '成功' : '失败'}）`)] })
+    expect(poolInputs[0]).not.toHaveProperty('进行中的长期目标')
+    expect(next.events.at(-1)).toMatchObject({ type: 'done', entry: { age: 10, source: 'pool', lines: [followUp] }, life: { goal: null, pushes: [{ text: wish, success }] } })
+    expect(t.judge.calls.some(({ questions }) => 'due' in questions)).toBe(false)
   })
 
   it('下一轮开始前等待进行中的生成，抽取时已经能用到剧情池', async () => {

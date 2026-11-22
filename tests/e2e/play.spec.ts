@@ -77,7 +77,10 @@ test('一局人生：开局 → 自动播放 → 打字暂停并推一把（失�
   await expect(entries(page).last()).toContainText('你死了。')
   await expect(page.getByTestId('score')).toBeVisible()
   await expect(page.getByTestId('grade')).toBeVisible()
-  await expect(page.getByText(/9 岁 期末考第一（20%）[✓✗]/)).toBeVisible()
+  const rollRecord = page.getByText(/9 岁 期末考第一（20%）[✓✗]/)
+  await expect(rollRecord).toBeVisible()
+  const resultWord = (await rollRecord.innerText()).endsWith('✓') ? '成功' : '失败'
+  await expect(pushed.locator('.push')).toContainText(`（成功率 20%） ${resultWord}`)
 
   // 总结第一次生成失败：分数与记录照常显示，称号与总结可以重试
   await expect(page.getByRole('alert')).toContainText('LLM 超时')
@@ -120,7 +123,10 @@ test('多年目标：进行中显示目标，不显示成功率；到 11 岁见�
   await expect(page.getByText(/进行中：/)).toHaveCount(0)
 
   await page.clock.runFor(7100)
-  await expect(page.getByText(/9～11 岁 考上清华（20%）[✓✗]/)).toBeVisible()
+  const rollRecord = page.getByText(/9～11 岁 考上清华（20%）[✓✗]/)
+  await expect(rollRecord).toBeVisible()
+  const resultWord = (await rollRecord.innerText()).endsWith('✓') ? '做到了' : '没做到'
+  await expect(entries(page).nth(11).locator('.push')).toContainText(`（成功率 20%） ${resultWord}`)
 })
 
 test('刷新页面后从最后保存的那一年继续', async ({ page }) => {

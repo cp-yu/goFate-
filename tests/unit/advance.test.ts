@@ -9,6 +9,7 @@ import type { PushRecord } from '../../src/shared/types.ts'
 import { entry, fakeJudge, fakeWriter, level, makeCatalog, makeLife, noExtraWriter, noWriter, scripted } from './helpers.ts'
 
 const seeds = Array.from({ length: 25 }, (_, i) => i.toString(16).padStart(16, '0'))
+const sampleSeeds = Array.from({ length: 240 }, (_, i) => (i + 100).toString(16).padStart(16, '0'))
 const keys = (questions: Record<string, unknown> | undefined) => Object.keys(questions ?? {})
 const deps = (catalog: ReturnType<typeof makeCatalog>, judge: JudgePort = scripted(), writer: SafeWriter = fakeWriter()): Deps => ({ catalog, judge, writer })
 
@@ -80,8 +81,8 @@ describe('没推的年份：合理并符合走向', () => {
 })
 
 describe('填充事件', () => {
-  const filler = makeCatalog({ 10069: { text: '平平淡淡，没有什么特别的事。' }, 10070: { text: '好多小事烦心。' }, 2: { text: '你升职了。' } }, { 10: [[[10069, 1], [10070, 1], [2, 1]]] })
-  const onlyFiller = makeCatalog({ 10069: { text: '平平淡淡，没有什么特别的事。' }, 10070: { text: '好多小事烦心。' } }, { 10: [[[10069, 1], [10070, 1]]] })
+  const filler = makeCatalog({ 10069: { text: '平平淡淡，没有什么特别的事。' }, 10070: { text: '好多小事烦心。' }, 2: { text: '你升职了。' } }, { 10: [[[10069, 1], [10070, 1], [2, 8]]] })
+  const onlyFiller = makeCatalog({ 10069: { text: '平平淡淡，没有什么特别的事。' }, 10070: { text: '好多小事烦心。' } }, { 10: [[[10069, 4], [10070, 1]]] })
   const after = (text: string, over = {}) => [entry(9, text, { filler: true, ...over })]
 
   it('上一年是填充事件，今年合格的只剩填充事件：一定由 LLM 当场写', async () => {
@@ -107,22 +108,26 @@ describe('填充事件', () => {
       const pool = withRejectedPool ? [{ text: '不合格的后续事件。', positive: true, from: 10, to: 12 }] : []
       const judge = scripted({ plausible: (id) => id.startsWith('q') ? 0.69 : 0.9 })
       const { entry: year } = await advanceLife(deps(onlyFiller, judge, writer), makeLife(onlyFiller, { lastAge: 9, seed, pool, history: [entry(9, '你升职了。')] }), undefined)
-      return year.source
+      return year
     }
-    const many = Array.from({ length: 240 }, (_, i) => (i + 100).toString(16).padStart(16, '0'))
-    const first = await Promise.all(many.map((seed) => outcome(seed)))
-    expect(first).toEqual(await Promise.all(many.map((seed) => outcome(seed))))
-    expect(first).toEqual(await Promise.all(many.map((seed) => outcome(seed, true))))
-    const filled = first.filter((source) => source === 'catalog').length
-    expect(filled).toBeGreaterThan(96)
-    expect(filled).toBeLessThan(144)
-    expect(first.filter((source) => source === 'llm').length).toBe(many.length - filled)
+    const first = await Promise.all(sampleSeeds.map((seed) => outcome(seed)))
+    expect(first).toEqual(await Promise.all(sampleSeeds.map((seed) => outcome(seed))))
+    expect(first).toEqual(await Promise.all(sampleSeeds.map((seed) => outcome(seed, true))))
+    const filled = first.filter((year) => year.filler)
+    expect(filled.length / first.length).toBeGreaterThan(0.4)
+    expect(filled.length / first.length).toBeLessThan(0.6)
+    expect(first.filter((year) => year.source === 'llm')).toHaveLength(first.length - filled.length)
+    const heavier = filled.filter((year) => year.lines[0]?.startsWith('平平淡淡')).length
+    expect(heavier / filled.length).toBeGreaterThan(0.7)
+    expect(heavier / filled.length).toBeLessThan(0.9)
   })
 
   it('上一年不是填充事件、还有非填充的合格事件：填充事件照常按权重参与抽取', async () => {
-    const years = await Promise.all(seeds.map(async (seed) => (await advanceLife(deps(filler, scripted(), noWriter), makeLife(filler, { lastAge: 9, seed, history: [entry(9, '你升职了。')] }), undefined)).entry))
-    expect(years.some((year) => year.filler === true)).toBe(true)
-    expect(years.some((year) => year.lines[0] === '你升职了。')).toBe(true)
+    const years = await Promise.all(sampleSeeds.map(async (seed) => (await advanceLife(deps(filler, scripted(), noWriter), makeLife(filler, { lastAge: 9, seed, history: [entry(9, '你升职了。')] }), undefined)).entry))
+    expect(years.every((year) => year.source === 'catalog')).toBe(true)
+    const heavier = years.filter((year) => year.lines[0] === '你升职了。').length
+    expect(heavier / years.length).toBeGreaterThan(0.7)
+    expect(heavier / years.length).toBeLessThan(0.9)
   })
 })
 
@@ -142,21 +147,28 @@ describe('事件库与剧情池两个来源', () => {
   })
 
   it('两边都有合格非填充事件：各半，选中事件库也不出填充', async () => {
-    const mixed = makeCatalog({ 1: { text: '甲' }, 10069: { text: '平平淡淡。' } }, { 10: [[[1, 1], [10069, 99]]] })
-    const many = Array.from({ length: 240 }, (_, i) => (i + 100).toString(16).padStart(16, '0'))
-    const years = await Promise.all(many.map((seed) => advanceLife(deps(mixed, scripted(), noWriter), life(seed), undefined)))
+    const mixed = makeCatalog({ 1: { text: '甲' }, 2: { text: '乙' }, 10069: { text: '平平淡淡。' } }, { 10: [[[1, 4], [2, 1], [10069, 99]]] })
+    const win: PoolEvent = { ...injury, text: '你赢了一场比赛。', positive: true }
+    const available = [injury, win]
+    const years = await Promise.all(sampleSeeds.map((seed) => advanceLife(deps(mixed, scripted(), noWriter), life(seed, available), undefined)))
     const pool = years.filter(({ entry: year }) => year.source === 'pool')
     const cat = years.filter(({ entry: year }) => year.source === 'catalog')
     expect(pool.length).toBeGreaterThan(96)
     expect(pool.length).toBeLessThan(144)
-    expect(pool.length + cat.length).toBe(many.length)
+    expect(pool.length + cat.length).toBe(sampleSeeds.length)
+    const winShare = pool.filter(({ entry: year }) => year.lines[0] === win.text).length / pool.length
+    expect(winShare).toBeGreaterThan(0.35)
+    expect(winShare).toBeLessThan(0.65)
     for (const { life: next, entry: year } of pool) {
-      expect(year.lines).toEqual([injury.text])
-      expect(next.pool).toEqual([])
+      expect(available.map((item) => item.text)).toContain(year.lines[0])
+      expect(next.pool).toEqual(available.filter((item) => item.text !== year.lines[0]))
     }
+    const heavier = cat.filter(({ entry: year }) => year.lines[0] === '甲').length / cat.length
+    expect(heavier).toBeGreaterThan(0.7)
+    expect(heavier).toBeLessThan(0.9)
     for (const { life: next, entry: year } of cat) {
-      expect(year.lines).toEqual(['甲'])
-      expect(next.pool).toEqual([injury])
+      expect(['甲', '乙']).toContain(year.lines[0])
+      expect(next.pool).toEqual(available)
     }
   })
 
