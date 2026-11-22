@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 5,
+  "changeId": "voice-and-pacing",
+  "revision": 9,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "995c80fbdf300c8fc122250c0dc3b7a5d8c7b9a2",
+      "result": "FAIL",
+      "summary": "已审查完整变更，审查期间 HEAD 未移动。134 项单元测试、类型检查和 6 项浏览器测试均通过；但裁定输入、事件抽取权重和界面结果仍有可被明显回归绕过的断言，生活方向的后续叙事也缺少行为证据。",
+      "findings": [
+        "CRITICAL — 分类与打分必须收到本轮年龄、处境和玩家原话，才能区分同一终点在不同处境下是当年结果还是多年目标（.xirang/changes/voice-and-pacing/elements/push.resolution.md:41–46,125–130）。当前实现通过 `src/gameplay/advance.ts:181–196`、`src/gameplay/push.ts:47–62` 和 `src/gameplay/context.ts:20–41` 正确传入这些事实，但 `tests/unit/push.test.ts:32–67` 直接指定分类答案，只检查分类题提到年龄和处境，不检查请求的实际年龄、经历或分类题中的原话。把分类和打分的状态改成上一轮年龄，现有断言仍会通过。`git grep -n '人物\\|年龄\\|全部经历\\|进行中的长期目标' HEAD -- tests/unit` 未找到校验这一请求状态的其他断言。真实服务样本支持当前措辞，不代替这项可重复的请求回归测试。",
+        "CRITICAL — 有合格剧情池时，选中事件库后须在多个合格非填充事件中按原权重抽取，剧情池内须等权；没有合格剧情池时，混合事件库及仅剩填充的事件库也须保留原权重（.xirang/changes/voice-and-pacing/elements/life.advance.md:24–31,62–70）。`src/gameplay/advance.ts:146–171` 实现了这些规则，独立种子探查也得到预期结果。但 `tests/unit/advance.test.ts:82–161` 的混合来源用例只有一个合格非填充和一个剧情池事件；无合格池的测试只检查来源或候选曾否出现。把事件库权重统一为 1，或让剧情池永远选第一条，相关断言仍可通过。`git grep -nE '权重|weight|poolpick' HEAD -- tests/unit/advance.test.ts tests/unit/catalog.test.ts tests/unit/pool.test.ts tests/unit/pool-job.test.ts` 未找到在最终回合结果验证权重的其他断言；`tests/unit/catalog.test.ts:37–40` 只验证候选携带权重。",
+        "CRITICAL — 当年推一把应按实际骰子结果显示“成功／失败”，多年目标则应按见分晓的实际结果显示“做到了／没做到”（.xirang/changes/voice-and-pacing/elements/play.web.md:25–26,61–69）。`src/web/Play.tsx:12–19` 当前映射正确，但 `tests/e2e/play.spec.ts:62–69,112–123` 对两条路径均接受任一结果词，也不把结果词与同局总结里的勾叉关联。即使反转两组结果词，这些断言仍会通过。`git grep -nE '做到了|没做到|成功率' HEAD -- tests/e2e tests/unit/summary.test.ts` 没有找到其他按实际成败检查界面结果词的断言。",
+        "CRITICAL — 生活方向判定起步后，剧情池须承接已发生的成功或失败，不能把同一步重新写成待揭晓的目标（.xirang/changes/voice-and-pacing/elements/story.pool.md:14–26）。`src/gameplay/advance.ts:73–91` 不登记多年目标，`src/server/app.ts:89–98,127–135` 和 `src/gameplay/story.ts:104–112` 会把已提交的经历交给剧情池。独立探查确认成功、失败都正确传入，且到 76 岁均未重判，但注入的撰写器不能证明真实服务会承接这些事实。`tests/unit/pool.test.ts:56–65` 只检查真正的多年目标，`tests/unit/pool-job.test.ts:63–88` 只检查生成和候选可用；`git grep -nE '正式退休|体育事业|后续.*(成败|起步)' HEAD -- tests scripts` 只找到当年推一把相关断言。一次性记录也只观察了方向推一把的当年叙事，以及以真正多年目标开局的后续剧情（.xirang/changes/voice-and-pacing/design.md:35–38）。尚无可信证据表明真实后续文字不会重开已裁定的起步；未观察到真实服务失败。",
+        "WARNING — `src/shared/types.ts:119–123` 删除 `pronoun` 后仍保留“他／她”的注释，导致注释现在错误地附在 `ended` 上。"
+      ],
+      "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "72913fed924bf074a2aeca37951c0f96629fb73d",
+      "result": "FAIL",
+      "summary": "审查覆盖整个 voice-and-pacing Change，HEAD 未移动。裁定与叙事已共用当年结果口径，剧情池也收到已提交的结果；但面向玩家的推一把说明仍有第三人称，且来源抽取和目标展示仍有可复现的回归证据缺口。",
+      "findings": [
+        "CRITICAL — G3/G4：推一把说明没有统一视角。`.xirang/changes/voice-and-pacing/elements/project.root.md:20`、`elements/play.web.md:25` 及同一 Change 的 `record-source.md:15–22` 要求面向玩家的说明用“你”指代主角。虽然结果说明已经更新（`src/web/Play.tsx:12–18`），9 岁起的输入提示仍写“写下你想推他一把的方向”（`src/web/Play.tsx:245–251`），把玩家称为“你”、主角称为“他”。同一口径也留在开局介绍（`src/web/Create.tsx:54–60`）。`git grep -n '推他一把' 72913fed -- src/web` 找到这两处；实现提交 `995c80f` 只改了结果说明，后续提交没有改到这两个入口。",
+        "CRITICAL — G2：新增抽取测试守住了大致比例，却没有守住合格临界点和原有来源骰子对应的固定种子结果。合同要求恰好 0.70 的剧情池事件也合格，设计要求保留各骰子的种子用途（`.xirang/changes/voice-and-pacing/elements/life.advance.md:26–35`、`design.md:23`）。HEAD 实现正确（`src/gameplay/advance.ts:146–171`），但用提交对象在内存中复核时，将剧情池的 `>=` 改为 `>`，恰好 0.70 的候选便会被填充事件顶掉；将来源骰子的用途改为 `filler`，种子 `0000000000000065` 的 10 岁回合会由剧情池变为事件库，但混合抽取测试的所有断言仍成立。`72913fe` 新增的断言仅覆盖 0.69、默认 0.9 和汇总区间（`tests/unit/advance.test.ts:105–122,139–172`）；`git grep -nE 'plausible:.*0\\.7([^0-9]|$)' 72913fed -- tests` 未找到临界输入。",
+        "CRITICAL — G4：浏览器回归没有验证进行中一栏不显示成功率或到期年龄，也没有确定性地覆盖揭晓的两个结果词。合同区分开始、进行中和见分晓（`.xirang/changes/voice-and-pacing/elements/play.web.md:25–26,66–69`）；HEAD 的显示分支符合该区分（`src/web/Play.tsx:12–19,205`）。但 `tests/e2e/play.spec.ts:109–129` 只在开始当年的经历条目中否定“成功率”，对侧栏只检查文字可见；在侧栏追加把握或到期年龄仍可通过。揭晓用例每次只运行一个随机结果（`src/server/app.ts:150,155–158`、`scripts/e2e-server.ts:40–46`），因此无法稳定检出把“做到了”或“没做到”其中一支写错的回归。`72913fe` 新增了单局结果与总结记录的一致性检查，但未补齐这些区分。"
+      ],
+      "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c4ecbaba69eca13246e3dff0ddcd3600024754fb",
+      "result": "FAIL",
+      "summary": "审查了完整 Change，审查期间 HEAD 未变。未发现生产代码偏离本次事件来源、人称和裁定规则；类型检查、138 项单元测试和常规运行的 7 项浏览器测试通过。但新增浏览器用例不能在同一次运行中重复，且两处关键行为的回归断言不足。",
+      "findings": [
+        "CRITICAL — 多年目标的两条浏览器用例必须能从相同初始状态独立重复。`scripts/e2e-server.ts:75-92` 只在服务启动时建立两份固定存档；`tests/e2e/play.spec.ts:98-130` 每次使用相同 ID，并把存档推进至结束。`npx playwright test -g '多年目标：进行中' --repeat-each=2 --timeout=10000` 首轮两项通过，第二轮两项均在等待“切换为手动”时失败。`c4ecbab` 固定了此前随机的目标结果，但引入了一次性存档依赖。另查同一服务上的开局重试用例：重复运行时第二次收不到预期的“请求超时”；`scripts/e2e-server.ts:30-38,61-64` 的两个全局失败标记从基线沿用，也会让其他用例先消耗总结失败。应让存档与故障注入按测试尝试隔离。",
+        "CRITICAL — G4 的当年推一把必须正确显示两种已裁定结果（`.xirang/changes/voice-and-pacing/elements/play.web.md:25`）。`src/web/Play.tsx:15-18` 当前实现正确，但 `tests/e2e/play.spec.ts:57-85` 只根据一局的随机结果核对“成功”或“失败”；该次结果恰与硬编码文案相同时，删掉另一分支也会通过。`git grep -n -E 'levelText\\(|PushNote|期末考第一|做到了|没做到' HEAD -- src tests` 未找到另一条确定性地覆盖当年展示分支的断言；固定种子的用例只覆盖多年目标。应确定性验证当年成功、失败各自显示的结果词。",
+        "CRITICAL — G1 明确采用经过真实服务对比的 v5 分类题原文（`.xirang/changes/voice-and-pacing/design.md:11-19`）；`src/gameplay/push.ts:47-60` 当前符合。回归用例却预先注入分类答案，只检查原话、年龄处境和多年终点文案（`tests/unit/push.test.ts:50-77`、`tests/unit/helpers.ts:105-115`）。`git grep -n -E 'category\\?\\.instructions|questions\\.kind|\\.options\\.(now|goal)|今年就能迈出第一步|换一种生活' HEAD -- tests scripts` 未找到对分类题起步条款或两个选项说明的断言。删除该题“尝试／开始／换一种生活也按当年见分晓”的分支，现有断言仍会通过；应在判断接口边界保护这个明确批准的区分。"
+      ],
+      "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "566074c8e52ae9af40d4df991f26882a6b952074",
+      "result": "FAIL",
+      "summary": "审阅了完整累计变更。HEAD 未移动；类型检查、139 项单元测试及 9 项浏览器测试均通过。仍有三处验收证据缺口：真实打分对象、两个 50% 分支的边界，以及出生事件不影响说明人称。",
+      "findings": [
+        "CRITICAL — G1/G5：未验证真实 Jev 的打分针对的是退休后能否出发和高三能否录取，而不是完成旅行或仅参加考试。`src/gameplay/push.ts:42-62` 把条件说明交给打分题；`src/gameplay/advance.ts:75-81` 只把原话和骰子结果交给撰写端，`src/gameplay/story.ts:30-38` 让撰写端独立解释同一条件。`.xirang/changes/voice-and-pacing/design.md:28,35-39` 记录了分类和成文，但即使打分对象错误，只要撰写端正确理解，选种子得到的成功和失败也会写出相同的两类结果。`tests/unit/push.test.ts:64-92` 注入固定分数，只能证明请求和结果的传递。对 design.md、tasks.md、scripts 和 tests 的 `git grep -nE '评分对象|打分对象|反事实|score.*比'` 未发现能区分这些打分对象的对照结果。72913fe 补证的是剧情接续，未补到打分；目前不能据此断定 Jev 打错，也不能将这项验收视为通过。",
+        "CRITICAL — G2：`life.advance` 要求混合来源和仅剩填充时分别以 50% 分流，并保持原有种子用途（`.xirang/changes/voice-and-pacing/elements/life.advance.md:28-35,62-70`；`design.md:23`）。`src/gameplay/advance.ts:165-171` 当前确实使用 0.5，但 `tests/unit/advance.test.ts:105-122,149-179` 的断言挡不住把任一阈值改成 0.55。用提交中的 RNG 和原测试种子复算：该变异仍给出 129/240 次填充、104/240 次剧情池，权重断言仍在容差内；固定的两个来源骰是 0.0366 和 0.6176，分支也不变。c4ecbab 加固了 0.70 合格线和固定种子的来源选择，但没有卡住任一 50% 分流边界。",
+        "CRITICAL — G4：出生事件含“女孩”也不能改变当年推一把和多年目标见分晓的说明人称（`.xirang/changes/voice-and-pacing/tasks.md:15-17`；`elements/play.web.md:25-26`）。`src/gameplay/view.ts:10-23` 和 `src/web/Play.tsx:12-30` 已移除该分支，但 `scripts/e2e-server.ts:16-27,84-95` 的开局及固定存档均不触发旧条件；`tests/e2e/play.spec.ts:74-83,110-156` 虽覆盖两种成败，仍未覆盖该条件。`git grep -nE '女孩|女婴' 566074c -- tests scripts/e2e-server.ts` 无匹配。若只对出生事件含“女孩”的主角恢复“她”，当前断言仍无法发现。566074c 补齐的是两种骰子结果，不是两种出生文本。"
+      ],
+      "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "3d3ca86a1f67864a3022872eabf32878bb07ae91",
+      "result": "PASS",
+      "summary": "Reviewed the full cumulative Change. Classification and scoring remain one request; annual writing uses the same distinction between taking a first step and reaching a concrete endpoint, while multi-year goals retain their original timing and resolution rules (src/gameplay/push.ts:22–71, src/gameplay/advance.ts:72–104,121–171, src/gameplay/story.ts:30–53). Eligible story-pool events exclude catalog fillers without changing the no-pool fallback (src/gameplay/advance.ts:146–171, tests/unit/advance.test.ts:83–201). New writing requests use second person, saved text is passed through, and the browser distinguishes annual outcomes from goal start, progress, and resolution (src/gameplay/story.ts:30–53,104–112, src/gameplay/summary.ts:33–57, src/gameplay/view.ts:8–23, src/web/Play.tsx:11–31,192–211, tests/e2e/play.spec.ts:110–160). The committed one-time evidence distinguishes the intended scoring objects and records actual story continuation and pacing (.xirang/changes/voice-and-pacing/design.md:35–47). Typecheck, 141 unit tests, and 9 browser tests passed from a clean export. HEAD did not move.",
+      "findings": [
+        "WARNING: The two new story-continuation cases create real save directories, but the shared teardown closes only the HTTP servers. Ordinary test runs leave the directories behind. Register them for removal in teardown (tests/unit/pool-job.test.ts:14–15,43–60,74–99)."
+      ],
+      "recordedRevision": 5
+    },
+    {
+      "reviewKind": "incremental",
+      "commit": "4ea1ed0e56dc6331222dd2dfa41da5a6d6378150",
+      "result": "PASS",
+      "summary": "Reviewed the Opt delivery from 3d3ca86 to HEAD. The only change is the pool-job test fixture. Its teardown releases blocked writers, waits for in-flight HTTP requests and background storage operations, and then removes the per-test save directory (tests/unit/pool-job.test.ts:43–90; src/server/app.ts:89–104,117–145). All 11 tests passed with shuffle and repeat enabled, leaving no save directories. A separate in-memory probe verified cleanup after an injected assertion failure before gate release. HEAD did not move.",
+      "findings": [],
+      "recordedRevision": 8
+    }
+  ],
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "voice-and-pacing.opt.pool-fixture-cleanup",
+        "baseCommit": "3d3ca86a1f67864a3022872eabf32878bb07ae91",
+        "resultCommit": "3d3ca86a1f67864a3022872eabf32878bb07ae91",
+        "summary": "独立只读检查未发现玩法或语义缺陷。建议仅清理剧情池测试夹具的临时存档。类型检查和累计 git diff --check 通过，未重跑单测或浏览器测试。",
+        "findings": [
+          "共享测试夹具只关闭 HTTP 服务，不清理临时存档；累计测试每次遗留 11 个目录。后台剧情池写入独立于 HTTP 连接，因此须确认清理时机。采纳为单一优化范围。",
+          "不采纳合并候选过滤的建议：候选上限 50，未测得性能收益，不需要动生产代码。E2E 启动异常清理优先级低，不扩大本次范围。"
+        ],
+        "recordedRevision": 6
+      },
+      {
+        "opinionId": "voice-and-pacing.opt.pool-fixture-cleanup.delivery",
+        "baseCommit": "3d3ca86a1f67864a3022872eabf32878bb07ae91",
+        "resultCommit": "4ea1ed0e56dc6331222dd2dfa41da5a6d6378150",
+        "summary": "保留仅测试夹具的清理改动：逐例释放门控并等待请求、HTTP 关闭及后台存档读写，再删除所属临时目录。生产代码和原有断言不变。",
+        "findings": [
+          "独立 TMPDIR 中，11 个剧情池用例修复前后均通过，残留目录从 11 到 0。两处故意断言失败也无残留，变异已全部还原。",
+          "全量 141 个单测、类型检查、diff check、Delta 预览验证通过；全量单测后剧情池夹具残留 0。其他夹具残留不在范围内，无额外优化。"
+        ],
+        "recordedRevision": 7
+      }
+    ]
+  },
+  "seal": {
+    "commit": "4ea1ed0e56dc6331222dd2dfa41da5a6d6378150",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "对当前提交执行类型检查、141 个单元测试与 Xirang Delta 预览校验；在前一已审提交中 9 个浏览器用例以两个 worker 各运行两次全部通过，Opt 只改单位测试夹具。独立增量 Review 另按乱序及重复运行 11 个剧情池测试，并验证故意失败路径的清理。",
+    "assessment": "G1–G5 已完成。累计全量 Review 在 3d3ca86 PASS；保留的 Opt 仅清理剧情池测试临时存档，残留由每轮 11 个降为 0，已在当前提交独立增量 Review PASS，无剩余阻塞。真实 Jev 和 LLM 样本已分别核对打分对象、叙事接续、人称与节奏；这些样本不保证每局结果或概率校准，旧存档原文不会重写。"
+  }
+}
