@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AGE_CAP, ATTRS, ATTR_LABEL, DIFFICULTY_LABEL, PUSH_MIN_AGE, TRAITS, TRAIT_INFO, type Entry, type LifeView, type PushRecord } from '../shared/types.ts'
+import { levelText, pushLine } from '../shared/format.ts'
+import { AGE_CAP, ATTRS, ATTR_LABEL, PUSH_MIN_AGE, TRAITS, TRAIT_INFO, type Entry, type LifeView, type PushRecord } from '../shared/types.ts'
 import { getJson, postStream } from './api.ts'
 import { CURRENT_KEY, navigate } from './nav.ts'
 
@@ -7,26 +8,25 @@ export const BASE_DELAY_MS = 7000
 const SPEEDS = [0.5, 1, 2]
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 
-/** 成功率的组成：难度基础值 + 属性修正 + 性格修正 = 最终成功率 */
-export function PushBreakdown({ push }: { push: PushRecord }) {
-  const attr = push.attr.key ? `${ATTR_LABEL[push.attr.key]} ${push.attr.value} → ${signed(push.attr.delta)}%` : '属性无关 → 0%'
-  const trait = `${TRAIT_INFO[push.trait.key]?.label ?? '性格'} ${push.trait.value}（${push.trait.direction > 0 ? '顺着正面' : '顺着负面'}）→ ${signed(push.trait.delta)}%`
+/** 推一把的显示：当年见分晓给出等级与成功率；多年目标开始时只说明开始，见分晓时给出结果。 */
+export function PushNote({ push, pronoun }: { push: PushRecord; pronoun: '他' | '她' }) {
+  if (push.kind === 'goal' && push.status === 'ongoing') return <p className="push">你推了一把：「{push.text}」——这是一个长期目标，从现在起持续努力</p>
+  if (push.kind === 'goal' && push.status === 'abandoned') return <p className="push">长期目标「{push.text}」不了了之</p>
   return (
-    <p className="breakdown">
-      难度「{DIFFICULTY_LABEL[push.difficulty]}」{push.base}% · {attr} · {trait} = <strong>{Math.round(push.p * 100)}%</strong>
+    <p className="push">
+      {push.kind === 'goal' ? `长期目标「${push.text}」见分晓` : `你推了一把：「${push.text}」`}——{levelText(push, pronoun)}
       <span className={push.success ? 'ok' : 'warn'}>{push.success ? ' 成功' : ' 失败'}</span>
     </p>
   )
 }
 
-function EntryView({ entry }: { entry: Entry }) {
+function EntryView({ entry, pronoun }: { entry: Entry; pronoun: '他' | '她' }) {
   return (
     <li className={`entry ${entry.source}`}>
       <span className="age">{entry.age} 岁</span>
       <div>
         {entry.talents.map((name) => <p key={name} className="talent-note">天赋【{name}】发动</p>)}
-        {entry.push && <p className="push">你推了一把：「{entry.push.text}」</p>}
-        {entry.push && <PushBreakdown push={entry.push} />}
+        {entry.push && <PushNote push={entry.push} pronoun={pronoun} />}
         {entry.lines.map((line, index) => <p key={index}>{line}</p>)}
       </div>
     </li>
@@ -95,9 +95,7 @@ function Summary({ life, onChange }: { life: LifeView; onChange: (life: LifeView
         <p className="muted">一次都没有推过。</p>
       ) : (
         <ul className="pushes">
-          {life.pushes.map((push) => (
-            <li key={push.age}>{push.age} 岁 {push.text}（{Math.round(push.p * 100)}%）{push.success ? '✓' : '✗'}</li>
-          ))}
+          {life.pushes.map((push) => <li key={`${push.age}-${push.text}`}>{pushLine(push)}</li>)}
         </ul>
       )}
       <button type="button" className="primary" onClick={() => { localStorage.removeItem(CURRENT_KEY); navigate('/') }}>再来一局</button>
@@ -204,12 +202,12 @@ export function Play({ id }: { id: string }) {
         </ul>
         <h3>天赋</h3>
         <p>{life.talents.join('、') || '无'}</p>
-        {life.fate && !life.ended && <p className="fate">命运方向：「{life.fate.text}」</p>}
+        {life.goal && !life.ended && <p className="goal">进行中：{life.goal.text}</p>}
       </aside>
 
       <section className="panel log">
         <ol className="entries" aria-label="人生经历">
-          {life.history.map((entry, index) => <EntryView key={index} entry={entry} />)}
+          {life.history.map((entry, index) => <EntryView key={index} entry={entry} pronoun={life.pronoun} />)}
           {live && <li className="entry llm live"><span className="age">{life.nextAge} 岁</span><div><p>{live}</p></div></li>}
           <li ref={logEnd} aria-hidden="true" />
         </ol>

@@ -46,14 +46,14 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .attrs li { display: grid; grid-template-columns: 48px 1fr 32px; gap: 8px; align-items: center; margin: 4px 0; }
 .attrs meter { width: 100%; }
 .traits li { display: flex; justify-content: space-between; margin: 2px 0; }
-.fate { color: var(--accent); }
+.goal { color: var(--accent); }
 .entries { max-height: 56vh; overflow-y: auto; padding-right: 4px; }
 .entry { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .entry .age { color: var(--muted); }
 .entry p { margin: 2px 0; }
 .entry.llm p, .entry.live p { color: #cfe3ff; }
 .entry.ending p { color: var(--accent); }
-.talent-note, .breakdown { color: var(--muted); font-size: 13px; }
+.talent-note { color: var(--muted); font-size: 13px; }
 .push { color: var(--accent); }
 .controls { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
 .push-form input { flex: 1; min-width: 200px; }

@@ -1,0 +1,6 @@
+{
+  "method": "branch",
+  "branchName": "story-continuity",
+  "originalBranch": "master",
+  "baseCommit": "045c366906c3334ea5227f93e4a48770129e77e3"
+}

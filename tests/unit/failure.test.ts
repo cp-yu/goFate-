@@ -185,6 +185,39 @@ describe('契约规定的超时', () => {
   })
 })
 
+describe('外部取消', () => {
+  it('取消后立即以“已取消”最终失败，不再重试', async () => {
+    const controller = new AbortController()
+    let attempts = 0
+    const result = withFailure(
+      ({ signal }) => {
+        attempts += 1
+        return new Promise<string>((_, reject) => signal.addEventListener('abort', () => reject(new CallError('连接中断', true))))
+      },
+      { timeoutMs: 1000, backoffMs: 0, signal: controller.signal }
+    ).catch((e: unknown) => e)
+    controller.abort()
+    const error = await result
+    expect(error).toBeInstanceOf(CallFailedError)
+    expect((error as CallFailedError).message).toBe('已取消')
+    expect(attempts).toBe(1)
+  })
+
+  it('撰写接口：取消传给进行中的请求，收到第一段之后也能取消', async () => {
+    const controller = new AbortController()
+    const inner: WriterPort = {
+      write: (_request, onChunk, signal) =>
+        new Promise((_, reject) => {
+          onChunk('开头')
+          signal?.addEventListener('abort', () => reject(new CallError('中断', true)))
+        })
+    }
+    const result = guardedWriter(inner, { backoffMs: 0 }).write({ system: 's', user: 'u' }, { onChunk: () => {}, onReset: () => {}, signal: controller.signal }).catch((e: unknown) => e)
+    controller.abort()
+    expect((await result as CallFailedError).message).toBe('已取消')
+  })
+})
+
 describe('LLM 地址', () => {
   it('只写域名或以 /v1 结尾的基础地址，都补全为 chat/completions；完整地址原样使用', async () => {
     const urls: string[] = []

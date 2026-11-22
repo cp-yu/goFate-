@@ -1,64 +1,93 @@
 import { describe, expect, it } from 'vitest'
-import { computeP, resolvePush, succeeds } from '../../src/gameplay/push.ts'
-import { candidatesFor } from '../../src/gameplay/catalog.ts'
-import { choice, fakeJudge, makeCatalog, makeLife, noul, pushAnswers } from './helpers.ts'
+import { advanceLife } from '../../src/gameplay/advance.ts'
+import { expectedP, judgeGoalResult, judgePush, succeeds } from '../../src/gameplay/push.ts'
+import { choice, entry, fakeJudge, fakeWriter, level, makeCatalog, makeLife, noWriter, score, scripted } from './helpers.ts'
 
-describe('成功率公式', () => {
-  it('考清华：很难 20%，智力 8 得 +12%，自律 3 正面得 +6%，合计 38%', () => {
-    const result = computeP('hard', 8, 3, 1)
-    expect(result).toMatchObject({ base: 20, attrDelta: 12, traitDelta: 6 })
-    expect(result.p).toBe(0.38)
+const catalog = makeCatalog({ 1: { text: '信息课上，你和同学玩可以联机的游戏。' } }, { 9: [[[1, 1]]], 18: [[[1, 1]]] })
+const state = (life: ReturnType<typeof makeLife>) => life.state
+
+describe('成功率', () => {
+  it('来自打分题各级概率的期望：极难 0.3、很难 0.6、成败难料 0.1 → 18.5%，展示等级“很难”', () => {
+    const { p, level } = expectedP({ '1': 0.3, '2': 0.6, '3': 0.1 })
+    expect(p).toBeCloseTo(0.185, 10)
+    expect(level).toBe(2)
   })
 
-  it('上限 98%、下限 2%，修正各有上下限', () => {
-    expect(computeP('sure', 10, 5, 1).p).toBe(0.98)
-    expect(computeP('impossible', 0, 5, -1).p).toBe(0.02)
-    expect(computeP('even', 100, 100, 1)).toMatchObject({ attrDelta: 20, traitDelta: 10 })
-    expect(computeP('even', 5, 0, 1)).toMatchObject({ attrDelta: 0, traitDelta: 0, p: 0.5 })
+  it('限定在 2%～98%：全部“顺理成章”得 98%，全部“完全超出”得 2%', () => {
+    expect(expectedP({ '6': 1 }).p).toBe(0.98)
+    expect(expectedP({ '0': 1 }).p).toBe(0.02)
   })
 
-  it('属性“无关”时没有属性修正；性格负面方向反向修正', () => {
-    expect(computeP('even', null, -4, 1)).toMatchObject({ attrDelta: 0, traitDelta: -8 })
-    expect(computeP('even', null, -4, -1).traitDelta).toBe(8)
+  it('骰子恰好等于 P 时失败，略小于 P 时成功', () => {
+    expect(succeeds(0.3, 0.3)).toBe(false)
+    expect(succeeds(0.29, 0.3)).toBe(true)
   })
 
-  it('骰子恰好等于 P 时判定失败', () => {
-    expect(succeeds(0.38, 0.38)).toBe(false)
-    expect(succeeds(0.3799, 0.38)).toBe(true)
+  it('几级概率之和略偏离 1 时按比例折算', () => {
+    expect(expectedP({ '2': 0.5, '4': 0.5 }).p).toBeCloseTo(0.5, 10)
+    expect(expectedP({ '2': 0.25, '4': 0.25 }).p).toBeCloseTo(0.5, 10)
   })
 })
 
-describe('推一把裁定', () => {
-  const catalog = makeCatalog({ 1: { text: '考上了' }, 2: { text: '落榜了' } }, { 18: [[[1, 1], [2, 1]]] })
-  const life = makeLife(catalog, { lastAge: 18, traits: { discipline: 3 }, props: { intelligence: 8 } })
-  const candidates = candidatesFor(catalog, life.state, life.seed)
-
-  it('一次请求问全部问题，算出 38%，记录组成并按对应一侧采用事件', async () => {
-    const judge = fakeJudge((_state, questions) => pushAnswers(questions, { success_event: choice('c0'), fail_event: choice('c1') }))
-    const { record, adopted } = await resolvePush({ catalog, judge }, life, life.state, candidates, '去考清华')
+describe('推一把那一年的判断', () => {
+  it('一次请求只问成功把握与“当年还是多年”，不问难度、属性、性格或候选事件', async () => {
+    const judge = scripted({ score: score([0, 0.3, 0.6, 0.1, 0, 0, 0]), kind: 'now' })
+    const life = makeLife(catalog, { lastAge: 17 })
+    const judged = await judgePush({ catalog, judge }, life, state(life), '去考清华')
+    expect(Object.keys(judge.calls[0]?.questions ?? {})).toEqual(['score', 'kind'])
     expect(judge.calls).toHaveLength(1)
-    expect(Object.keys(judge.calls[0]?.questions ?? {}).sort()).toEqual(['attr', 'difficulty', 'direction', 'fail_event', 'fail_fit', 'success_event', 'success_fit', 'trait'])
-    expect(record).toMatchObject({ age: 18, text: '去考清华', difficulty: 'hard', base: 20, p: 0.38, attr: { key: 'intelligence', value: 8, delta: 12 }, trait: { key: 'discipline', value: 3, direction: 1, delta: 6 } })
-    expect(adopted).toBe(record.success ? 1 : 2)
+    expect(judged.kind).toBe('now')
+    expect(judged.p).toBeCloseTo(0.185, 10)
   })
 
-  it('对应一侧“有合适的事件”为 0.75 时采用事件库的事件，0.74 时转交叙事撰写', async () => {
-    const run = async (fit: number) => (await resolvePush({ catalog, judge: fakeJudge((_s, q) => pushAnswers(q, { success_fit: noul(fit), fail_fit: noul(fit) })) }, life, life.state, candidates, '去考清华')).adopted
-    expect(await run(0.75)).not.toBeNull()
-    expect(await run(0.74)).toBeNull()
+  it('判为多年目标；选项缺失或异常时按当年见分晓处理', async () => {
+    const life = makeLife(catalog, { lastAge: 11 })
+    expect((await judgePush({ catalog, judge: scripted({ kind: 'goal' }) }, life, state(life), '考上清华')).kind).toBe('goal')
+    const odd = fakeJudge(() => ({ score: level(3), kind: choice('maybe') }))
+    expect((await judgePush({ catalog, judge: odd }, life, state(life), '考上清华')).kind).toBe('now')
   })
 
-  it('候选为空时不问事件相关的题，直接转交叙事撰写', async () => {
-    const judge = fakeJudge((_s, q) => pushAnswers(q))
-    const { adopted } = await resolvePush({ catalog, judge }, life, life.state, [], '去考清华')
-    expect(adopted).toBeNull()
-    expect(Object.keys(judge.calls[0]?.questions ?? {}).sort()).toEqual(['attr', 'difficulty', 'direction', 'trait'])
+  it('见分晓那年的打分题带着目标和期间的经历，并且只问这一道题', async () => {
+    const judge = scripted({ score: level(4) })
+    const goal = { text: '考上清华', age: 12 }
+    const life = makeLife(catalog, { lastAge: 17, goal, history: [entry(17, '你开始高三冲刺。')] })
+    const judged = await judgeGoalResult({ catalog, judge }, life, state(life), goal)
+    expect(Object.keys(judge.calls[0]?.questions ?? {})).toEqual(['score'])
+    expect(JSON.stringify(judge.calls[0]?.state)).toContain('考上清华（12岁起）')
+    expect(JSON.stringify(judge.calls[0]?.state)).toContain('高三冲刺')
+    expect(judged.p).toBeCloseTo(0.8, 10)
+  })
+})
+
+describe('推一把当年的事件一律由 LLM 写', () => {
+  it('9 岁推“准备电竞事业”：事件库里有相近事件也不采用，由叙事撰写写出', async () => {
+    const writer = fakeWriter('他开始认真准备电竞。')
+    const { entry: year, life } = await advanceLife({ catalog, judge: scripted(), writer }, makeLife(catalog, { lastAge: 8 }), '准备电竞事业')
+    expect(year).toMatchObject({ source: 'llm', lines: ['他开始认真准备电竞。'] })
+    expect(writer.requests).toHaveLength(1)
+    expect(life.state.events).toEqual([])
   })
 
-  it('同一年的骰子由种子决定：重放得到同样的 R', async () => {
-    const judge = fakeJudge((_s, q) => pushAnswers(q))
-    const a = await resolvePush({ catalog, judge }, life, life.state, candidates, '去考清华')
-    const b = await resolvePush({ catalog, judge }, life, life.state, candidates, '去考清华')
-    expect(b.record.roll).toBe(a.record.roll)
+  it('同一年的骰子由种子决定：重试得到同样的 R 和成败', async () => {
+    const life = makeLife(catalog, { lastAge: 17 })
+    const run = () => advanceLife({ catalog, judge: scripted({ score: level(3) }), writer: fakeWriter() }, life, '去考清华')
+    const [a, b] = [await run(), await run()]
+    expect(a.life.pushes[0]?.roll).toBe(b.life.pushes[0]?.roll)
+    expect(a.life.pushes[0]?.success).toBe(b.life.pushes[0]?.success)
+  })
+
+  it('记录等级、成功率、骰子与成败，不再记录难度和属性、性格修正', async () => {
+    const { life } = await advanceLife({ catalog, judge: scripted({ score: score([0, 0.3, 0.6, 0.1, 0, 0, 0]) }), writer: fakeWriter() }, makeLife(catalog, { lastAge: 17 }), '去考清华')
+    const push = life.pushes[0]
+    expect(push).toMatchObject({ age: 18, text: '去考清华', kind: 'now', status: 'done', level: 2 })
+    expect(push?.p).toBeCloseTo(0.185, 10)
+    expect(Object.keys(push ?? {}).sort()).toEqual(['age', 'kind', 'level', 'p', 'roll', 'status', 'success', 'text'])
+  })
+})
+
+describe('不调用 LLM 的路径', () => {
+  it('没有推一把时不会进入推一把裁定', async () => {
+    const { life } = await advanceLife({ catalog, judge: scripted(), writer: noWriter }, makeLife(catalog, { lastAge: 8 }), undefined)
+    expect(life.pushes).toEqual([])
   })
 })

@@ -45,6 +45,9 @@ export interface Candidate {
 
 export const CANDIDATE_CAP = 50
 
+/** 填充事件：平平淡淡、小事烦心、顺风顺水、普通的家庭生活、怀念小时候、两个“无事发生”。 */
+export const FILLER_IDS: ReadonlySet<number> = new Set([10069, 10070, 10071, 10273, 10274, 10588, 10589])
+
 export function parseCatalog(data: { events: Record<string, RemakeEvent>; talents: Record<string, RemakeTalent>; ages: Record<string, [number, number][][]> }): Catalog {
   const entries = <T>(record: Record<string, T>) => Object.entries(record).map(([id, value]) => [Number(id), value] as const)
   return { events: new Map(entries(data.events)), talents: new Map(entries(data.talents)), ages: new Map(entries(data.ages)) }

@@ -13,7 +13,7 @@ export interface WriterPort {
 
 /** 玩法层使用的撰写接口：失败处理已内置；一次尝试失败重试前会先通知 onReset，使用方应清掉已收到的半截文字。 */
 export interface SafeWriter {
-  write(request: WriteRequest, handlers: { onChunk(delta: string): void; onReset(): void }): Promise<string>
+  write(request: WriteRequest, handlers: { onChunk(delta: string): void; onReset(): void; signal?: AbortSignal }): Promise<string>
 }
 
 export const WRITER_FIRST_CHUNK_TIMEOUT_MS = 10_000
@@ -24,7 +24,7 @@ export const WRITER_FIRST_CHUNK_TIMEOUT_MS = 10_000
  */
 export function guardedWriter(inner: WriterPort, options: { backoffMs?: number } = {}): SafeWriter {
   return {
-    write: (request, { onChunk, onReset }) =>
+    write: (request, { onChunk, onReset, signal: external }) =>
       withFailure(
         ({ signal, progress }) => {
           let first = true
@@ -40,7 +40,7 @@ export function guardedWriter(inner: WriterPort, options: { backoffMs?: number }
             signal
           )
         },
-        { timeoutMs: WRITER_FIRST_CHUNK_TIMEOUT_MS, backoffMs: options.backoffMs, onRetry: onReset }
+        { timeoutMs: WRITER_FIRST_CHUNK_TIMEOUT_MS, backoffMs: options.backoffMs, onRetry: onReset, signal: external }
       )
   }
 }

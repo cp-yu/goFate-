@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyEvent, candidatesFor, flatOf, triggerTalents, CANDIDATE_CAP } from '../../src/gameplay/catalog.ts'
+import { applyEvent, candidatesFor, flatOf, triggerTalents, CANDIDATE_CAP, FILLER_IDS } from '../../src/gameplay/catalog.ts'
 import { loadCatalog } from '../../src/server/catalog-file.ts'
 import { check } from '../../src/gameplay/condition.ts'
 import { rngFor } from '../../src/gameplay/rng.ts'
@@ -89,5 +89,22 @@ describe('条件与结算', () => {
     expect(first.triggered).toEqual([1051])
     expect(first.state.props.current.intelligence).toBe(6)
     expect(triggerTalents(catalog, first.state, rngFor('s', 50, 'talent')).triggered).toEqual([])
+  })
+
+  it('填充事件名单固定为 7 个；带年龄感的“胃口越来越小”不是填充事件', () => {
+    const catalog = loadCatalog('data/remake.json')
+    const texts = [...FILLER_IDS].sort().map((id) => (catalog.events.get(id) as { text: string }).text)
+    expect(texts).toEqual([
+      '平平淡淡，没有什么特别的事。',
+      '可能是运气不佳，这年里有好多小事让你烦心。',
+      '比较顺风顺水，快乐的一年。',
+      '普通的家庭生活。',
+      '你感觉生活越来越无趣，你很怀念小时候。',
+      '无事发生。',
+      '无事发生。'
+    ])
+    const aging = [...catalog.events].find(([, event]) => event.text.includes('你的胃口越来越小'))
+    expect(aging).toBeDefined()
+    expect(FILLER_IDS.has(aging?.[0] as number)).toBe(false)
   })
 })

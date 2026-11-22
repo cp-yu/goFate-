@@ -14,8 +14,16 @@ export interface LifeState {
   talentTriggers: Record<string, number>
 }
 
+/** 剧情池里的一个待发生事件：适用年龄 from～to。 */
+export interface PoolEvent {
+  text: string
+  positive: boolean
+  from: number
+  to: number
+}
+
 export interface LifeRecord extends Stored {
-  version: 1
+  version: 2
   id: string
   seed: string
   createdAt: string
@@ -23,11 +31,13 @@ export interface LifeRecord extends Stored {
   state: LifeState
   history: Entry[]
   pushes: PushRecord[]
-  /** 命运方向：最近一次推一把的原文及其年龄，从下一年起 5 年内有效 */
-  fate: { text: string; age: number } | null
+  /** 进行中的多年目标：原文与开始年龄 */
+  goal: { text: string; age: number } | null
+  /** 剧情池：第一次推一把之后才有；抽中的移出，过期的作废 */
+  pool: PoolEvent[]
   ended: boolean
   endReason?: 'death' | 'cap'
   summary?: { title: string; text: string }
 }
 
-export const LIFE_VERSION = 1
+export const LIFE_VERSION = 2

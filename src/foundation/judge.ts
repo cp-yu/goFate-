@@ -5,10 +5,13 @@ import { CallError, ConfigError, withFailure } from './failure.ts'
 export type Question =
   | { type: 'noul'; instructions: string }
   | { type: 'choice'; instructions: string; options: Record<string, string> }
+  /** 打分题：criteria 是由低到高的有序档位描述，回答按档位序号（从 0 起）给出概率。 */
+  | { type: 'score'; instructions: string; criteria: string[] }
 
 export type Answer =
   | { type: 'noul'; p: number }
   | { type: 'choice'; choice: string; probabilities: Record<string, number> }
+  | { type: 'score'; probabilities: Record<string, number> }
 
 export interface JudgePort {
   /** 一次请求提出全部问题；同一次请求里的问题并行作答。 */
@@ -49,7 +52,11 @@ export function createTypeSafeJudge(config: JudgeConfig): JudgePort {
       const request = Object.fromEntries(
         Object.entries(questions).map(([id, q]) => [
           id,
-          q.type === 'noul' ? { type: 'noul' as const, instructions: q.instructions } : { type: 'choice' as const, instructions: q.instructions, criteria: q.options }
+          q.type === 'noul'
+            ? { type: 'noul' as const, instructions: q.instructions }
+            : q.type === 'score'
+              ? { type: 'score' as const, instructions: q.instructions, criteria: q.criteria as unknown as [string, string, ...string[]] }
+              : { type: 'choice' as const, instructions: q.instructions, criteria: q.options }
         ])
       )
       let response
@@ -64,6 +71,9 @@ export function createTypeSafeJudge(config: JudgeConfig): JudgePort {
         if (q.type === 'noul') {
           if (typeof answer?.noul !== 'number') throw new CallError(`Jev 没有返回问题 ${id} 的回答`, false)
           answers[id] = { type: 'noul', p: answer.noul }
+        } else if (q.type === 'score') {
+          if (!answer?.probabilities || Object.keys(answer.probabilities).length === 0) throw new CallError(`Jev 没有返回问题 ${id} 的各档概率`, false)
+          answers[id] = { type: 'score', probabilities: answer.probabilities }
         } else {
           if (typeof answer?.choice !== 'string' || !(answer.choice in q.options)) throw new CallError(`Jev 返回了无效的选项（问题 ${id}）`, false)
           answers[id] = { type: 'choice', choice: answer.choice, probabilities: answer.probabilities ?? {} }
