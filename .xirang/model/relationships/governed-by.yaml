@@ -1,0 +1,7 @@
+relationships:
+  - source: judge.port
+    kind: governed-by
+    target: call.failure
+  - source: writer.port
+    kind: governed-by
+    target: call.failure

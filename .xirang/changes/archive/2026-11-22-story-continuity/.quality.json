@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 5,
+  "changeId": "story-continuity",
+  "revision": 3,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "c517f966709f89411f9d8396a21486ac04dfe6f0",
+      "result": "PASS",
+      "summary": "Completeness, Correctness, Coherence and Cleanliness all hold for the whole cumulative Change (045c366..c517f96). I read the proposal, design, tasks and every semantic Delta unit (10 elements, the metamodel `triggers` removal, and the reads/triggers/uses/writes relationships). I traced the behavior through advance.ts, push.ts, story.ts, pool.ts, app.ts, failure.ts, writer.ts, judge.ts, save.ts, format.ts, view.ts and Play.tsx. The implementation matches the Delta and design. The main points: on idle years the plausibility questions and the goal questions go out in one Jev request; the source and filler dice use their own `rngFor` purposes; the 15-second pool wait aborts through an AbortSignal; and a failed pool generation neither pauses the game nor produces a retry. `npm run typecheck` is clean and `vitest run` passes (13 files, 129 tests). I did not run the Playwright e2e tests because they run `npm run build`, which writes `dist/`, so for the browser behavior I only read the specs. The unit tests are strong: they run across many seeds and assert exact thresholds, with 0.72 in and 0.69 out, death 0.79 vs 0.8, the first-roll-equals-P failure, and replay determinism. Two WARNINGs remain; neither blocks the Change. HEAD stayed at c517f96 and the working tree was clean before and after the review.",
+      "findings": [
+        "WARNING (Completeness/evidence): G10 in tasks.md is ticked, but its explicit one-time verification has no recorded result in the committed Change. That verification is a real Jev+LLM run of about 60 years with one multi-year goal, recording pool generation time and parse success, idle-year judge latency, first-token time for on-the-spot writing, maximum filler streak, and the goal's resolution year and Score-question P, plus a manual coherence playthrough. `scripts/verify-providers.ts` was updated to collect these metrics, and its default is 40 rounds rather than the 60 years the task names. `grep -rn 'verify:providers\\|首字\\|解析成功' .xirang/changes/story-continuity/*.md` finds only the plan text in design.md:76 and :78 and tasks.md:41, with no results. The deterministic rules behind G10 are covered: no pool without a push, only no-fit years call the LLM, pool failure does not pause (tests/unit/pool-job.test.ts `it.each` for failure / wrong count / non-JSON), and filler never repeats. The latency targets and real-provider parse rate are unproven from the repository. The main Agent or user should record the one-time run and the manual play result before sealing.",
+        "WARNING (Coherence): `src/shared/format.ts` `levelText` and `PUSH_LEVELS` render 「很难：像她这样的人大多会失败，只有少数能做到（成功率 30%）」. The play.web Acceptance Case and tasks.md G9 literally quote 「很难：像她这样的人大多会失败（成功率 30%）」 without the clause 「，只有少数能做到」. The longer text matches the push.resolution level table and the e2e assertion (tests/e2e/play.spec.ts). The play.web text is only an example (「例如」), so this is not a defect. The two texts still differ, and the Contract or the string should be aligned when the Change is archived.",
+        "WARNING (Coherence, minor): Two small behaviors are not named in the Delta or design. (1) `src/gameplay/view.ts:20` picks the pronoun 她 or 他 by checking whether the first history entry contains 「女孩」 (covered by tests/unit/summary.test.ts:41-46). It matches the 她 in the spec example and works for remake's birth event 10002, but it is a text heuristic rather than a stored attribute. (2) `src/gameplay/push.ts` `expectedP` normalizes the level probabilities when they do not sum to 1 (tests/unit/push.test.ts:26), while the Contract says P = Σ(probability × representative value). The two are identical when the probabilities sum to 1, so there is no observable conflict with any Acceptance Case.",
+        "No CRITICAL defects found. Verified paths, each with its test: the 0.7 qualification line (advance.ts:127-129); filler never two years running, and the 50% filler dice when only fillers remain (advance.ts:123-125, 150-152); the 50% source dice (advance.ts:153); on-the-spot LLM writing when nothing qualifies (advance.ts:149); the goal due/gone thresholds 0.7/0.8, due winning over gone (advance.ts:119-121); forced resolution at start age + 10, postponed when a push lands that year (advance.ts:101); the goal replaced without an outcome event (advance.ts:78-82); a goal left as 未见分晓 when the character dies; the pool replaced on a push and refilled when fewer than 2 unused events cover the next 2 years (pool.ts:19-23); a consumed pool event removed and expired ones filtered out (pool.ts:11-13, 28-31); the pool aborted after 15 seconds and its late result dropped (app.ts:81-109); an old-version save reported as 410 'from an old version' with the file unchanged (save.ts:77, app.ts:62); and a cleared `fate` / difficulty path (`grep` finds no leftover)."
+      ],
+      "recordedRevision": 1
+    }
+  ],
+  "opt": {
+    "disposition": "not_performed",
+    "reason": "代码结构已由 Review 确认无 CRITICAL，评审的 3 条 WARNING 均为文案/记录类，已在文档提交中处理；本 Change 改动集中在规则与流程，没有可安全合并的重复或死代码需要再整理。"
+  },
+  "seal": {
+    "commit": "c517f966709f89411f9d8396a21486ac04dfe6f0",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "typecheck、129 个单元测试、6 个 Playwright 浏览器测试均通过；真实 Jev+LLM 验收两次（45/60 年）；规则阈值做过变异检查",
+    "assessment": "Review PASS（无 CRITICAL，3 条 WARNING 已处理：验收记录写入 design.md，等级文案对齐，其余为说明性）。已知风险：剧情池生成约 8s 且偶发格式失败（不阻断游戏）；等级与加权成功率偶有不一致。"
+  }
+}

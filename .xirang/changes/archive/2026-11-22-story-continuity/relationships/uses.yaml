@@ -1,0 +1,5 @@
+relationships:
+  - { operation: ADDED, source: life.advance, kind: uses, target: story.pool }
+  - { operation: ADDED, source: story.pool, kind: uses, target: story.writing }
+  - { operation: ADDED, source: story.pool, kind: uses, target: judge.port }
+  - { operation: REMOVED, source: push.resolution, kind: uses, target: event.catalog }

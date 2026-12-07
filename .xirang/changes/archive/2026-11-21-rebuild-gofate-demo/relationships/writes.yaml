@@ -1,0 +1,4 @@
+relationships:
+  - { operation: ADDED, source: character.creation, kind: writes, target: life.save }
+  - { operation: ADDED, source: life.advance, kind: writes, target: life.save }
+  - { operation: ADDED, source: life.summary, kind: writes, target: life.save }

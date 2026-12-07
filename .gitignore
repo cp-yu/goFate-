@@ -1,0 +1,9 @@
+/.env
+/.xirang/.cache-likec4
+/node_modules
+/dist
+/.data
+/.tmp
+/test-results
+/playwright-report
+.roadmap/

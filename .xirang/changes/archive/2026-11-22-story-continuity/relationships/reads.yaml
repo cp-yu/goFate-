@@ -1,0 +1,2 @@
+relationships:
+  - { operation: ADDED, source: story.pool, kind: reads, target: life.save }
